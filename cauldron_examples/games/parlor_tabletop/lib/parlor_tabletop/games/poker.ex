@@ -100,6 +100,9 @@ defmodule ParlorTabletop.Games.Poker do
   def drawer_for(_role, _opts), do: :json
 
   @impl Cauldron.Parlor.Game
+  def bot_pause_ms(_view, delay_ms), do: max(delay_ms, 950)
+
+  @impl Cauldron.Parlor.Game
   def bot_answer(view, %{kind: :act}) do
     hole = seat_hand_from_view(view)
     community = Map.get(view, :community, [])

@@ -3,7 +3,7 @@ defmodule ParlorTabletopTest do
 
   alias Cauldron.Audio.Voice
   alias Cauldron.{Decisions, Test, Turns}
-  alias Cauldron.Parlor.{Host, Lobby}
+  alias Cauldron.Parlor.{Game, Host, Lobby}
   alias Cauldron.Parlor.Tabletop.{Deck, Zones}
   alias ParlorTabletop.{Art, Audio, Stage3D}
 
@@ -1247,8 +1247,8 @@ defmodule ParlorTabletopTest do
   end
 
   describe "ParlorTabletop Hub" do
-    test "boots all 12 games in a live local Parlor.Host" do
-      assert length(ParlorTabletop.games()) == 12
+    test "discovers all 12 games and boots them in a live local Parlor.Host" do
+      assert length(Game.discover()) == 12
       {:ok, host} = ParlorTabletop.start_host(port: 0, pin: "PLAY")
       info = Host.info(host)
       assert length(info.lobby.games) == 12

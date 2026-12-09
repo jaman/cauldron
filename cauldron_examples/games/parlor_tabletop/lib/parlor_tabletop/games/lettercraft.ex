@@ -135,6 +135,10 @@ defmodule ParlorTabletop.Games.Lettercraft do
   def drawer_for(_role, _opts), do: :json
 
   @impl Cauldron.Parlor.Game
+  def bot_pause_ms(%{last_play: play}, delay_ms) when play != nil, do: max(delay_ms, 1_200)
+  def bot_pause_ms(_view, delay_ms), do: delay_ms
+
+  @impl Cauldron.Parlor.Game
   def bot_answer(view, %{kind: :turn}) do
     rack = Map.get(view.zones, {:rack, view.seat}, %{items: []}).items
     lexicon = builtin_lexicon()

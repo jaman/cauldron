@@ -93,6 +93,12 @@ defmodule ParlorTabletop.Games.Spades do
   def drawer_for(_role, _opts), do: :json
 
   @impl Cauldron.Parlor.Game
+  def bot_pause_ms(%{just_finished_trick: trick}, delay_ms) when trick != nil,
+    do: max(delay_ms, 1_400)
+
+  def bot_pause_ms(_view, delay_ms), do: delay_ms
+
+  @impl Cauldron.Parlor.Game
   def bot_answer(view, %{kind: :bid, options: options}) do
     hand = Map.get(view.zones, {:hand, view.seat}, %{items: []}).items
 

@@ -107,6 +107,9 @@ defmodule ParlorTabletop.Games.Blackjack do
   def drawer_for(_role, _opts), do: :json
 
   @impl Cauldron.Parlor.Game
+  def bot_pause_ms(_view, delay_ms), do: max(delay_ms, 850)
+
+  @impl Cauldron.Parlor.Game
   def bot_answer(view, %{kind: :place_bet}) do
     chips = Map.get(view.chips, view.seat, 0)
     min_bet = Map.get(view, :min_bet, @default_min_bet)

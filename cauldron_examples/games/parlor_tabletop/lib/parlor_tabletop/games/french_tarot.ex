@@ -90,6 +90,13 @@ defmodule ParlorTabletop.Games.FrenchTarot do
   def drawer_for(_role, _opts), do: :json
 
   @impl Cauldron.Parlor.Game
+  def bot_pause_ms(%{just_finished_trick: trick}, delay_ms) when trick != nil,
+    do: max(delay_ms, 1_400)
+
+  def bot_pause_ms(%{revealed_chien: [_card | _rest]}, delay_ms), do: max(delay_ms, 1_400)
+  def bot_pause_ms(_view, delay_ms), do: delay_ms
+
+  @impl Cauldron.Parlor.Game
   def bot_answer(_view, %{kind: :bid, options: options}) do
     cond do
       :prise in options -> :prise

@@ -13,9 +13,9 @@ defmodule Cauldron.Parlor.Host do
 
   use GenServer
 
+  alias Cauldron.Parlor.{Game, Lobby, QR, Seats, Web}
   alias Cauldron.Parlor.HostAdapter
   alias Cauldron.Parlor.HostAdapter.Default, as: DefaultAdapter
-  alias Cauldron.Parlor.{Lobby, QR, Seats, Web}
   alias Cauldron.{Player, World}
 
   @service_type "_parlor._tcp"
@@ -44,7 +44,8 @@ defmodule Cauldron.Parlor.Host do
   Starts a Parlor host.
 
   Options:
-    * `:games` — non-empty list of `Cauldron.Parlor.Game` modules (required)
+    * `:games` — `Cauldron.Parlor.Game` modules to offer (default `Cauldron.Parlor.Game.discover/0`);
+      the host stops with `:no_games` when there are none
     * `:adapter` — `Cauldron.Parlor.HostAdapter` module (default `Cauldron.Parlor.HostAdapter.Default`)
     * `:discovery` — `Cauldron.Parlor.Discovery` module (default `adapter.discovery()`)
     * `:port` — TCP port to listen on; `0` picks an ephemeral port (default `4320`)
@@ -160,75 +161,7 @@ defmodule Cauldron.Parlor.Host do
   def role_for_token(host, token), do: GenServer.call(host, {:role_for_token, token})
 
   @impl GenServer
-  def init(opts) do
-    games = Keyword.fetch!(opts, :games)
-    adapter = Keyword.get(opts, :adapter, DefaultAdapter)
-    capabilities = resolve_capabilities(adapter, Keyword.get(opts, :platform))
-    discovery = Keyword.get(opts, :discovery, adapter.discovery())
-    port = Keyword.get(opts, :port, 4320)
-    ip = Keyword.get(opts, :ip, {0, 0, 0, 0})
-    assets_dir = Keyword.get(opts, :assets_dir)
-    explicit_pin = Keyword.get(opts, :pin)
-    require_pin? = Keyword.get(opts, :require_pin?, explicit_pin != nil)
-    group = Keyword.get(opts, :group, @default_group)
-    host_id = :crypto.strong_rand_bytes(8) |> Base.url_encode64(padding: false)
-    topic = "parlor/host/#{host_id}"
-
-    lobby =
-      Lobby.new(games,
-        pin: explicit_pin,
-        fill_bots?: Keyword.get(opts, :fill_bots?, adapter.default_standalone?())
-      )
-
-    {:ok, server} =
-      Bandit.start_link(
-        plug: {Web, host: self(), assets_dir: assets_dir},
-        ip: ip,
-        port: port,
-        startup_log: false
-      )
-
-    {:ok, {_addr, actual_port}} = ThousandIsland.listener_info(server)
-    lan_host = List.first(adapter.lan_addresses()) || "127.0.0.1"
-
-    join_url =
-      if require_pin?,
-        do: "http://#{lan_host}:#{actual_port}/j/#{lobby.seats.pin}",
-        else: "http://#{lan_host}:#{actual_port}/join"
-
-    lobby = Lobby.put_join_url(lobby, join_url)
-
-    discovery_handle =
-      start_discovery(discovery, %{
-        service: @service_type,
-        name: adapter.host_name(),
-        port: actual_port,
-        txt: %{"pin" => lobby.seats.pin, "v" => "1"}
-      })
-
-    {:ok,
-     %{
-       games: games,
-       adapter: adapter,
-       capabilities: capabilities,
-       discovery: discovery,
-       discovery_handle: discovery_handle,
-       lobby: lobby,
-       server: server,
-       port: actual_port,
-       lan_host: lan_host,
-       require_pin?: require_pin?,
-       world: nil,
-       world_monitor: nil,
-       active_game: nil,
-       group: group,
-       topic: topic,
-       bots: [],
-       bot_delay_ms: Keyword.get(opts, :bot_delay_ms, 250),
-       camera: @default_camera,
-       secret: :crypto.strong_rand_bytes(32)
-     }}
-  end
+  def init(opts), do: opts |> Keyword.get_lazy(:games, &Game.discover/0) |> init_host(opts)
 
   @impl GenServer
   def terminate(_reason, state) do
@@ -487,7 +420,7 @@ defmodule Cauldron.Parlor.Host do
     receive do
       {:cauldron_frame, %{view: %{decision: %{id: dec_id, since: since} = decision} = view}}
       when {since, dec_id} != last_dec_key ->
-        pause_ms = bot_pause_ms(view, delay_ms)
+        pause_ms = Game.bot_pause_ms(game_module, view, delay_ms)
         if pause_ms > 0, do: Process.sleep(pause_ms)
         answer = game_module.bot_answer(view, decision)
         Player.decide(world, seat_id, %{since: since, value: answer})
@@ -497,31 +430,6 @@ defmodule Cauldron.Parlor.Host do
         bot_loop(game_module, world, seat_id, delay_ms, last_dec_key)
     end
   end
-
-  defp bot_pause_ms(_view, 0), do: 0
-
-  defp bot_pause_ms(%{just_finished_trick: trick}, delay_ms) when trick != nil,
-    do: max(delay_ms, 1_400)
-
-  defp bot_pause_ms(%{just_cleared: cleared}, delay_ms) when cleared != nil,
-    do: max(delay_ms, 1_200)
-
-  defp bot_pause_ms(%{revealed_chien: chien}, delay_ms) when is_list(chien) and chien != [],
-    do: max(delay_ms, 1_400)
-
-  defp bot_pause_ms(%{game: :lettercraft, last_play: play}, delay_ms) when play != nil,
-    do: max(delay_ms, 1_200)
-
-  defp bot_pause_ms(%{game: :wordshake}, delay_ms),
-    do: max(delay_ms, 2_800)
-
-  defp bot_pause_ms(%{game: :poker}, delay_ms),
-    do: max(delay_ms, 950)
-
-  defp bot_pause_ms(%{game: :blackjack}, delay_ms),
-    do: max(delay_ms, 850)
-
-  defp bot_pause_ms(_view, delay_ms), do: delay_ms
 
   defp stop_bots(bots) do
     Enum.each(bots, fn pid -> if Process.alive?(pid), do: Process.exit(pid, :normal) end)
@@ -567,4 +475,75 @@ defmodule Cauldron.Parlor.Host do
        do: HostAdapter.default_capabilities(platform)
 
   defp resolve_capabilities(adapter, _other), do: HostAdapter.capabilities_for(adapter)
+
+  defp init_host([], _opts), do: {:stop, :no_games}
+
+  defp init_host(games, opts) do
+    adapter = Keyword.get(opts, :adapter, DefaultAdapter)
+    capabilities = resolve_capabilities(adapter, Keyword.get(opts, :platform))
+    discovery = Keyword.get(opts, :discovery, adapter.discovery())
+    port = Keyword.get(opts, :port, 4320)
+    ip = Keyword.get(opts, :ip, {0, 0, 0, 0})
+    assets_dir = Keyword.get(opts, :assets_dir)
+    explicit_pin = Keyword.get(opts, :pin)
+    require_pin? = Keyword.get(opts, :require_pin?, explicit_pin != nil)
+    group = Keyword.get(opts, :group, @default_group)
+    host_id = :crypto.strong_rand_bytes(8) |> Base.url_encode64(padding: false)
+    topic = "parlor/host/#{host_id}"
+
+    lobby =
+      Lobby.new(games,
+        pin: explicit_pin,
+        fill_bots?: Keyword.get(opts, :fill_bots?, adapter.default_standalone?())
+      )
+
+    {:ok, server} =
+      Bandit.start_link(
+        plug: {Web, host: self(), assets_dir: assets_dir},
+        ip: ip,
+        port: port,
+        startup_log: false
+      )
+
+    {:ok, {_addr, actual_port}} = ThousandIsland.listener_info(server)
+    lan_host = List.first(adapter.lan_addresses()) || "127.0.0.1"
+
+    join_url =
+      if require_pin?,
+        do: "http://#{lan_host}:#{actual_port}/j/#{lobby.seats.pin}",
+        else: "http://#{lan_host}:#{actual_port}/join"
+
+    lobby = Lobby.put_join_url(lobby, join_url)
+
+    discovery_handle =
+      start_discovery(discovery, %{
+        service: @service_type,
+        name: adapter.host_name(),
+        port: actual_port,
+        txt: %{"pin" => lobby.seats.pin, "v" => "1"}
+      })
+
+    {:ok,
+     %{
+       games: games,
+       adapter: adapter,
+       capabilities: capabilities,
+       discovery: discovery,
+       discovery_handle: discovery_handle,
+       lobby: lobby,
+       server: server,
+       port: actual_port,
+       lan_host: lan_host,
+       require_pin?: require_pin?,
+       world: nil,
+       world_monitor: nil,
+       active_game: nil,
+       group: group,
+       topic: topic,
+       bots: [],
+       bot_delay_ms: Keyword.get(opts, :bot_delay_ms, 250),
+       camera: @default_camera,
+       secret: :crypto.strong_rand_bytes(32)
+     }}
+  end
 end

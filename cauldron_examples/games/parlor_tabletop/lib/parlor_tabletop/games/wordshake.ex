@@ -171,6 +171,9 @@ defmodule ParlorTabletop.Games.Wordshake do
   def drawer_for(_role, _opts), do: :json
 
   @impl Cauldron.Parlor.Game
+  def bot_pause_ms(_view, delay_ms), do: max(delay_ms, 2_800)
+
+  @impl Cauldron.Parlor.Game
   def bot_answer(view, %{kind: :word_hunt}) do
     already = MapSet.new(view.my_words || [], & &1.word)
 

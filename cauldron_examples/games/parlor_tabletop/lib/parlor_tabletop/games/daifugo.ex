@@ -95,6 +95,12 @@ defmodule ParlorTabletop.Games.Daifugo do
   def drawer_for(_role, _opts), do: :json
 
   @impl Cauldron.Parlor.Game
+  def bot_pause_ms(%{just_cleared: cleared}, delay_ms) when cleared != nil,
+    do: max(delay_ms, 1_200)
+
+  def bot_pause_ms(_view, delay_ms), do: delay_ms
+
+  @impl Cauldron.Parlor.Game
   def bot_answer(_view, %{kind: :play_or_pass, options: [first | _]}), do: first
 
   @impl Cauldron.Game
