@@ -192,29 +192,14 @@ defmodule Cauldron.RuntimeModesTest do
       assert World.paused?(world)
 
       Events.subscribe(world)
-
-      alice_task =
-        Task.async(fn ->
-          :ok = Player.join(world, :alice, %{role: :seat})
-          collect_frames(2)
-        end)
-
-      bob_task =
-        Task.async(fn ->
-          :ok = Player.join(world, :bob, %{role: :seat})
-          collect_frames(2)
-        end)
-
-      wait_until(fn -> length(World.players(world)) == 2 end)
+      seat(world, :alice)
+      seat(world, :bob)
 
       :ok = World.external(world, {:deal, %{alice: [:as, :kh], bob: [:qd, :jc]}})
       :ok = Player.decide(world, :alice, :as)
 
-      alice_frames = Task.await(alice_task)
-      bob_frames = Task.await(bob_task)
-
-      alice_events = Enum.flat_map(alice_frames, & &1.events)
-      bob_events = Enum.flat_map(bob_frames, & &1.events)
+      alice_events = frame_events(:alice, 2)
+      bob_events = frame_events(:bob, 2)
 
       assert {:dealt_hand, [:as, :kh]} in alice_events
       refute Enum.any?(alice_events, &match?({:dealt_hand, [:qd, :jc]}, &1))
@@ -247,25 +232,30 @@ defmodule Cauldron.RuntimeModesTest do
     end
   end
 
-  defp collect_frames(0), do: []
+  defp seat(world, id) do
+    test = self()
 
-  defp collect_frames(n) do
+    spawn_link(fn ->
+      :ok = Player.join(world, id, %{role: :seat})
+      send(test, {:seated, id})
+      relay_frames(test, id)
+    end)
+
+    assert_receive {:seated, ^id}, 1_000
+  end
+
+  defp relay_frames(test, id) do
     receive do
-      {:cauldron_frame, frame} -> [frame | collect_frames(n - 1)]
-    after
-      1_000 -> []
+      {:cauldron_frame, frame} ->
+        send(test, {:frame, id, frame})
+        relay_frames(test, id)
     end
   end
 
-  defp wait_until(fun, tries \\ 50)
-  defp wait_until(_fun, 0), do: :ok
-
-  defp wait_until(fun, tries) do
-    if fun.() do
-      :ok
-    else
-      Process.sleep(10)
-      wait_until(fun, tries - 1)
-    end
+  defp frame_events(id, count) do
+    Enum.flat_map(1..count, fn _frame ->
+      assert_receive {:frame, ^id, frame}, 1_000
+      frame.events
+    end)
   end
 end
