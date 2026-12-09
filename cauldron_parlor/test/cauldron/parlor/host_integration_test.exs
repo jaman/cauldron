@@ -200,19 +200,18 @@ defmodule Cauldron.Parlor.HostIntegrationTest do
     assert lobby_view.screen == :playing
 
     world = Host.world(host)
-    wait_until(fn -> length(World.players(world)) == 3 end)
 
     _initial_table = ws_recv_until(table_ws, &(&1["type"] == "frame"))
     _initial_alice = ws_recv_until(alice_ws, &(&1["type"] == "frame"))
     _initial_bob = ws_recv_until(bob_ws, &(&1["type"] == "frame"))
+    assert length(World.players(world)) == 3
 
     :ok = ws_send(alice_ws, %{type: "decide_option", index: 0, since: 1, flair: "slam"})
 
-    flair_msg = ws_recv_until(table_ws, &(&1["type"] == "flair"))
+    %{"flair" => flair_msg, "frame" => table_frame} = ws_recv_each(table_ws, ["flair", "frame"])
     assert flair_msg["flair"]["kind"] == "slam"
     assert flair_msg["flair"]["seat"] == ["seat", 1]
 
-    table_frame = ws_recv_until(table_ws, &(&1["type"] == "frame"))
     alice_frame = ws_recv_until(alice_ws, &(&1["type"] == "frame"))
     bob_frame = ws_recv_until(bob_ws, &(&1["type"] == "frame"))
 
@@ -368,6 +367,19 @@ defmodule Cauldron.Parlor.HostIntegrationTest do
     if pred.(msg), do: msg, else: ws_recv_until(pid, pred)
   end
 
+  defp ws_recv_each(pid, types, received \\ %{}) do
+    if Enum.all?(types, &Map.has_key?(received, &1)) do
+      received
+    else
+      msg = ws_recv(pid)
+      type = msg["type"]
+
+      if type in types and not Map.has_key?(received, type),
+        do: ws_recv_each(pid, types, Map.put(received, type, msg)),
+        else: ws_recv_each(pid, types, received)
+    end
+  end
+
   defp ws_close(pid) do
     send(pid, :close)
     :ok
@@ -472,17 +484,5 @@ defmodule Cauldron.Parlor.HostIntegrationTest do
       _other, acc ->
         acc
     end)
-  end
-
-  defp wait_until(fun, tries \\ 50)
-  defp wait_until(_fun, 0), do: :ok
-
-  defp wait_until(fun, tries) do
-    if fun.() do
-      :ok
-    else
-      Process.sleep(10)
-      wait_until(fun, tries - 1)
-    end
   end
 end

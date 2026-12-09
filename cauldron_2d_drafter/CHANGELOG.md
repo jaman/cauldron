@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.2]
+
+### Added
+
+- `Cauldron2D.Drafter.Test.step/3` steps a paused world and returns once the client has drawn the frames it sent.
+- `Cauldron2D.Drafter.Test.send_click/2` clicks the widget an id names.
+- `Cauldron2D.Drafter.Test.start/2` takes `:app` to run another Drafter app, such as the easel editor, under the harness.
+
+### Changed
+
+- Every input function in `Cauldron2D.Drafter.Test` returns once the client has handled the input and drawn the result, and `sync/1` also waits for messages from elsewhere, such as a world's frames. A test reads the screen straight after the input, with no `wait_for/3`.
+
+### Fixed
+
+- The lobby chat box follows the newest message.
+
 ## [0.5.0]
 
 - The end of a round names where `Esc` goes for the game's flow (lobby, title or quit); `Cauldron2D.Drafter.Client.home/1` follows `Cauldron.Client.Start.home/1`.

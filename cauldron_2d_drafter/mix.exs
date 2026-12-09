@@ -1,7 +1,7 @@
 defmodule Cauldron2D.Drafter.MixProject do
   use Mix.Project
 
-  @version "0.5.1"
+  @version "0.5.2"
   @source_url "https://github.com/jaman/cauldron"
   @description "Puts a Cauldron2D surface on screen as a drafter widget."
 

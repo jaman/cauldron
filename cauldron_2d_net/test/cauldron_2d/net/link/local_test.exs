@@ -84,7 +84,8 @@ defmodule Cauldron.Net.Link.LocalTest do
   end
 
   test "a local link joins a world on this node, hands over the sheet, statuses and pictures of its pane, takes input and leaves" do
-    {:ok, world} = World.start_link(game: Dots, hz: 50, name: :dots_wx_world)
+    {:ok, world} =
+      World.start_link(game: Dots, hz: 50, name: :dots_wx_world, sources: [:input, :decisions])
 
     {:ok, link} =
       Link.Local.start_link(
@@ -101,20 +102,23 @@ defmodule Cauldron.Net.Link.LocalTest do
 
     assert_receive {:cauldron_link, :drawing, %{world: :server, screen: :server}}
 
+    :ok = World.step(world)
+
     assert_receive {:cauldron_link, :status, %{focus: {5.0, 5.0}, hud: [[{"x=5.0", "#ffffff"}]]}},
                    500
 
-    refute_receive {:cauldron_link, :picture, _}, 100
+    :sys.get_state(link)
+    refute_received {:cauldron_link, :picture, _}
     Link.Local.pane(link, {10, 6})
     assert_receive {:cauldron_link, :picture, %Raster{width: 40, height: 24}}, 500
 
     Link.Local.key(link, :right, [], true)
-    Process.sleep(100)
+    :sys.get_state(link)
+    :ok = World.step(world, 2)
     assert_receive {:cauldron_link, :status, %{focus: {x, 5.0}}} when x > 5.0, 500
 
     assert "alice" in World.players(world)
     Link.Local.leave(link)
-    Process.sleep(50)
     refute "alice" in World.players(world)
     GenServer.stop(world)
   end

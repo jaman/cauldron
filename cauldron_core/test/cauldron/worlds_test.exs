@@ -79,7 +79,7 @@ defmodule Cauldron.WorldsTest do
     :ok = Worlds.reseat(:manned)
     assert_receive {:companion, 1, again}
     assert again != first
-    refute_receive {:companion, 2, _}, 50
+    refute_received {:companion, 2, _}
   end
 
   test "stopping keeps the registration, closing removes it, and a running world's players leave with it" do

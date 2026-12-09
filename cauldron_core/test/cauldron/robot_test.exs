@@ -23,7 +23,7 @@ defmodule Cauldron.RobotTest do
   end
 
   test "a robot joins as {:robot, n}, decides on its cadence, drives the world, and leaves when gone" do
-    {:ok, world} = World.start_link(game: Race, hz: 100)
+    {:ok, world} = World.start_link(game: Race, hz: 100, sources: [:input, :decisions])
 
     {:ok, robot} =
       Robot.start_link(
@@ -36,13 +36,17 @@ defmodule Cauldron.RobotTest do
       )
 
     assert World.players(world) == [{:robot, 1}]
-    assert_receive {:decided, tick, 1.0, _}, 500
+    :ok = World.step(world, 1)
+    :ok = World.step(world, 1)
+    assert_receive {:decided, tick, 1.0, _}, 1_000
     assert rem(tick, 2) == 0
-    Process.sleep(200)
+    :sys.get_state(robot)
+    :ok = World.step(world, 1)
     assert World.snapshot(world).players[{:robot, 1}].x > 0.0
 
     ref = Process.monitor(robot)
     :ok = Cauldron.Player.join(world, :human, %{})
+    :ok = World.step(world, 1)
     assert_receive {:DOWN, ^ref, :process, ^robot, :normal}, 1_000
     assert World.players(world) == [:human]
   end

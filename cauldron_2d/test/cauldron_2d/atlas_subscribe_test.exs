@@ -16,19 +16,20 @@ defmodule Cauldron2D.AtlasSubscribeTest do
     :ok = Atlas.subscribe(:atlas_subscribe)
 
     Atlas.install(atlas({1, 1, 1, 255}))
-    refute_receive {:cauldron_atlas, :atlas_subscribe, :changed}, 50
+    refute_received {:cauldron_atlas, :atlas_subscribe, :changed}
 
     Atlas.install(atlas({2, 2, 2, 255}))
-    assert_receive {:cauldron_atlas, :atlas_subscribe, :changed}
+    assert_received {:cauldron_atlas, :atlas_subscribe, :changed}
 
     Atlas.unsubscribe(:atlas_subscribe)
     Atlas.install(atlas({3, 3, 3, 255}))
-    refute_receive {:cauldron_atlas, :atlas_subscribe, :changed}, 50
+    refute_received {:cauldron_atlas, :atlas_subscribe, :changed}
   end
 
   test "a first install is told too, so a watcher started early sees the art arrive" do
-    :ok = Atlas.subscribe(:atlas_subscribe_first)
-    Atlas.install(Atlas.new(:atlas_subscribe_first, tile: @tile))
-    assert_receive {:cauldron_atlas, :atlas_subscribe_first, :changed}
+    name = :"atlas_subscribe_first_#{System.unique_integer([:positive])}"
+    :ok = Atlas.subscribe(name)
+    Atlas.install(Atlas.new(name, tile: @tile))
+    assert_received {:cauldron_atlas, ^name, :changed}
   end
 end

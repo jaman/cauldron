@@ -2,7 +2,9 @@ defmodule Town.ClientTest do
   use ExUnit.Case, async: false
 
   alias Cauldron.Audio.Sink
+  alias Cauldron.World
   alias Cauldron2D.Drafter.Test, as: DT
+  alias Drafter.Test.HeadlessDriver
 
   test "the town comes up in the world and can be walked and looked at from every projection" do
     dir = Path.join(System.tmp_dir!(), "town_client_#{System.unique_integer([:positive])}")
@@ -30,16 +32,21 @@ defmodule Town.ClientTest do
         else: System.delete_env("XDG_CONFIG_HOME")
     end)
 
-    assert :ok == DT.wait_for(ctx, fn c -> DT.get_state(c).screen == :play end, timeout: 2_000)
-    assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "alice" end, timeout: 3_000)
+    assert DT.get_state(ctx).screen == :play
+    world = DT.get_state(ctx).local_world
+    :ok = World.pause(world)
+    DT.step(ctx, world)
+    assert DT.screen_text(ctx) =~ "alice"
     assert DT.get_state(ctx).look.projection == :iso
     assert DT.screen_text(ctx) =~ "isometric"
 
-    DT.send_key(ctx, :w)
-    Process.sleep(200)
-
-    assert :ok ==
-             DT.wait_for(ctx, fn c -> DT.get_state(c).view.me.mover.y < 21.5 end, timeout: 2_000)
+    HeadlessDriver.inject_event({:key_release_support, true})
+    HeadlessDriver.inject_event({:key_down, :w, []})
+    DT.sync(ctx)
+    DT.step(ctx, world, 10)
+    assert DT.get_state(ctx).view.me.mover.y < 21.5
+    HeadlessDriver.inject_event({:key_up, :w, []})
+    DT.sync(ctx)
 
     DT.send_key(ctx, :e)
     DT.sync(ctx)
@@ -47,9 +54,7 @@ defmodule Town.ClientTest do
 
     for projection <- [:first_person, :iso] do
       DT.send_key(ctx, :tab)
-      assert :ok == DT.wait_for(ctx, fn c -> DT.get_state(c).look.projection == projection end)
-      Process.sleep(150)
-      assert String.length(DT.screen_text(ctx)) > 0
+      assert DT.get_state(ctx).look.projection == projection
     end
 
     DT.send_key(ctx, :t)

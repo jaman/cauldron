@@ -11,11 +11,7 @@ defmodule Cauldron.AudioTest do
     previous = System.get_env("XDG_STATE_HOME")
     System.put_env("XDG_STATE_HOME", home)
 
-    listener = self()
-    stand_in = spawn(fn -> forward(listener) end)
-
     on_exit(fn ->
-      Process.exit(stand_in, :kill)
       File.rm_rf(home)
       for key <- ~w(a b c), do: :persistent_term.erase({{Cauldron.Audio, :bed}, key})
 
@@ -24,15 +20,12 @@ defmodule Cauldron.AudioTest do
         else: System.delete_env("XDG_STATE_HOME")
     end)
 
-    {:ok, stage: stand_in}
+    {:ok, stage: self()}
   end
 
-  defp forward(listener) do
-    receive do
-      message ->
-        send(listener, {:stage, message})
-        forward(listener)
-    end
+  defp caught_up(audio) do
+    Audio.stage(audio)
+    :ok
   end
 
   defp start(stage, opts) do
@@ -55,7 +48,7 @@ defmodule Cauldron.AudioTest do
   describe "events becoming sounds" do
     test "an event the table knows reaches the stage, rendered once for every stage on the node",
          %{stage: stage} do
-      freq = 441.0 + rem(System.unique_integer([:positive]), 1000) / 1000
+      freq = 441.0 + System.unique_integer([:positive]) / 1_000_000
 
       audio =
         start(stage,
@@ -66,10 +59,10 @@ defmodule Cauldron.AudioTest do
 
       before = Rendered.count()
       Audio.play(audio, [:ping])
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, pcm, []}}}, 500
+      assert_receive {:"$gen_cast", {:play_pcm, pcm, []}}, 500
       assert byte_size(pcm) > 44_100 * 0.05 * 4 and byte_size(pcm) < 44_100 * 0.06 * 4
       Audio.play(audio, [:ping])
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, ^pcm, []}}}, 500
+      assert_receive {:"$gen_cast", {:play_pcm, ^pcm, []}}, 500
       assert Rendered.count() == before + 1
     end
 
@@ -77,7 +70,8 @@ defmodule Cauldron.AudioTest do
       audio = start(stage, sounds: fn _event -> nil end)
 
       assert Audio.play(audio, [:whatever]) == :ok
-      refute_receive {:stage, {:"$gen_cast", {:play_pcm, _pcm, _}}}, 200
+      caught_up(audio)
+      refute_received {:"$gen_cast", {:play_pcm, _pcm, _}}
     end
 
     test "an event that is not a sound, a result or a message a game emits beside its sounds, is passed over",
@@ -90,7 +84,7 @@ defmodule Cauldron.AudioTest do
                :ping
              ]) == :ok
 
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, _pcm, []}}}, 500
+      assert_receive {:"$gen_cast", {:play_pcm, _pcm, []}}, 500
       assert Process.alive?(audio)
     end
 
@@ -99,10 +93,10 @@ defmodule Cauldron.AudioTest do
       Audio.levels(audio, 0.5, 0.3)
       Audio.play(audio, [:ping])
 
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, half, []}}}, 500
+      assert_receive {:"$gen_cast", {:play_pcm, half, []}}, 500
       Audio.levels(audio, 1.0, 0.3)
       Audio.play(audio, [:ping])
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, full, []}}}, 500
+      assert_receive {:"$gen_cast", {:play_pcm, full, []}}, 500
       assert_in_delta TuningFork.Mixer.peak(half) / TuningFork.Mixer.peak(full), 0.5, 0.01
     end
 
@@ -111,14 +105,14 @@ defmodule Cauldron.AudioTest do
       audio = start(stage, sounds: fn :chime -> run end)
       Audio.play(audio, [:chime])
 
-      for _ <- 1..3, do: assert_receive({:stage, {:"$gen_cast", {:play_pcm, _, []}}}, 1_000)
+      for _ <- 1..3, do: assert_receive({:"$gen_cast", {:play_pcm, _, []}}, 1_000)
     end
 
     test "several events in a frame all sound", %{stage: stage} do
       audio = start(stage, sounds: fn _ -> beep() end)
       Audio.play(audio, [:one, :two, :three])
 
-      for _ <- 1..3, do: assert_receive({:stage, {:"$gen_cast", {:play_pcm, _, []}}}, 500)
+      for _ <- 1..3, do: assert_receive({:"$gen_cast", {:play_pcm, _, []}}, 500)
     end
   end
 
@@ -127,7 +121,7 @@ defmodule Cauldron.AudioTest do
       audio = start(stage, sounds: fn :bang -> beep(1.0) end, sfx: 1.0)
       Audio.play(audio, [{:bang, {50.0, 50.0}}])
 
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, pcm, []}}}, 500
+      assert_receive {:"$gen_cast", {:play_pcm, pcm, []}}, 500
       {left, right} = sides(pcm)
       assert_in_delta left, right, 2
       assert left > 20_000
@@ -138,7 +132,7 @@ defmodule Cauldron.AudioTest do
       Audio.listener(audio, {10.0, 10.0})
       Audio.play(audio, [{:bang, {20.0, 10.0}}])
 
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, pcm, []}}}, 500
+      assert_receive {:"$gen_cast", {:play_pcm, pcm, []}}, 500
       {left, right} = sides(pcm)
       assert right > left * 1.5
       assert right < 20_000 and right > 8_000
@@ -149,7 +143,8 @@ defmodule Cauldron.AudioTest do
       Audio.listener(audio, {10.0, 10.0})
       Audio.play(audio, [{:bang, {50.0, 10.0}}])
 
-      refute_receive {:stage, {:"$gen_cast", {:play_pcm, _, _}}}, 200
+      caught_up(audio)
+      refute_received {:"$gen_cast", {:play_pcm, _, _}}
     end
 
     test "an event within a tile is at full level", %{stage: stage} do
@@ -157,7 +152,7 @@ defmodule Cauldron.AudioTest do
       Audio.listener(audio, {10.0, 10.0})
       Audio.play(audio, [{:bang, {10.5, 10.0}}])
 
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, pcm, []}}}, 500
+      assert_receive {:"$gen_cast", {:play_pcm, pcm, []}}, 500
       {left, _right} = sides(pcm)
       assert left > 20_000
     end
@@ -172,7 +167,7 @@ defmodule Cauldron.AudioTest do
       Audio.listener(audio, {10.0, 10.0})
       Audio.play(audio, [Audio.keyed(:announcer, :call, {20.0, 10.0})])
 
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, pcm, opts}}}, 500
+      assert_receive {:"$gen_cast", {:play_pcm, pcm, opts}}, 500
       assert byte_size(pcm) == byte_size(Rendered.fetch(long_tone(), 44_100))
       assert opts[:key] == :announcer
       assert_in_delta opts[:gain], 0.55, 0.001
@@ -191,26 +186,26 @@ defmodule Cauldron.AudioTest do
 
       Audio.play(audio, [Audio.keyed(:title, :theme, {:level, 0.5, 0.0}, loop: true, music: true)])
 
-      assert_receive {:stage, {:"$gen_cast", {:layers, %{title: ^stereo}, opts}}}, 500
+      assert_receive {:"$gen_cast", {:layers, %{title: ^stereo}, opts}}, 500
       assert opts[:from_start] and opts[:keep]
       assert opts[:gains] == %{title: 0.5}
 
       Audio.play(audio, [Audio.moved(:title, {:level, 0.25, 0.0})])
-      assert_receive {:stage, {:"$gen_cast", {:layer_gains, %{title: 0.25}}}}, 500
+      assert_receive {:"$gen_cast", {:layer_gains, %{title: 0.25}}}, 500
 
       Audio.play(audio, [Audio.stopped(:title)])
-      assert_receive {:stage, {:"$gen_cast", {:drop_layers, [:title]}}}, 500
+      assert_receive {:"$gen_cast", {:drop_layers, [:title]}}, 500
     end
 
     test "moving the listener places the keyed sound again", %{stage: stage} do
       audio = start(stage, sounds: fn :call -> long_tone() end, sfx: 1.0, earshot: 21.0)
       Audio.listener(audio, {10.0, 10.0})
       Audio.play(audio, [Audio.keyed(:announcer, :call, {20.0, 10.0})])
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, _pcm, _opts}}}, 500
+      assert_receive {:"$gen_cast", {:play_pcm, _pcm, _opts}}, 500
 
       Audio.listener(audio, {30.0, 10.0})
 
-      assert_receive {:stage, {:"$gen_cast", {:place, :announcer, opts}}}, 500
+      assert_receive {:"$gen_cast", {:place, :announcer, opts}}, 500
       assert_in_delta opts[:gain], 0.55, 0.001
       assert_in_delta opts[:pan], -10.0 / 21.0, 0.001
     end
@@ -221,7 +216,7 @@ defmodule Cauldron.AudioTest do
       Audio.play(audio, [Audio.keyed(:announcer, :call, {20.0, 10.0})])
       Audio.play(audio, [Audio.moved(:announcer, {10.0, 10.0})])
 
-      assert_receive {:stage, {:"$gen_cast", {:place, :announcer, opts}}}, 500
+      assert_receive {:"$gen_cast", {:place, :announcer, opts}}, 500
       assert opts[:gain] == 1.0
       assert opts[:pan] == 0.0
     end
@@ -231,7 +226,7 @@ defmodule Cauldron.AudioTest do
       Audio.listener(audio, {10.0, 10.0})
       Audio.play(audio, [Audio.keyed(:announcer, :call, {90.0, 10.0})])
 
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, _pcm, opts}}}, 500
+      assert_receive {:"$gen_cast", {:play_pcm, _pcm, opts}}, 500
       assert opts[:gain] == 0.0
     end
 
@@ -241,7 +236,7 @@ defmodule Cauldron.AudioTest do
       Audio.listener(audio, {10.0, 10.0})
       Audio.play(audio, [Audio.keyed(:spark, :call, {:level, 0.8, -0.6})])
 
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, _pcm, opts}}}, 500
+      assert_receive {:"$gen_cast", {:play_pcm, _pcm, opts}}, 500
       assert_in_delta opts[:gain], 0.4, 0.001
       assert_in_delta opts[:pan], -0.6, 0.001
     end
@@ -250,13 +245,14 @@ defmodule Cauldron.AudioTest do
          %{stage: stage} do
       audio = start(stage, sounds: fn :call -> long_tone() end, sfx: 1.0)
       Audio.play(audio, [Audio.keyed(:spark, :call, {:level, 0.8, -0.6})])
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, _pcm, _opts}}}, 500
+      assert_receive {:"$gen_cast", {:play_pcm, _pcm, _opts}}, 500
 
       Audio.listener(audio, {30.0, 10.0})
-      refute_receive {:stage, {:"$gen_cast", {:place, :spark, _}}}, 200
+      caught_up(audio)
+      refute_received {:"$gen_cast", {:place, :spark, _}}
 
       Audio.play(audio, [Audio.moved(:spark, {:level, 0.2, 0.9})])
-      assert_receive {:stage, {:"$gen_cast", {:place, :spark, opts}}}, 500
+      assert_receive {:"$gen_cast", {:place, :spark, opts}}, 500
       assert_in_delta opts[:gain], 0.2, 0.001
       assert_in_delta opts[:pan], 0.9, 0.001
     end
@@ -270,20 +266,28 @@ defmodule Cauldron.AudioTest do
       audio = start(stage, sounds: fn :call -> long_tone() end, sfx: 1.0)
       Audio.play(audio, [Audio.keyed(:announcer, :call), Audio.stopped(:announcer, 0.2)])
 
-      assert_receive {:stage, {:"$gen_cast", {:release, :announcer, 0.2}}}, 500
+      assert_receive {:"$gen_cast", {:release, :announcer, 0.2}}, 500
       Audio.listener(audio, {1.0, 1.0})
-      refute_receive {:stage, {:"$gen_cast", {:place, :announcer, _}}}, 200
+      caught_up(audio)
+      refute_received {:"$gen_cast", {:place, :announcer, _}}
     end
 
     test "a keyed sound that has ended is no longer placed", %{stage: stage} do
-      short = Voice.new(shape: :sine, freq: 440.0, envelope: Envelope.hit(0.02))
-      audio = start(stage, sounds: fn :tick -> short end, sfx: 1.0)
-      Audio.play(audio, [Audio.keyed(:clock, :tick)])
-      assert_receive {:stage, {:"$gen_cast", {:play_pcm, _pcm, _opts}}}, 500
+      blip =
+        Voice.new(
+          shape: :sine,
+          freq: 440.0,
+          envelope: Envelope.new(attack: 0.0, decay: 0.0005, sustain: 0.0)
+        )
 
-      Process.sleep(100)
+      audio = start(stage, sounds: fn :tick -> blip end, sfx: 1.0)
+      Audio.play(audio, [Audio.keyed(:clock, :tick)])
+      assert_receive {:"$gen_cast", {:play_pcm, pcm, _opts}}, 500
+      assert byte_size(pcm) < 44_100 * 2 / 1_000
+
       Audio.listener(audio, {1.0, 1.0})
-      refute_receive {:stage, {:"$gen_cast", {:place, :clock, _}}}, 200
+      caught_up(audio)
+      refute_received {:"$gen_cast", {:place, :clock, _}}
     end
   end
 
@@ -292,44 +296,51 @@ defmodule Cauldron.AudioTest do
       audio = start(stage, sounds: fn _ -> nil end)
       Audio.bed(audio, "a", fn -> tone(2_000) end)
 
-      assert_receive {:stage, {:"$gen_cast", {:bed, pcm}}}, 5_000
+      assert_receive {:"$gen_cast", {:bed, pcm}}, 5_000
       assert byte_size(pcm) == 4_000
     end
 
     test "asking for one already made does not render it again", %{stage: stage} do
       audio = start(stage, sounds: fn _ -> nil end)
       Audio.bed(audio, "b", fn -> tone(1_000) end)
-      assert_receive {:stage, {:"$gen_cast", {:bed, _}}}, 5_000
+      assert_receive {:"$gen_cast", {:bed, _}}, 5_000
 
       Audio.bed(audio, "b", fn -> flunk("rendered a second time") end)
-      assert_receive {:stage, {:"$gen_cast", {:bed, _}}}, 500
+      assert_receive {:"$gen_cast", {:bed, _}}, 500
     end
 
     test "a bed finishing after the game moved on is dropped rather than played late", %{
       stage: stage
     } do
+      test = self()
       audio = start(stage, sounds: fn _ -> nil end)
 
       Audio.bed(audio, "a", fn ->
-        Process.sleep(300)
-        tone(500)
+        send(test, {:rendering, "a", self()})
+        receive do: (:finish -> tone(500))
       end)
 
+      assert_receive {:rendering, "a", renderer}, 5_000
       Audio.bed(audio, "b", fn -> tone(700) end)
 
-      assert_receive {:stage, {:"$gen_cast", {:bed, pcm}}}, 5_000
-      assert byte_size(pcm) == 1_400, "the stratum left behind arrived anyway"
-      refute_receive {:stage, {:"$gen_cast", {:bed, _}}}, 600
+      assert_receive {:"$gen_cast", {:bed, pcm}}, 5_000
+      assert byte_size(pcm) == 1_400
+
+      finished = Process.monitor(renderer)
+      send(renderer, :finish)
+      assert_receive {:DOWN, ^finished, :process, ^renderer, _reason}, 5_000
+      caught_up(audio)
+      refute_received {:"$gen_cast", {:bed, _}}, "the bed left behind arrived anyway"
     end
 
     test "the music level reaches the stage rather than re-rendering", %{stage: stage} do
       audio = start(stage, sounds: fn _ -> nil end)
-      assert_receive {:stage, {:"$gen_cast", {:bed_gain, initial}}}, 500
+      assert_receive {:"$gen_cast", {:bed_gain, initial}}, 500
       assert_in_delta initial, 0.35, 0.001
 
       Audio.levels(audio, 0.8, 0.25)
 
-      assert_receive {:stage, {:"$gen_cast", {:bed_gain, gain}}}, 500
+      assert_receive {:"$gen_cast", {:bed_gain, gain}}, 500
       assert_in_delta gain, 0.25, 0.001
     end
 
@@ -345,7 +356,7 @@ defmodule Cauldron.AudioTest do
     test "a sound on the voice bus ducks the music, which comes back after it", %{stage: stage} do
       line = Voice.new(shape: :sine, freq: 300.0, envelope: Envelope.hit(0.15))
       audio = start(stage, sounds: fn :line -> {:voice, line} end, attack: 20, release: 60)
-      assert_receive {:stage, {:"$gen_cast", {:bed_gain, full}}}, 500
+      assert_receive {:"$gen_cast", {:bed_gain, full}}, 500
       Audio.play(audio, [:line])
 
       assert gain_until(&(&1 < full * 0.4)) < full * 0.4
@@ -354,7 +365,7 @@ defmodule Cauldron.AudioTest do
 
     defp gain_until(wanted) do
       receive do
-        {:stage, {:"$gen_cast", {:bed_gain, gain}}} ->
+        {:"$gen_cast", {:bed_gain, gain}} ->
           if wanted.(gain), do: gain, else: gain_until(wanted)
       after
         2_000 -> flunk("the music's gain never got there")
@@ -363,10 +374,10 @@ defmodule Cauldron.AudioTest do
 
     test "a snapshot's level reaches the music and its cutoff the effects", %{stage: stage} do
       audio = start(stage, sounds: fn _ -> nil end)
-      assert_receive {:stage, {:"$gen_cast", {:bed_gain, full}}}, 500
+      assert_receive {:"$gen_cast", {:bed_gain, full}}, 500
       Audio.snapshot(audio, %{music: [level: 0.5]})
 
-      assert_receive {:stage, {:"$gen_cast", {:bed_gain, half}}}, 500
+      assert_receive {:"$gen_cast", {:bed_gain, half}}, 500
       assert_in_delta half, full * 0.5, 1.0e-9
     end
   end
@@ -403,25 +414,21 @@ defmodule Cauldron.AudioTest do
           end)
 
         assert_receive {:started, audio, stage}, 1_000
+        audio_ref = Process.monitor(audio)
+        stage_ref = Process.monitor(stage)
         send(pid, :go)
 
-        assert :ok ==
-                 wait_until(fn -> not Process.alive?(audio) and not Process.alive?(stage) end)
+        assert_receive {:DOWN, ^audio_ref, :process, ^audio, _reason}, 1_000
+        assert_receive {:DOWN, ^stage_ref, :process, ^stage, _reason}, 1_000
       end
     end
 
-    test "a stage handed in is left running", %{stage: stage} do
+    test "a stage handed in is left running" do
+      stage = spawn(fn -> receive do: (:done -> :ok) end)
       audio = start(stage, sounds: fn _ -> nil end)
       :ok = GenServer.stop(audio)
       assert Process.alive?(stage)
-    end
-
-    defp wait_until(check, tries \\ 50) do
-      cond do
-        check.() -> :ok
-        tries == 0 -> :timeout
-        true -> Process.sleep(20) && wait_until(check, tries - 1)
-      end
+      send(stage, :done)
     end
   end
 
@@ -429,15 +436,15 @@ defmodule Cauldron.AudioTest do
     test "silences the bed and restores it", %{stage: stage} do
       audio = start(stage, sounds: fn _ -> nil end)
       Audio.bed(audio, "a", fn -> tone(500) end)
-      assert_receive {:stage, {:"$gen_cast", {:bed, _}}}, 5_000
+      assert_receive {:"$gen_cast", {:bed, _}}, 5_000
 
       Audio.mute(audio, true)
-      assert_receive {:stage, {:"$gen_cast", {:mute, true}}}, 500
-      assert_receive {:stage, {:"$gen_cast", {:bed, <<>>}}}, 500
+      assert_receive {:"$gen_cast", {:mute, true}}, 500
+      assert_receive {:"$gen_cast", {:bed, <<>>}}, 500
 
       Audio.mute(audio, false)
-      assert_receive {:stage, {:"$gen_cast", {:mute, false}}}, 500
-      assert_receive {:stage, {:"$gen_cast", {:bed, pcm}}}, 500
+      assert_receive {:"$gen_cast", {:mute, false}}, 500
+      assert_receive {:"$gen_cast", {:bed, pcm}}, 500
       assert byte_size(pcm) == 1_000
     end
   end
@@ -448,22 +455,23 @@ defmodule Cauldron.AudioTest do
     defp play_live(stage) do
       audio = start(stage, sounds: fn _ -> nil end, mode: :live)
       Audio.play_piece(audio, "a", score(), mode: :live)
-      assert_receive {:stage, {:"$gen_cast", {:start_score, _score, _opts}}}, 500
+      assert_receive {:"$gen_cast", {:start_score, _score, _opts}}, 500
       audio
     end
 
     test "reaches the stage as a score rather than as a render", %{stage: stage} do
-      play_live(stage)
+      audio = play_live(stage)
 
-      refute_receive {:stage, {:"$gen_cast", {:bed, _pcm}}}, 200
+      caught_up(audio)
+      refute_received {:"$gen_cast", {:bed, _pcm}}
     end
 
     test "clearing stops the score, not only the bed", %{stage: stage} do
       audio = play_live(stage)
       Audio.clear_bed(audio)
 
-      assert_receive {:stage, {:"$gen_cast", {:bed, <<>>}}}, 500
-      assert_receive {:stage, {:"$gen_cast", :stop_score}}, 500
+      assert_receive {:"$gen_cast", {:bed, <<>>}}, 500
+      assert_receive {:"$gen_cast", :stop_score}, 500
     end
 
     test "resuming performs it again rather than finding no render and staying silent", %{
@@ -473,36 +481,46 @@ defmodule Cauldron.AudioTest do
       Audio.clear_bed(audio)
       Audio.resume_bed(audio)
 
-      assert_receive {:stage, {:"$gen_cast", {:start_score, _score, _opts}}}, 500
+      assert_receive {:"$gen_cast", {:start_score, _score, _opts}}, 500
     end
 
     test "muting and unmuting leaves it playing where it reached", %{stage: stage} do
       audio = play_live(stage)
 
       Audio.mute(audio, true)
-      assert_receive {:stage, {:"$gen_cast", {:mute, true}}}, 500
+      assert_receive {:"$gen_cast", {:mute, true}}, 500
 
       Audio.mute(audio, false)
-      assert_receive {:stage, {:"$gen_cast", {:mute, false}}}, 500
+      assert_receive {:"$gen_cast", {:mute, false}}, 500
 
-      refute_receive {:stage, {:"$gen_cast", {:bed, <<>>}}}, 200
-      refute_receive {:stage, {:"$gen_cast", {:start_score, _score, _opts}}}, 200
+      caught_up(audio)
+      refute_received {:"$gen_cast", {:bed, <<>>}}
+      refute_received {:"$gen_cast", {:start_score, _score, _opts}}
     end
   end
 
   describe "a render that fails" do
     test "is logged rather than vanishing, and nothing else fails with it", %{stage: stage} do
+      test = self()
       audio = start(stage, sounds: fn _ -> nil end)
+
+      failing = fn ->
+        send(test, {:rendering, self()})
+        raise "no such instrument"
+      end
 
       logged =
         ExUnit.CaptureLog.capture_log(fn ->
-          assert Audio.bed(audio, "a", fn -> raise "no such instrument" end) == :ok
-          Process.sleep(300)
+          assert Audio.bed(audio, "a", failing) == :ok
+          assert_receive {:rendering, renderer}, 5_000
+          finished = Process.monitor(renderer)
+          assert_receive {:DOWN, ^finished, :process, ^renderer, _reason}, 5_000
         end)
 
       assert logged =~ "no such instrument"
       assert logged =~ "will never play"
-      refute_receive {:stage, {:"$gen_cast", {:bed, _pcm}}}, 200
+      caught_up(audio)
+      refute_received {:"$gen_cast", {:bed, _pcm}}
       assert Audio.play(audio, [:anything]) == :ok
     end
   end
@@ -522,7 +540,7 @@ defmodule Cauldron.AudioTest do
 
     defp layers_cast do
       receive do
-        {:stage, {:"$gen_cast", {:layers, layers, opts}}} -> {layers, opts}
+        {:"$gen_cast", {:layers, layers, opts}} -> {layers, opts}
       after
         10_000 -> flunk("no layer set reached the stage")
       end
@@ -542,19 +560,18 @@ defmodule Cauldron.AudioTest do
     end
 
     test "the cued section is rendered first, a few stems at a time", %{stage: stage} do
-      parent = self()
+      test = self()
 
-      slow = fn name ->
+      held = fn name ->
         fn ->
-          send(parent, {:rendering, name})
-          Process.sleep(30)
-          tone(100)
+          send(test, {:rendering, name, self()})
+          receive do: (:finish -> tone(100))
         end
       end
 
       sections =
         for section <- [:a, :b, :c, :d], into: %{} do
-          {section, %{drums: slow.({section, :drums}), pad: slow.({section, :pad})}}
+          {section, %{drums: held.({section, :drums}), pad: held.({section, :pad})}}
         end
 
       audio = start(stage, sounds: fn _ -> nil end)
@@ -566,27 +583,39 @@ defmodule Cauldron.AudioTest do
         sections: sections
       })
 
+      [first, second] = renders_started(2)
       Music.cue(audio, %{piece: "p", section: :d})
+
+      finish(first)
+      [third] = renders_started(1)
+      assert match?({{:d, _}, _}, third), "the cued section waited: #{inspect(third)}"
+
+      finish(second)
+      [fourth] = renders_started(1)
+      assert match?({{:d, _}, _}, fourth), "the cued section waited: #{inspect(fourth)}"
+
+      finish(third)
+      finish(fourth)
       {_layers, _opts} = layers_cast()
 
-      started = rendering_started()
+      rest = renders_started(2)
+      Enum.each(rest, &finish/1)
+      last = renders_started(2)
+      Enum.each(last, &finish/1)
 
-      assert Enum.sort(Enum.take(started, 4)) |> Enum.filter(&match?({:d, _}, &1)) == [
-               {:d, :drums},
-               {:d, :pad}
-             ],
-             inspect(started)
-
-      assert length(started) <= 6, "stems were not rendered a few at a time: #{inspect(started)}"
+      names = Enum.map([first, second, third, fourth | rest ++ last], &elem(&1, 0))
+      every_stem = for section <- [:a, :b, :c, :d], layer <- [:drums, :pad], do: {section, layer}
+      assert Enum.sort(names) == every_stem
     end
 
-    defp rendering_started(names \\ []) do
-      receive do
-        {:rendering, name} -> rendering_started([name | names])
-      after
-        0 -> Enum.reverse(names)
+    defp renders_started(count) do
+      for _ <- 1..count do
+        assert_receive {:rendering, name, renderer}, 5_000
+        {name, renderer}
       end
     end
+
+    defp finish({_name, renderer}), do: send(renderer, :finish)
 
     test "changing the section waits for a bar and cross-fades", %{stage: stage} do
       audio = start(stage, sounds: fn _ -> nil end)
@@ -608,8 +637,8 @@ defmodule Cauldron.AudioTest do
       layers_cast()
 
       Music.cue(audio, %{piece: "p", section: :calm, layers: %{pad: 0.1}})
-      assert_receive {:stage, {:"$gen_cast", {:layer_gains, %{pad: 0.1}}}}, 500
-      refute_receive {:stage, {:"$gen_cast", {:layers, _, _}}}, 200
+      assert_receive {:"$gen_cast", {:layer_gains, %{pad: 0.1}}}, 500
+      refute_received {:"$gen_cast", {:layers, _, _}}
     end
 
     test "stopping clears the bed", %{stage: stage} do
@@ -618,7 +647,7 @@ defmodule Cauldron.AudioTest do
       Music.cue(audio, %{piece: "p", section: :calm})
       layers_cast()
       Music.stop(audio)
-      assert_receive {:stage, {:"$gen_cast", {:bed, <<>>}}}, 500
+      assert_receive {:"$gen_cast", {:bed, <<>>}}, 500
       assert Music.current(audio) == nil
     end
   end
@@ -647,10 +676,10 @@ defmodule Cauldron.AudioTest do
 
     defp pattern_cast do
       receive do
-        {:stage, {:"$gen_cast", {:start_pattern, pattern, opts}}} -> {:start, pattern, opts}
-        {:stage, {:"$gen_cast", {:update_pattern, pattern, opts}}} -> {:update, pattern, opts}
-        {:stage, {:"$gen_cast", {:pattern_gain, gain}}} -> {:gain, gain}
-        {:stage, {:"$gen_cast", :stop_pattern}} -> :stop
+        {:"$gen_cast", {:start_pattern, pattern, opts}} -> {:start, pattern, opts}
+        {:"$gen_cast", {:update_pattern, pattern, opts}} -> {:update, pattern, opts}
+        {:"$gen_cast", {:pattern_gain, gain}} -> {:gain, gain}
+        {:"$gen_cast", :stop_pattern} -> :stop
       after
         2_000 -> flunk("no pattern reached the stage")
       end
@@ -671,20 +700,20 @@ defmodule Cauldron.AudioTest do
       Music.piece(audio, "s", Map.put(strudel_piece(), :loop, 2))
       Music.cue(audio, %{piece: "s", section: :calm, layers: %{drums: 1.0, pad: 0.5}})
 
-      assert_receive {:stage, {:"$gen_cast", {:layers, %{static: pcm}, opts}}}, 30_000
+      assert_receive {:"$gen_cast", {:layers, %{static: pcm}, opts}}, 30_000
       assert byte_size(pcm) == 2 * 2 * 44_100 * 4
       assert opts[:gains] == %{}
       assert Music.current(audio) == {"s", :calm}
 
       Music.cue(audio, %{piece: "s", section: :tense, layers: %{drums: 1.0, pad: 1.0}})
-      refute_receive {:stage, {:"$gen_cast", {:layers, _, _}}}, 300
-      refute_receive {:stage, {:"$gen_cast", {:start_pattern, _, _}}}, 100
+      refute_received {:"$gen_cast", {:layers, _, _}}
+      refute_received {:"$gen_cast", {:start_pattern, _, _}}
       assert Music.current(audio) == {"s", :calm}
 
       again = start(stage, sounds: fn _ -> nil end, static_music: true)
       Music.piece(again, "s", Map.put(strudel_piece(), :loop, 2))
       Music.cue(again, %{piece: "s", section: :calm})
-      assert_receive {:stage, {:"$gen_cast", {:layers, %{static: ^pcm}, _}}}, 2_000
+      assert_receive {:"$gen_cast", {:layers, %{static: ^pcm}, _}}, 2_000
     end
 
     test "a cue starts the section's chains as one pattern at the piece's speed", %{stage: stage} do

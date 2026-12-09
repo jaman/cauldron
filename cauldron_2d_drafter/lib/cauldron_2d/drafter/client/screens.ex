@@ -132,7 +132,7 @@ defmodule Cauldron2D.Drafter.Client.Screens do
   defp chat_box(state) do
     [
       rule(),
-      scrollable(chat_rows(state.lobby.messages), height: 5, focusable: false),
+      scrollable(chat_rows(state.lobby.messages), height: 5, focusable: false, follow: true),
       text_input(
         id: :chat_input,
         bind: :chat_text,

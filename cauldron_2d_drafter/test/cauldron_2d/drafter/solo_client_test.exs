@@ -1,10 +1,10 @@
 defmodule Cauldron2D.Drafter.SoloClientTest do
   use ExUnit.Case, async: false
 
+  alias Cauldron.World
   alias Cauldron2D.Atlas
-  alias Cauldron2D.Drafter.Client
+  alias Cauldron2D.Drafter.Test, as: DT
   alias Cauldron2D.TestGames.Dots
-  alias Drafter.Test, as: DT
   alias FrenchCurve.Raster
 
   defmodule SoloClient do
@@ -50,9 +50,6 @@ defmodule Cauldron2D.Drafter.SoloClientTest do
     )
     |> Atlas.install()
 
-    Code.ensure_loaded!(Cauldron2D.Drafter.Surface)
-    Drafter.Widget.Registry.register(Cauldron2D.Drafter.Surface)
-
     dir = Path.join(System.tmp_dir!(), "solo_client_test_#{System.unique_integer([:positive])}")
     File.mkdir_p!(dir)
     previous = System.get_env("XDG_CONFIG_HOME")
@@ -61,8 +58,7 @@ defmodule Cauldron2D.Drafter.SoloClientTest do
     System.put_env("CAULDRON_TRACE", trace)
 
     ctx =
-      DT.start_headless(
-        Client,
+      DT.start(
         %{
           game: SoloClient,
           username: "solo",
@@ -89,11 +85,12 @@ defmodule Cauldron2D.Drafter.SoloClientTest do
   test "with CAULDRON_TRACE set, the keys pressed in the world, the inputs sent and the frames received are traced",
        %{ctx: ctx, trace: trace} do
     DT.send_key(ctx, :enter)
-    assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "x=" end)
+    in_world(ctx)
+    assert DT.screen_text(ctx) =~ "x="
     DT.send_key(ctx, :right)
-    assert :ok == DT.wait_for(ctx, fn c -> DT.get_state(c).last_input.held != MapSet.new() end)
+    assert DT.get_state(ctx).last_input.held != MapSet.new()
     DT.send_key(ctx, :escape)
-    assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "one player, own world" end)
+    assert DT.screen_text(ctx) =~ "one player, own world"
     DT.stop(ctx)
     Cauldron.Trace.stop()
 
@@ -111,18 +108,26 @@ defmodule Cauldron2D.Drafter.SoloClientTest do
        %{ctx: ctx} do
     assert DT.screen_text(ctx) =~ "one player, own world"
     DT.send_key(ctx, :enter)
-    assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "x=" end)
+    world = in_world(ctx)
+    assert DT.screen_text(ctx) =~ "x="
     refute DT.screen_text(ctx) =~ "Worlds"
     assert DT.screen_text(ctx) =~ "me"
-    worlds_before = length(Process.list())
 
     DT.send_key(ctx, :p)
-    assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "paused" end)
+    assert DT.screen_text(ctx) =~ "paused"
     DT.send_key(ctx, :p)
-    assert :ok == DT.wait_for(ctx, fn c -> not (DT.screen_text(c) =~ "paused") end)
+    refute DT.screen_text(ctx) =~ "paused"
 
+    stopped = Process.monitor(world)
     DT.send_key(ctx, :escape)
-    assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "one player, own world" end)
-    assert length(Process.list()) < worlds_before
+    assert DT.screen_text(ctx) =~ "one player, own world"
+    assert_receive {:DOWN, ^stopped, :process, ^world, _reason}
+  end
+
+  defp in_world(ctx) do
+    world = DT.get_state(ctx).local_world
+    :ok = World.pause(world)
+    DT.step(ctx, world)
+    world
   end
 end

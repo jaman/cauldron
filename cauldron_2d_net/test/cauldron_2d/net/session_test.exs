@@ -142,8 +142,12 @@ defmodule Cauldron2D.Net.SessionTest do
       )
 
   setup do
-    {:ok, world} = World.start_link(game: Dots, hz: 50, name: :dots_web_world)
-    on_exit(fn -> if Process.alive?(world), do: GenServer.stop(world) end)
+    world =
+      start_supervised!(
+        {World, game: Dots, hz: 50, name: :dots_web_world, sources: [:input, :decisions]},
+        restart: :temporary
+      )
+
     {:ok, world: world}
   end
 
@@ -161,6 +165,7 @@ defmodule Cauldron2D.Net.SessionTest do
     assert %{players: %{"alice" => %{props: %{username: "alice", tag: "alice!", side: nil}}}} =
              World.snapshot(world)
 
+    :ok = World.step(world)
     assert_receive {:cauldron_frame, message}, 500
     {session, [{"status", status}]} = Session.frame(session, message)
     assert status.focus == [5.0, 5.0]
@@ -176,7 +181,7 @@ defmodule Cauldron2D.Net.SessionTest do
       |> Session.hold("nonsense", true)
       |> Session.aim({6.5, 5.0})
 
-    Process.sleep(120)
+    :ok = World.step(world)
 
     assert %{
              players: %{
@@ -189,10 +194,8 @@ defmodule Cauldron2D.Net.SessionTest do
 
     session = Session.hold(session, "right", false)
     {session, []} = Session.key(session, :" ", [], true)
-    Process.sleep(60)
     assert MapSet.to_list(World.snapshot(world).players["alice"].held) == [:fire]
     {session, []} = Session.key(session, :" ", [], false)
-    Process.sleep(60)
     assert World.snapshot(world).players["alice"].held == MapSet.new()
 
     :ok = Session.leave(session)
@@ -258,10 +261,10 @@ defmodule Cauldron2D.Net.SessionTest do
       {:ok, silent, pushes} =
         join(world, "ben", %{settings: %{sfx: 1.0, music: 1.0}})
 
-      assert silent.audio == nil
+      assert silent.audio == nil and silent.shared == nil
       assert {"audio", %{off: true}} in pushes
       silent = Session.hold(silent, "fire", true)
-      refute_receive {:pcm, _}, 300
+      refute_received {:pcm, _}
       :ok = Session.leave(silent)
     end
 
@@ -279,7 +282,9 @@ defmodule Cauldron2D.Net.SessionTest do
           send(test, {:two, two})
 
           receive do
-            :leave -> Session.leave(two)
+            {:leave, from} ->
+              :ok = Session.leave(two)
+              send(from, :left)
           end
         end)
 
@@ -296,8 +301,8 @@ defmodule Cauldron2D.Net.SessionTest do
       {_one, [{"pcm", ^own}]} = Session.pcm(one, own)
 
       :ok = Session.leave(one)
-      send(other, :leave)
-      Process.sleep(100)
+      send(other, {:leave, test})
+      assert_receive :left, 2_000
       assert Shared.subscribers(one.shared) == 0
     end
 
@@ -386,6 +391,7 @@ defmodule Cauldron2D.Net.SessionTest do
         drawer: {Drawer, sheet_url: {__MODULE__, :versioned_sheet_url}}
       )
 
+    :ok = World.step(world)
     assert_receive {:cauldron_frame, message}, 500
     {session, [{"status", _}]} = Session.frame(session, message)
 

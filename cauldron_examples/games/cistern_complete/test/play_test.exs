@@ -2,6 +2,7 @@ defmodule CisternComplete.PlayTest do
   use ExUnit.Case, async: false
 
   alias Cauldron.Audio.Sink
+  alias Cauldron.World
   alias Cauldron2D.Drafter.Test, as: DT
 
   setup do
@@ -36,19 +37,20 @@ defmodule CisternComplete.PlayTest do
   defp restore(name, nil), do: System.delete_env(name)
   defp restore(name, value), do: System.put_env(name, value)
 
-  defp shows(ctx, words), do: DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ words end)
-
   test "the game's own title opens a storm, Escape pauses it, and the pause menu leaves for the title",
        %{ctx: ctx} do
-    assert :ok == shows(ctx, "VERSUS THE ROBOT")
+    assert DT.screen_text(ctx) =~ "VERSUS THE ROBOT"
     DT.send_key(ctx, :enter)
-    assert :ok == shows(ctx, "STORM 1")
+    world = DT.get_state(ctx).local_world
+    :ok = World.pause(world)
+    DT.step(ctx, world)
+    assert DT.screen_text(ctx) =~ "STORM 1"
     DT.send_key(ctx, :escape)
-    assert :ok == shows(ctx, "PAUSED")
+    assert DT.screen_text(ctx) =~ "PAUSED"
     DT.send_key(ctx, :up)
     DT.send_key(ctx, :enter)
-    assert :ok == shows(ctx, "LEAVE THIS STORM")
+    assert DT.screen_text(ctx) =~ "LEAVE THIS STORM"
     DT.send_key(ctx, :y)
-    assert :ok == shows(ctx, "VERSUS THE ROBOT")
+    assert DT.screen_text(ctx) =~ "VERSUS THE ROBOT"
   end
 end

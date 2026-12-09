@@ -5,7 +5,7 @@ defmodule Cauldron.WorldFollowTest do
   alias Cauldron.World
 
   test "a follower runs the host's joins, input and steps and ends at the host's state" do
-    {:ok, host} = World.start_link(game: Race, hz: 100)
+    {:ok, host} = World.start_link(game: Race, hz: 100, sources: [:input, :decisions])
     {:ok, follower} = World.start_link(game: Race, follow: host)
 
     :ok = World.join(host, :on_host, %{})
@@ -14,9 +14,8 @@ defmodule Cauldron.WorldFollowTest do
 
     World.input(host, :on_host, %{held: MapSet.new([:forward]), aim: nil})
     World.input(follower, :on_follower, %{held: MapSet.new([:forward]), aim: nil})
-    Process.sleep(300)
-    :ok = World.pause(host)
-    Process.sleep(100)
+    World.players(follower)
+    :ok = World.step(host, 30)
 
     host_state = World.snapshot(host)
     assert host_state.players.on_follower.x > 0.0

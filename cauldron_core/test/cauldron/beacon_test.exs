@@ -22,12 +22,18 @@ defmodule Cauldron.BeaconTest do
   test "a listener hears a beacon on its port and keeps it for a while, only for its game" do
     port = 40_000 + :rand.uniform(10_000)
     {:ok, listener} = Beacon.Listener.start_link(game: :my_game, port: port, name: nil)
+    :erlang.trace(listener, true, [:receive])
     {:ok, other} = Beacon.start_link(game: :other_game, host: "elsewhere", port: port)
 
     {:ok, beacon} =
       Beacon.start_link(game: :my_game, host: "arcade", http: "http://h:1", port: port)
 
-    Process.sleep(200)
+    assert_receive {:trace, ^listener, :receive, {:udp, _, _, _, "cauldron 1 other_game " <> _}},
+                   1_000
+
+    assert_receive {:trace, ^listener, :receive, {:udp, _, _, _, "cauldron 1 my_game " <> _}},
+                   1_000
+
     assert [%{host: "arcade", http: "http://h:1", from: _}] = Beacon.Listener.found(listener)
     GenServer.stop(beacon)
     GenServer.stop(other)

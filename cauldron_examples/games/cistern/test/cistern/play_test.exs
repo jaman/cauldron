@@ -2,6 +2,7 @@ defmodule Cistern.PlayTest do
   use ExUnit.Case, async: false
 
   alias Cauldron.Audio.Sink
+  alias Cauldron.World
   alias Cauldron2D.Drafter.Test, as: DT
 
   setup do
@@ -38,10 +39,13 @@ defmodule Cistern.PlayTest do
   } do
     assert DT.screen_text(ctx) =~ "a storm has come"
     DT.send_key(ctx, :enter)
-    assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "square" end)
+    assert DT.screen_text(ctx) =~ "square"
     DT.send_key(ctx, :enter)
-    assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "STORM 1" end)
+    world = DT.get_state(ctx).local_world
+    :ok = World.pause(world)
+    DT.step(ctx, world)
+    assert DT.screen_text(ctx) =~ "STORM 1"
     DT.send_key(ctx, :escape)
-    assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "square" end)
+    assert DT.screen_text(ctx) =~ "square"
   end
 end

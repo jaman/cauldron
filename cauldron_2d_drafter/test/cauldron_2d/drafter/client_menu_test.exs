@@ -1,11 +1,11 @@
 defmodule Cauldron2D.Drafter.ClientMenuTest do
   use ExUnit.Case, async: false
 
+  alias Cauldron.World
   alias Cauldron2D.Atlas
-  alias Cauldron2D.Drafter.Client
   alias Cauldron2D.Drafter.Client.Settings
+  alias Cauldron2D.Drafter.Test, as: DT
   alias Cauldron2D.TestGames.Dots
-  alias Drafter.Test, as: DT
   alias FrenchCurve.Raster
 
   defmodule MenuClient do
@@ -65,17 +65,13 @@ defmodule Cauldron2D.Drafter.ClientMenuTest do
     )
     |> Atlas.install()
 
-    Code.ensure_loaded!(Cauldron2D.Drafter.Surface)
-    Drafter.Widget.Registry.register(Cauldron2D.Drafter.Surface)
-
     dir = Path.join(System.tmp_dir!(), "client_menu_test_#{System.unique_integer([:positive])}")
     File.mkdir_p!(dir)
     previous = System.get_env("XDG_CONFIG_HOME")
     System.put_env("XDG_CONFIG_HOME", dir)
 
     ctx =
-      DT.start_headless(
-        Client,
+      DT.start(
         %{
           game: MenuClient,
           username: "solo",
@@ -100,14 +96,18 @@ defmodule Cauldron2D.Drafter.ClientMenuTest do
   test "the game's menu takes the keys while open, pauses the player's own world, and its settings and requests reach the world",
        %{ctx: ctx} do
     DT.send_key(ctx, :enter)
-    assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "x=" end)
     world = DT.get_state(ctx).local_world
+    :ok = World.pause(world)
+    DT.step(ctx, world)
+    assert DT.screen_text(ctx) =~ "x="
+    :ok = World.resume(world)
 
     DT.send_key(ctx, :m)
     assert DT.get_state(ctx).menu == %{opened: true}
-    assert Cauldron.World.paused?(world)
+    assert World.paused?(world)
 
-    Process.sleep(350)
+    menu_timers_fired(ctx.app_pid, 2)
+    DT.sync(ctx)
 
     assert DT.get_state(ctx).menu_frame >= 2,
            "the menu was not drawn again while the world stood still"
@@ -126,9 +126,20 @@ defmodule Cauldron2D.Drafter.ClientMenuTest do
     DT.send_key(ctx, :escape)
     assert DT.get_state(ctx).menu == nil
     frames = DT.get_state(ctx).menu_frame
-    Process.sleep(250)
+    send(ctx.app_pid, {:timer, :menu_frame})
+    DT.sync(ctx)
     assert DT.get_state(ctx).menu_frame == frames
-    refute Cauldron.World.paused?(world)
+    refute World.paused?(world)
     assert DT.get_state(ctx).screen == :play
+  end
+
+  defp menu_timers_fired(app, count) do
+    :erlang.trace(app, true, [:receive])
+
+    for _ <- 1..count do
+      assert_receive {:trace, ^app, :receive, {:timer, :menu_frame}}, 2_000
+    end
+
+    :erlang.trace(app, false, [:receive])
   end
 end

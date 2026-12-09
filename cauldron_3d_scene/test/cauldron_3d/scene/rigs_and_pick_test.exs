@@ -188,9 +188,8 @@ defmodule Cauldron3D.Scene.RigsAndPickTest do
       {director, :idle} = Director.step(director, 0.033)
       refute_received {:submitted, _}
 
-      director = Director.ensure_tick(director, false, msg: :idle_tick)
+      assert Director.ensure_tick(director, false, msg: :idle_tick) == director
       refute director.ticking?
-      refute_receive :idle_tick, 50
 
       moving =
         director
@@ -200,6 +199,7 @@ defmodule Cauldron3D.Scene.RigsAndPickTest do
       assert moving.ticking?
       refute Director.idle?(moving)
       assert_receive :active_tick, 200
+      refute_received :idle_tick
 
       {stepped, :active} = Director.step(moving, 0.033)
       refute stepped.ticking?
