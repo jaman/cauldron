@@ -20,14 +20,16 @@ if Code.ensure_loaded?(Cauldron3D.Render) do
     without waiting; it draws a frame once the changes sent so far are applied, so while
     drawing takes longer than the game's tick the frames shown skip ahead to the latest
     scene. `present` is called in the renderer's process with the frame's RGBA pixels,
-    rows from the top, `width * height * 4` bytes.
+    rows from the top, `width * height * 4` bytes. Without `present`, it draws only when
+    `frame/2` asks, and returns that frame to the caller.
 
     Its capabilities (`Cauldron3D.Scene.Target.capabilities/1`) are none of the effects.
 
     ## Options
 
       * `:width`, `:height` — the size frames are drawn at, in pixels; required
-      * `:present` — `fn rgba, width, height -> any end`; required
+      * `:present` — `fn rgba, width, height -> any end`, called with every frame drawn
+        after a change; without it, frames are drawn only by `frame/2`
       * `:decode` — `fn texture -> {:ok, texture} | {:error, reason} end`, turning a
         texture holding a PNG or JPEG file into RGBA (`CauldronGPU.decode/1` where
         `cauldron_gpu` is loaded); without it such textures are not drawn
@@ -97,6 +99,15 @@ if Code.ensure_loaded?(Cauldron3D.Render) do
     def resize(%__MODULE__{server: server}, width, height),
       do: GenServer.cast(server, {:resize, width, height})
 
+    @doc """
+    Draws the scene with every change this process has sent so far applied, and returns
+    the frame's RGBA pixels (rows from the top) with its width and height. Raises if the
+    drawing takes longer than `timeout` milliseconds.
+    """
+    @spec frame(t(), timeout()) :: {binary(), pos_integer(), pos_integer()}
+    def frame(%__MODULE__{server: server}, timeout \\ 5_000),
+      do: GenServer.call(server, :frame, timeout)
+
     @doc "Stops the renderer."
     @spec close(t()) :: :ok
     def close(%__MODULE__{server: server}), do: GenServer.stop(server)
@@ -114,9 +125,15 @@ if Code.ensure_loaded?(Cauldron3D.Render) do
          record: Record.new(),
          resources: Resources.new(Keyword.get(opts, :decode)),
          size: {Keyword.fetch!(opts, :width), Keyword.fetch!(opts, :height)},
-         present: Keyword.fetch!(opts, :present),
+         present: Keyword.get(opts, :present),
          due?: false
        }}
+    end
+
+    @impl GenServer
+    def handle_call(:frame, _from, state) do
+      {width, height} = state.size
+      {:reply, {Picture.draw(state.record, state.resources, state.size), width, height}, state}
     end
 
     @impl GenServer
@@ -148,6 +165,7 @@ if Code.ensure_loaded?(Cauldron3D.Render) do
       {:noreply, %{state | due?: false}}
     end
 
+    defp due(%{present: nil} = state), do: state
     defp due(%{due?: true} = state), do: state
 
     defp due(state) do

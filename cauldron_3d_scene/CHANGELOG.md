@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- `Cauldron3D.Scene.Character.Baker.bake/2` could return a frame drawn before its camera and pose were applied, often all black. Each frame is now drawn from the scene as the baker last set it.
+
+### Added
+
+- `Cauldron3D.Scene.Software.frame/2` draws the scene with every change the caller has sent so far and returns the frame. `:present` is optional; without it, frames are drawn only when `frame/2` asks.
+
 ## [0.5.0]
 
 ### Breaking changes

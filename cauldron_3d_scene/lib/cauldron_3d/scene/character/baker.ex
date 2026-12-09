@@ -70,14 +70,7 @@ if Code.ensure_loaded?(Cauldron3D.Render) and
       setup = Keyword.get(opts, :setup, fn char, _target -> {:ok, char, []} end)
       timeout = Keyword.get(opts, :timeout, 5_000)
 
-      caller = self()
-
-      with {:ok, software} <-
-             Software.open(
-               width: width,
-               height: height,
-               present: fn rgba, w, h -> send(caller, {:baked_frame, rgba, w, h}) end
-             ) do
+      with {:ok, software} <- Software.open(width: width, height: height) do
         try do
           run_bake(software, base_document, setup, poses, clip, times, opts, timeout)
         after
@@ -116,7 +109,6 @@ if Code.ensure_loaded?(Cauldron3D.Render) and
         ]
 
         Target.submit(software, env_changes ++ init_changes ++ equip_changes)
-        sync_software(software, timeout)
 
         baked_poses =
           Map.new(poses, fn pose_name ->
@@ -149,7 +141,7 @@ if Code.ensure_loaded?(Cauldron3D.Render) and
       }
 
       Target.submit(software, pose_changes ++ [camera])
-      {:ok, rgba, w, h} = await_frame(timeout)
+      {rgba, w, h} = Software.frame(software, timeout)
       pixels = if Keyword.get(opts, :transparent, false), do: strip_chroma(rgba), else: rgba
       Raster.from_rgba(w, h, pixels)
     end
@@ -157,30 +149,6 @@ if Code.ensure_loaded?(Cauldron3D.Render) and
     defp strip_chroma(rgba) do
       for <<r, g, b, a <- rgba>>, into: <<>> do
         if r > 220 and g < 35 and b > 220, do: <<0, 0, 0, 0>>, else: <<r, g, b, a>>
-      end
-    end
-
-    defp sync_software(software, timeout) do
-      if :sys.get_state(software.server).due? do
-        await_frame(timeout)
-      end
-
-      flush_frames()
-    end
-
-    defp flush_frames do
-      receive do
-        {:baked_frame, _rgba, _w, _h} -> flush_frames()
-      after
-        0 -> :ok
-      end
-    end
-
-    defp await_frame(timeout) do
-      receive do
-        {:baked_frame, rgba, w, h} -> {:ok, rgba, w, h}
-      after
-        timeout -> raise "timed out waiting for software baked frame"
       end
     end
   end
