@@ -4,6 +4,8 @@
 
 ### Breaking changes
 
+- Names use American spelling, and the old names are gone:
+  - The `:colour` and `:colours` keys of SPR pictures and Studio models are `:color` and `:colors`.
 - `Cauldron3D.Formats.Vrm.spring_bones/3` gives a `Sinew` body, stepped with `Sinew.step/4`,
   in place of a `Cauldron3D.SpringBones`; avatars swing as before. The package depends on
   `sinew`.
@@ -20,9 +22,7 @@
 
 ### Changed
 
-- Names use American spelling, and the old names are gone:
-  - The `:colour` and `:colours` keys of SPR pictures and Studio models are `:color` and `:colors`.
-  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
 
 ## [0.4.0]
 

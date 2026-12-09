@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron.Project.Effects.colour/1` and `Cauldron.Project.Space3D.colour/1` are `color/1`, and the type `Cauldron.Project.Space3D.colour/0` is `color/0`.
+  - Project code writes `color:` in place of `colour:` for art, lights, scenes and 3D levels, and `colors:` and `fog_color:` in place of `colours:` and `fog_colour:`.
+  - A credit takes `license:` in place of `licence:`.
+  - `use Cauldron.Song` and a soundtrack's bundle take `meter:` in place of `metre:`.
+
 ### Added
 
 - `Cauldron.Credits`: the people and work a game is made with, as `credit group, what, source:, license:, terms:` lines; a project's `credits module` shows them as a page from the title (the project client's `pages/1`).
@@ -41,10 +49,5 @@
 
 ### Changed
 
-- Names use American spelling, and the old names are gone:
-  - `Cauldron.Project.Effects.colour/1` and `Cauldron.Project.Space3D.colour/1` are `color/1`, and the type `Cauldron.Project.Space3D.colour/0` is `color/0`.
-  - Project code writes `color:` in place of `colour:` for art, lights, scenes and 3D levels, and `colors:` and `fog_color:` in place of `colours:` and `fog_colour:`.
-  - A credit takes `license:` in place of `licence:`.
-  - `use Cauldron.Song` and a soundtrack's bundle take `meter:` in place of `metre:`.
-  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
 - A world's timers, `every` countdowns, `later` blocks and `becomes` values are kept together in its `schedule`.

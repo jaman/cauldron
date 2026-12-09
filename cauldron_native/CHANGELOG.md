@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## [Unreleased]
+
+### Breaking changes
+
+- Names use American spelling, and the old names are gone:
+  - `CauldronNative.UI.marker/4` and `series/3` take `:color` in place of `:colour`.
+  - The asset kind `:colour` is `:color`.
+  - The Android build writes `values/cauldron_colors.xml` in place of `cauldron_colours.xml`. A rebuild replaces the old file.
+  - The Kotlin and Swift helpers use American names.
 
 ### Added
 
@@ -11,12 +19,7 @@
 
 ### Changed
 
-- Names use American spelling, and the old names are gone:
-  - `CauldronNative.UI.marker/4` and `series/3` take `:color` in place of `:colour`.
-  - The asset kind `:colour` is `:color`.
-  - The Android build writes `values/cauldron_colors.xml` in place of `cauldron_colours.xml`. A rebuild replaces the old file.
-  - The Kotlin and Swift helpers use American names.
-  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
 
 ## [0.4.0]
 

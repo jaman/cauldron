@@ -2,12 +2,15 @@
 
 ## [Unreleased]
 
-### Changed
+### Breaking changes
 
 - Names use American spelling, and the old names are gone:
   - `Cauldron2D.Net.Drawer.colour/1` is `color/1`.
   - A scene item's `:colour` option is `:color`, and the `centre` anchor word is `center`. The browser client reads the new names.
-  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+
+### Changed
+
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
 - The pages offer worlds, a lobby and a way back to it only for a game whose flow has a lobby; elsewhere the title's play button goes to the game's world, the end of a round offers the title, and `/lobby` returns to the title.
 - `Cauldron2D.Net.Scene.drawable?/1` answers false for a lit scene, and for an isometric or oblique scene keeping movers in sight, so the browser is sent those as pictures.
 

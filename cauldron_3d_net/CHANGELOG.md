@@ -2,15 +2,16 @@
 
 ## [Unreleased]
 
-### Added
-
-- `Cauldron3D.Net.Mixed`: the drawer of a game with both 2D and 3D scenes. A scene with a `:gpu` is drawn by `cauldron3d.js` on a canvas behind the page's own, which then draws only its screen (`cauldron3d_mixed.js`); any other scene is drawn as `Cauldron2D.Net.Drawer` draws it.
-
-### Changed
+### Breaking changes
 
 - Names use American spelling, and the old names are gone:
   - `Cauldron3D.Net.Drawer.colour/1` and `Cauldron3D.Net.Mixed.colour/1` are `color/1`.
   - A sprite's `colour` field on the wire is `color`. The browser client reads the new name.
+
+### Added
+
+- `Cauldron3D.Net.Mixed`: the drawer of a game with both 2D and 3D scenes. A scene with a `:gpu` is drawn by `cauldron3d.js` on a canvas behind the page's own, which then draws only its screen (`cauldron3d_mixed.js`); any other scene is drawn as `Cauldron2D.Net.Drawer` draws it.
+
 
 ### Fixed
 

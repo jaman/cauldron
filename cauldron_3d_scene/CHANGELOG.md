@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron3D.Scene.Sectors.Live.Geometry.neighbours/2` is `neighbors/2`.
+  - `Cauldron3D.Scene.Sectors.Live.Pictures.colours/2` is `colors/2`.
+  - The `:centre`, `:colour`, `:colours` and `:neighbours` options and fields (`Cauldron3D.Scene.Scatter`, billboards, stream sprites, sector pictures) are `:center`, `:color`, `:colors` and `:neighbors`.
+
 ### Added
 
 - `Cauldron3D.Scene.Shape`: 3D collision shapes (boxes, spheres, capsules, convex hulls, triangle meshes) with closest distance by GJK, swept movement by conservative advancement, rays, and a bounding-volume tree over a mesh's triangles (`Cauldron3D.Scene.Shape.Convex`, `Tree`, `Query`); `Cauldron3D.Scene.Block`: blocks made into meshes with parts per face, and their shapes.
@@ -10,11 +17,7 @@
 
 ### Changed
 
-- Names use American spelling, and the old names are gone:
-  - `Cauldron3D.Scene.Sectors.Live.Geometry.neighbours/2` is `neighbors/2`.
-  - `Cauldron3D.Scene.Sectors.Live.Pictures.colours/2` is `colors/2`.
-  - The `:centre`, `:colour`, `:colours` and `:neighbours` options and fields (`Cauldron3D.Scene.Scatter`, billboards, stream sprites, sector pictures) are `:center`, `:color`, `:colors` and `:neighbors`.
-  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
 
 ## [0.4.0]
 

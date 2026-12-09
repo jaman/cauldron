@@ -7,16 +7,19 @@
 - `Ctrl+Q` leaves a world, the lobby and the title, as `Esc` does; `q` is the game's.
 - A sixel picture is resampled to the pixels of the cells it covers when the terminal tells its cell size; voice and ambience levels in the settings.
 
+### Breaking changes
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron2D.Drafter.Client.Sprites.colour/1` is `color/1`.
+  - The `:colour` and `:colours` options are `:color` and `:colors`.
+
 ### Added
 
 - The settings screen offers the game's options (`options_offered/0`) after its actions; leaving it seats or unseats local seats when they change how many play.
 
 ### Changed
 
-- Names use American spelling, and the old names are gone:
-  - `Cauldron2D.Drafter.Client.Sprites.colour/1` is `color/1`.
-  - The `:colour` and `:colours` options are `:color` and `:colors`.
-  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
 
 ## [0.4.0]
 

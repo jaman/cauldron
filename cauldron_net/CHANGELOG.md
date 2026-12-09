@@ -2,12 +2,15 @@
 
 ## [Unreleased]
 
-### Changed
+### Breaking changes
 
 - Names use American spelling, and the old names are gone:
   - `Cauldron.Net.Session.recentre/1` is `recenter/1`, and the channel's `"recentre"` event is `"recenter"`.
   - The `Cauldron.Net.Drawer` callback `colour/1` is `color/1`.
   - The status's `:colour` key is `:color`.
+
+### Changed
+
 - Leaving a world, and back from a screen a game draws itself, go where the game began: its lobby, or its title (`Cauldron.Client.Start.home/1`); a flow starting in the first world is resolved to that world's id.
 - `Cauldron.Net.Session` turns the look each frame while a turn key is held, and hands key releases to the stage; voice and ambience levels (`bus_levels/2`).
 - `Cauldron.Net.Session.key/4` hands the modifiers held to `Cauldron.Client.Stage.takes_key?/3`, so `Ctrl+Q` reaches the client's own keys.

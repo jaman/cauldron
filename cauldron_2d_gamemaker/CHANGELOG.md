@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-### Changed
+### Breaking changes
 
 - Names use American spelling, and the old names are gone:
   - `Cauldron2D.GameMaker.Colour` is `Cauldron2D.GameMaker.Color`.
@@ -12,6 +12,7 @@
   - A room's `:pixels_per_metre` is `:pixels_per_meter`.
   - The `:randomised_block` error is `:randomized_block`.
   - Documentation keeps GameMaker's own function names, such as `part_type_colour1`.
+
 
 ## [0.4.0]
 

@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron2D.Field.centre/1` is `center/1`.
+  - `Cauldron2D.Picture.recolour/2` is `recolor/2`.
+  - `Cauldron2D.Projection.Lighting.Pass.colours/2` is `colors/2`.
+  - `Cauldron2D.Projection.Lighting.World.storeys/3` is `stories/3`, and the `:storeys` field is `:stories`.
+  - The `:colour` option and field (`Cauldron2D.Art`, `Cauldron2D.Projection.Light`, volumes) is `:color`, and `:colours` (`Cauldron2D.Menu.Layout`, glyph lighting) is `:colors`.
+  - The `:centre` anchor is `:center`.
+  - `Cauldron2D.Grid.Path`'s `:neighbours` is `:neighbors`.
+  - An `atlas.txt` derivation's `colour` and `recolour` operations are `color` and `recolor`.
+
 ### Added
 
 - `Cauldron2D.Sectors.Wad`: Doom-format levels read from a WAD (things, vertices, lines, sides and sectors), and the wall textures and flats they name, composed from their patches in the WAD's palette.
@@ -33,16 +45,7 @@
 
 ### Changed
 
-- Names use American spelling, and the old names are gone:
-  - `Cauldron2D.Field.centre/1` is `center/1`.
-  - `Cauldron2D.Picture.recolour/2` is `recolor/2`.
-  - `Cauldron2D.Projection.Lighting.Pass.colours/2` is `colors/2`.
-  - `Cauldron2D.Projection.Lighting.World.storeys/3` is `stories/3`, and the `:storeys` field is `:stories`.
-  - The `:colour` option and field (`Cauldron2D.Art`, `Cauldron2D.Projection.Light`, volumes) is `:color`, and `:colours` (`Cauldron2D.Menu.Layout`, glyph lighting) is `:colors`.
-  - The `:centre` anchor is `:center`.
-  - `Cauldron2D.Grid.Path`'s `:neighbours` is `:neighbors`.
-  - An `atlas.txt` derivation's `colour` and `recolour` operations are `color` and `recolor`.
-  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
 - `Cauldron2D.Surface.compose/4` draws labels after volumes, as the isometric and oblique views do, so a volume no longer tints a label.
 - `Cauldron2D.Projection.Ground.rows/1` takes `levels: 0` for a plane with no fade.
 - Projections take a mover as `{art, {x, y}, heading, opts}` as well; `Cauldron2D.Draw` passes a scene's movers on with their options, and `Draw.posed_movers/1` is gone.

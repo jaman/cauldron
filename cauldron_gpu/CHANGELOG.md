@@ -2,11 +2,14 @@
 
 ## [Unreleased]
 
-### Changed
+### Breaking changes
 
 - Names use American spelling, and the old names are gone:
   - `CauldronGPU.reduce_image/2`'s `:colour` option is `:color`.
-  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+
+### Changed
+
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
 
 ## [0.4.0]
 

@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Names use American spelling, and the old names are gone:
+  - `Linocut.Quantise` is `Linocut.Quantize`, and its type `colour/0` is `color/0`.
+  - `Linocut.recolour/2` and `Linocut.Ramps.recolour/2` are `recolor/2`, and the type `Linocut.Ramps.colour/0` is `color/0`.
+  - A derivation's `colour` and `recolour` operations are `color` and `recolor`.
+  - The palette names `gray` and no longer `grey`.
+  - `mix linocut.import`, `mix linocut.join` and `mix linocut.sheet` take `--colors` in place of `--colours`.
+  - The `:centre` alignment (`Linocut.BitmapFont`, `Linocut.squash/3`) is `:center`.
+  - `Linocut.Png`'s `:colour_type` is `:color_type`.
+
 ### Added
 
 - `Linocut.Ramps`: a palette keyed in ramps, the shades of one hue dark to light in a run
@@ -14,15 +25,7 @@
 
 ### Changed
 
-- Names use American spelling, and the old names are gone:
-  - `Linocut.Quantise` is `Linocut.Quantize`, and its type `colour/0` is `color/0`.
-  - `Linocut.recolour/2` and `Linocut.Ramps.recolour/2` are `recolor/2`, and the type `Linocut.Ramps.colour/0` is `color/0`.
-  - A derivation's `colour` and `recolour` operations are `color` and `recolor`.
-  - The palette names `gray` and no longer `grey`.
-  - `mix linocut.import`, `mix linocut.join` and `mix linocut.sheet` take `--colors` in place of `--colours`.
-  - The `:centre` alignment (`Linocut.BitmapFont`, `Linocut.squash/3`) is `:center`.
-  - `Linocut.Png`'s `:colour_type` is `:color_type`.
-  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
 - `Linocut.Frames.to_pic/3` keys its palette in ramps (`Linocut.Ramps.keys/1`).
 
 ## [0.4.0]

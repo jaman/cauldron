@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron.Client.Hud.colour/2` is `color/2`.
+  - `Cauldron.Client.Stage.recentre/1` is `recenter/1`.
+  - `Cauldron.Audio.Clock`'s `:metre` option and field are `:meter`.
+  - `Cauldron.Palette` names `:gray` and no longer `:grey`.
+
 ### Added
 
 - `Cauldron.Client.Party`: while a game's local seats play, a key a seat's keymap binds is that seat's alone, and the player's own keymap has it back when the seats leave. `Party.reseated/2` seats the party again when its settings change how many play on the machine. `Cauldron.Client.Controls.keys/2`.
@@ -19,12 +27,7 @@
 
 ### Changed
 
-- Names use American spelling, and the old names are gone:
-  - `Cauldron.Client.Hud.colour/2` is `color/2`.
-  - `Cauldron.Client.Stage.recentre/1` is `recenter/1`.
-  - `Cauldron.Audio.Clock`'s `:metre` option and field are `:meter`.
-  - `Cauldron.Palette` names `:gray` and no longer `:grey`.
-  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
 - A game that names no `start/0` (and no `lobby?/0`) starts at its title and plays its first world, `{:play, :first, title: true}`, instead of offering a lobby of worlds; a game whose players choose among worlds asks for `:lobby`.
 - `Cauldron.Client.Keys`: `title` and `leave_world` are `Ctrl+Q` by default rather than `q`, so a game may put `q` on a turn or a move. `Cauldron.Client.Stage.takes_key?/3` takes the modifiers held.
 

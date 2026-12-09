@@ -4,15 +4,15 @@
 
 ### Changed
 
-- Names use American spelling, and the old names are gone:
-  - `Cauldron3D.Bsp.Face.centre/1` is `center/1`.
-  - `Cauldron3D.Texture.colour/2` and `colours/1` are `color/2` and `colors/1`, and its `:colours` field and option are `:colors`.
-  - The `:colour` and `:centre` keys are `:color` and `:center`.
-  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
 - `Cauldron3D.WalkGrid` measures from the ground under each cell: `:ground` gives the ground's height, `:climb` how high a surface a walker steps onto, and `:steepest`, `:water` and `:wade` block steep ground and deep water. `height/2` is how high a walker stands at a point, on the ground or on a curb, step or bridge. A cell is blocked where a triangle crosses the band above where a walker stands in it. Flat triangles are found by the cell centers they cover and steep ones by samples along their surface, so Emberwick's village builds its grid in 0.25 s where it took 1.3 s.
 
 ### Breaking changes
 
+- Names use American spelling, and the old names are gone:
+  - `Cauldron3D.Bsp.Face.centre/1` is `center/1`.
+  - `Cauldron3D.Texture.colour/2` and `colours/1` are `color/2` and `colors/1`, and its `:colours` field and option are `:colors`.
+  - The `:colour` and `:centre` keys are `:color` and `:center`.
 - `Cauldron3D.SpringBones` is gone. Spring chains, with soft mass that jiggles, rhythms
   and shivers, are in the `sinew` package (`Sinew`), which takes the same vectors,
   rotations and transforms. `Cauldron3D.Formats.Vrm.spring_bones/3` gives a `Sinew` body.

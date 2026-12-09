@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron.Hearth.Import.Sheet.colour/1` is `color/1`.
+  - `Cauldron.Hearth.Theme.Panes.true_colour/1` is `true_color/1`.
+  - Credits use `:license` in place of `:licence`, and imported tiles use `:color` in place of `:colour`.
+  - A theme description may still say "grey" as well as "gray".
+
 ### Added
 
 - `Cauldron.Hearth.Build`: the code that starts a game on each target — Mix tasks for the terminal, ssh, a browser server (drawn with `Cauldron3D.Net.Mixed` when the project has 3D views) and a desktop window (`Cauldron.Hearth.Build.Tasks`), and for the Mac (drawn by the graphics card), iOS and Android the project's `cauldron_native:` description, a release and the native client's config — with the dependencies each needs added to `mix.exs` as the project writes its others (`Cauldron.Hearth.Build.MixFile`).
@@ -17,9 +25,4 @@
 
 ### Changed
 
-- Names use American spelling, and the old names are gone:
-  - `Cauldron.Hearth.Import.Sheet.colour/1` is `color/1`.
-  - `Cauldron.Hearth.Theme.Panes.true_colour/1` is `true_color/1`.
-  - Credits use `:license` in place of `:licence`, and imported tiles use `:color` in place of `:colour`.
-  - A theme description may still say "grey" as well as "gray".
-  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.

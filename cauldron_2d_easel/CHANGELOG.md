@@ -2,16 +2,19 @@
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron2D.Easel.add_colour/3`, `colour/2`, `remove_colour/2` and `set_colour/3` are `add_color/3`, `color/2`, `remove_color/2` and `set_color/3`.
+  - The `:too_many_colours` error is `:too_many_colors`.
+
 ### Added
 
 - `Cauldron2D.Easel.Sectors.encode/1`: the JSON `save/2` writes. `load/1` reads any line flag name the document holds.
 
 ### Changed
 
-- Names use American spelling, and the old names are gone:
-  - `Cauldron2D.Easel.add_colour/3`, `colour/2`, `remove_colour/2` and `set_colour/3` are `add_color/3`, `color/2`, `remove_color/2` and `set_color/3`.
-  - The `:too_many_colours` error is `:too_many_colors`.
-  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
 
 ## [0.4.0]
 
