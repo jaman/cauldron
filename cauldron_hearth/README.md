@@ -13,7 +13,7 @@ edits those files and nothing else. A game never depends on Hearth.
 ```elixir
 def deps do
   [
-    {:cauldron_hearth, "~> 0.4.0"}
+    {:cauldron_hearth, "~> 0.5"}
   ]
 end
 ```

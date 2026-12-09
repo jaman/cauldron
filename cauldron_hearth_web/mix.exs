@@ -1,7 +1,7 @@
 defmodule CauldronHearthWeb.MixProject do
   use Mix.Project
 
-  @version "0.4.0"
+  @version "0.5.0"
   @source_url "https://github.com/jaman/cauldron"
   @description "Hearth, Cauldron's game editor, in a browser: the project tree, scene viewport, rules sheet, inspector, code pane and play pane over a game's own source."
 
@@ -41,11 +41,11 @@ defmodule CauldronHearthWeb.MixProject do
       {:phoenix_html, "~> 4.2"},
       {:bandit, "~> 1.6"},
       {:jason, "~> 1.4"},
-      family(:cauldron_hearth, "~> 0.4.0", "../cauldron_hearth", []),
-      family(:cauldron_2d_net, "~> 0.4.0", "../cauldron_2d_net", []),
-      family(:cauldron_2d_drafter, "~> 0.4.0", "../cauldron_2d_drafter", []),
-      family(:cauldron_3d_net, "~> 0.4.0", "../cauldron_3d_net", []),
-      family(:french_curve, "~> 0.2.2", "../../french_curve", override: true)
+      family(:cauldron_hearth, "~> 0.5.0", "../cauldron_hearth", []),
+      family(:cauldron_2d_net, "~> 0.5.0", "../cauldron_2d_net", []),
+      family(:cauldron_2d_drafter, "~> 0.5.0", "../cauldron_2d_drafter", []),
+      family(:cauldron_3d_net, "~> 0.5.0", "../cauldron_3d_net", []),
+      family(:french_curve, "~> 0.3.0", "../../french_curve", override: true)
     ]
   end
 

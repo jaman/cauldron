@@ -16,7 +16,7 @@ editor ([`cauldron_hearth`](../cauldron_hearth)), reads and edits these same mod
 ```elixir
 def deps do
   [
-    {:cauldron_project, "~> 0.4.0"}
+    {:cauldron_project, "~> 0.5"}
   ]
 end
 ```

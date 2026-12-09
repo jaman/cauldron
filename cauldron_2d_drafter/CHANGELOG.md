@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.5.0]
 
 - The end of a round names where `Esc` goes for the game's flow (lobby, title or quit); `Cauldron2D.Drafter.Client.home/1` follows `Cauldron.Client.Start.home/1`.
 - `Cauldron2D.Drafter.Surface` takes `:lighting` and `:reveal`, as `Cauldron2D.Draw` does; text mode lights its glyphs, and a lit pane is sent as a picture a frame rather than as stored tiles.

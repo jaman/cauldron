@@ -14,7 +14,7 @@ Most games depend on that package rather than this one.
 ```elixir
 def deps do
   [
-    {:cauldron_net, "~> 0.4"}
+    {:cauldron_net, "~> 0.5"}
   ]
 end
 ```

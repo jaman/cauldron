@@ -22,7 +22,7 @@ Depend on this package alone when your code only describes scenes.
 
 ```elixir
 def deps do
-  [{:cauldron_3d_scene, "~> 0.4"}]
+  [{:cauldron_3d_scene, "~> 0.5"}]
 end
 ```
 

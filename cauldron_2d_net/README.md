@@ -13,7 +13,7 @@ Add the dependency:
 ```elixir
 def deps do
   [
-    {:cauldron_2d_net, "~> 0.4"}
+    {:cauldron_2d_net, "~> 0.5"}
   ]
 end
 ```

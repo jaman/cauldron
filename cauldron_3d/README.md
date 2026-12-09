@@ -29,7 +29,7 @@ Add the dependency to `mix.exs`:
 ```elixir
 def deps do
   [
-    {:cauldron_3d, "~> 0.4"}
+    {:cauldron_3d, "~> 0.5"}
   ]
 end
 ```

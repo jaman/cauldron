@@ -11,7 +11,7 @@ across parallax layers.
 Add the package in a notebook's setup cell:
 
 ```elixir
-Mix.install([{:cauldron_2d_easel_kino, "~> 0.4"}])
+Mix.install([{:cauldron_2d_easel_kino, "~> 0.5"}])
 ```
 
 ## Usage

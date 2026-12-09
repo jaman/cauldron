@@ -1,7 +1,7 @@
 defmodule Cauldron2D.MixProject do
   use Mix.Project
 
-  @version "0.4.0"
+  @version "0.5.0"
   @source_url "https://github.com/jaman/cauldron"
   @description "A 2D tile engine for terminals: a grid of tile ids, cheaply, as pixels or glyphs."
 
@@ -39,9 +39,9 @@ defmodule Cauldron2D.MixProject do
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:elixir_make, "~> 0.9", runtime: false},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false},
-      family(:cauldron_core, "~> 0.4.0", "../cauldron_core", []),
-      family(:french_curve, "~> 0.2.2", "../../french_curve", override: true),
-      family(:linocut, "~> 0.4.0", "../linocut", [])
+      family(:cauldron_core, "~> 0.5.0", "../cauldron_core", []),
+      family(:french_curve, "~> 0.3.0", "../../french_curve", override: true),
+      family(:linocut, "~> 0.5.0", "../linocut", [])
     ]
   end
 

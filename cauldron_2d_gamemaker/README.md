@@ -26,7 +26,7 @@ Add the dependency:
 ```elixir
 def deps do
   [
-    {:cauldron_2d_gamemaker, "~> 0.4"}
+    {:cauldron_2d_gamemaker, "~> 0.5"}
   ]
 end
 ```

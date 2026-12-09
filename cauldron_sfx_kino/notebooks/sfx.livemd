@@ -4,7 +4,7 @@
 
 ```elixir
 # The packages are siblings in the Cauldron checkout. With them on Hex,
-# `{:cauldron_sfx_kino, "~> 0.4"}` is all this cell needs.
+# `{:cauldron_sfx_kino, "~> 0.5"}` is all this cell needs.
 # If `__DIR__` is not the notebook's folder in your Livebook, put the absolute path in
 # `package` instead.
 package = Path.expand("..", __DIR__)

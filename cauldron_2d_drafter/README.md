@@ -27,7 +27,7 @@ projections look and behave the same in each.
 ```elixir
 def deps do
   [
-    {:cauldron_2d_drafter, "~> 0.4"},
+    {:cauldron_2d_drafter, "~> 0.5"},
     {:tuning_fork_speaker, "~> 0.1"}
   ]
 end

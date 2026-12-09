@@ -1,7 +1,7 @@
 defmodule Cauldron3D.Kino.MixProject do
   use Mix.Project
 
-  @version "0.4.0"
+  @version "0.5.0"
   @source_url "https://github.com/jaman/cauldron"
   @description "3D scenes in Livebook: a Kino cell drawing cauldron_gpu's change stream with three.js on the viewer's graphics card."
 
@@ -28,8 +28,8 @@ defmodule Cauldron3D.Kino.MixProject do
 
   defp deps do
     [
-      family(:cauldron_3d_scene, "~> 0.4.0", "../cauldron_3d_scene", []),
-      family(:cauldron_3d_net, "~> 0.4.0", "../cauldron_3d_net", []),
+      family(:cauldron_3d_scene, "~> 0.5.0", "../cauldron_3d_scene", []),
+      family(:cauldron_3d_net, "~> 0.5.0", "../cauldron_3d_net", []),
       {:kino, "~> 0.12"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false}
