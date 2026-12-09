@@ -1,7 +1,7 @@
 defmodule CauldronSFXWeb.MixProject do
   use Mix.Project
 
-  @version "0.5.0"
+  @version "0.5.1"
   @source_url "https://github.com/jaman/cauldron"
 
   def project do
@@ -30,7 +30,7 @@ defmodule CauldronSFXWeb.MixProject do
 
   defp deps do
     [
-      family(:cauldron_core, "~> 0.5.0", "../cauldron_core", []),
+      family(:cauldron_core, "~> 0.5.1", "../cauldron_core", []),
       {:phoenix, "~> 1.8"},
       {:phoenix_live_view, "~> 1.2"},
       {:phoenix_html, "~> 4.2"},

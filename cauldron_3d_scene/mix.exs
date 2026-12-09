@@ -1,7 +1,7 @@
 defmodule Cauldron3D.Scene.MixProject do
   use Mix.Project
 
-  @version "0.5.0"
+  @version "0.5.1"
   @source_url "https://github.com/jaman/cauldron"
   @description "A 3D scene as plain Elixir, drawn by any renderer that implements its Target protocol: meshes, materials, lights, cameras, 2D layers, the change stream and the Quake, Doom and Half-Life converters."
 
@@ -29,10 +29,10 @@ defmodule Cauldron3D.Scene.MixProject do
 
   defp deps do
     [
-      family(:cauldron_core, "~> 0.5.0", "../cauldron_core", optional: true),
-      family(:cauldron_2d, "~> 0.5.0", "../cauldron_2d", optional: true),
-      family(:cauldron_3d, "~> 0.5.0", "../cauldron_3d", optional: true),
-      family(:cauldron_3d_formats, "~> 0.5.0", "../cauldron_3d_formats", optional: true),
+      family(:cauldron_core, "~> 0.5.1", "../cauldron_core", optional: true),
+      family(:cauldron_2d, "~> 0.5.1", "../cauldron_2d", optional: true),
+      family(:cauldron_3d, "~> 0.5.1", "../cauldron_3d", optional: true),
+      family(:cauldron_3d_formats, "~> 0.5.1", "../cauldron_3d_formats", optional: true),
       family(:sinew, "~> 0.1.0", "../../sinew", optional: true),
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false}

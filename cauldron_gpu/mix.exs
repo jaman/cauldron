@@ -1,7 +1,7 @@
 defmodule CauldronGPU.MixProject do
   use Mix.Project
 
-  @version "0.5.0"
+  @version "0.5.1"
   @source_url "https://github.com/jaman/cauldron"
   @description "3D rendering on the graphics card for the BEAM: Metal on macOS, Vulkan on Linux and Windows, driven by a scene described from Elixir."
 
@@ -85,10 +85,10 @@ defmodule CauldronGPU.MixProject do
 
   defp deps do
     [
-      family(:cauldron_3d_scene, "~> 0.5.0", "../cauldron_3d_scene", []),
-      family(:cauldron_2d, "~> 0.5.0", "../cauldron_2d", only: [:dev, :test]),
-      family(:cauldron_3d, "~> 0.5.0", "../cauldron_3d", only: [:dev, :test]),
-      family(:cauldron_3d_formats, "~> 0.5.0", "../cauldron_3d_formats", only: [:dev, :test]),
+      family(:cauldron_3d_scene, "~> 0.5.1", "../cauldron_3d_scene", []),
+      family(:cauldron_2d, "~> 0.5.1", "../cauldron_2d", only: [:dev, :test]),
+      family(:cauldron_3d, "~> 0.5.1", "../cauldron_3d", only: [:dev, :test]),
+      family(:cauldron_3d_formats, "~> 0.5.1", "../cauldron_3d_formats", only: [:dev, :test]),
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:elixir_make, "~> 0.9", runtime: false},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false}

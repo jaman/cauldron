@@ -1,7 +1,7 @@
 defmodule CauldronProject.MixProject do
   use Mix.Project
 
-  @version "0.5.0"
+  @version "0.5.1"
   @source_url "https://github.com/jaman/cauldron"
   @description "Cauldron games written as modules: kinds, scenes, rules, art, tiles, screens, sound and music, and the runtime that plays them."
 
@@ -34,12 +34,12 @@ defmodule CauldronProject.MixProject do
     [
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false},
-      family(:cauldron_core, "~> 0.5.0", "../cauldron_core", []),
-      family(:cauldron_2d, "~> 0.5.0", "../cauldron_2d", []),
-      family(:cauldron_2d_easel, "~> 0.5.0", "../cauldron_2d_easel", []),
-      family(:cauldron_3d_scene, "~> 0.5.0", "../cauldron_3d_scene", optional: true),
-      family(:cauldron_3d, "~> 0.5.0", "../cauldron_3d", optional: true),
-      family(:cauldron_3d_formats, "~> 0.5.0", "../cauldron_3d_formats", optional: true),
+      family(:cauldron_core, "~> 0.5.1", "../cauldron_core", []),
+      family(:cauldron_2d, "~> 0.5.1", "../cauldron_2d", []),
+      family(:cauldron_2d_easel, "~> 0.5.1", "../cauldron_2d_easel", []),
+      family(:cauldron_3d_scene, "~> 0.5.1", "../cauldron_3d_scene", optional: true),
+      family(:cauldron_3d, "~> 0.5.1", "../cauldron_3d", optional: true),
+      family(:cauldron_3d_formats, "~> 0.5.1", "../cauldron_3d_formats", optional: true),
       family(:tuning_fork_composer, "~> 0.2.0", "../../tuning_fork/tuning_fork_composer", []),
       family(:french_curve, "~> 0.3.0", "../../french_curve", override: true)
     ]

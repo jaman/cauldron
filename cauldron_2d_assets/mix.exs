@@ -1,7 +1,7 @@
 defmodule Cauldron2D.Assets.MixProject do
   use Mix.Project
 
-  @version "0.5.0"
+  @version "0.5.1"
   @source_url "https://github.com/jaman/cauldron"
   @description "A game's art made by image models: asked for, chosen, and finished as pixel art."
 
@@ -33,7 +33,7 @@ defmodule Cauldron2D.Assets.MixProject do
       {:req, "~> 0.5"},
       {:jason, "~> 1.4"},
       family(:french_curve, "~> 0.3.0", "../../french_curve", override: true),
-      family(:linocut, "~> 0.5.0", "../linocut", [])
+      family(:linocut, "~> 0.5.1", "../linocut", [])
     ]
   end
 

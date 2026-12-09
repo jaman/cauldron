@@ -1,7 +1,7 @@
 defmodule CauldronHearth.MixProject do
   use Mix.Project
 
-  @version "0.5.0"
+  @version "0.5.1"
   @source_url "https://github.com/jaman/cauldron"
   @description "Hearth, Cauldron's game editor: a project's Elixir source read as scenes, kinds and rules, changed by operations that patch the source, compiled into the running game."
 
@@ -37,11 +37,11 @@ defmodule CauldronHearth.MixProject do
       {:sourceror, "~> 1.13"},
       {:file_system, "~> 1.1"},
       {:phoenix_pubsub, "~> 2.1"},
-      family(:cauldron_project, "~> 0.5.0", "../cauldron_project", []),
-      family(:cauldron_2d_gamemaker, "~> 0.5.0", "../cauldron_2d_gamemaker", []),
-      family(:cauldron_3d_scene, "~> 0.5.0", "../cauldron_3d_scene", []),
-      family(:cauldron_3d, "~> 0.5.0", "../cauldron_3d", []),
-      family(:cauldron_3d_formats, "~> 0.5.0", "../cauldron_3d_formats", []),
+      family(:cauldron_project, "~> 0.5.1", "../cauldron_project", []),
+      family(:cauldron_2d_gamemaker, "~> 0.5.1", "../cauldron_2d_gamemaker", []),
+      family(:cauldron_3d_scene, "~> 0.5.1", "../cauldron_3d_scene", []),
+      family(:cauldron_3d, "~> 0.5.1", "../cauldron_3d", []),
+      family(:cauldron_3d_formats, "~> 0.5.1", "../cauldron_3d_formats", []),
       family(:french_curve, "~> 0.3.0", "../../french_curve", override: true)
     ]
   end

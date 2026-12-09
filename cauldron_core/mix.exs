@@ -1,7 +1,7 @@
 defmodule Cauldron.MixProject do
   use Mix.Project
 
-  @version "0.5.0"
+  @version "0.5.1"
   @source_url "https://github.com/jaman/cauldron"
   @description "The game engine every Cauldron game runs on: worlds, players, input, menus, sound and saving, with no way of drawing in it."
 
