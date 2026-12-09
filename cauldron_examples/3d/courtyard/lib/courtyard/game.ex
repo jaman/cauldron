@@ -16,7 +16,7 @@ defmodule Courtyard.Game do
       face the way it walks and slides along what blocks it (the scene's walk grid,
       `Courtyard.Grounds`)
     * the character is posed (`Courtyard.Gait`), its hair and clothes swing
-      (`Cauldron3D.SpringBones`) and its skins' bone matrices are made for the view
+      (`Sinew`, with the avatar's VRM spring settings) and its skins' bone matrices are made for the view
     * the camera stays on the near side of anything between it and the character
 
   A press of `:next_scene`, `:scene_1`, `:scene_2` or `:scene_3` shows another scene,
@@ -38,7 +38,7 @@ defmodule Courtyard.Game do
 
   alias Cauldron3D.Formats.Gltf.Rig
   alias Cauldron3D.Formats.Vrm
-  alias Cauldron3D.{Skeleton, SpringBones, WalkGrid}
+  alias Cauldron3D.{Skeleton, WalkGrid}
   alias Courtyard.{Character, Gait, Scenes}
 
   @up {0.0, 1.0, 0.0}
@@ -55,7 +55,7 @@ defmodule Courtyard.Game do
           held: MapSet.t(atom()),
           presses: Cauldron.Presses.t(),
           strength: %{atom() => float()},
-          springs: SpringBones.t() | nil,
+          springs: Sinew.t() | nil,
           posed: map() | nil,
           camera: map() | nil
         }
@@ -86,10 +86,10 @@ defmodule Courtyard.Game do
   @numbered [scene_1: 0, scene_2: 1, scene_3: 2]
 
   @doc """
-  The tuning a world starts with: `:run` (metres a second at full input), `:accelerate`
-  (metres a second each second), `:turn` (radians a second the character turns to face
+  The tuning a world starts with: `:run` (meters a second at full input), `:accelerate`
+  (meters a second each second), `:turn` (radians a second the character turns to face
   its way), `:radius` (the character's, against walls), `:key_turn` and `:pointer_turn`
-  (radians a second the camera swings), `:zoom` (metres a second), `:distance`,
+  (radians a second the camera swings), `:zoom` (meters a second), `:distance`,
   `:nearest`, `:farthest` (the camera's distance), `:shoulder` (the height it looks at),
   `:crate_step`, `:fewest_crates`, `:most_crates`, the picture `:widths` and the
   `:width` it starts at, the `:hour` the sun starts at, how many hours a second
@@ -307,8 +307,8 @@ defmodule Courtyard.Game do
     root = Skeleton.transform({x, y - dip, z}, rotation)
     springs = viewer.springs || Vrm.spring_bones(character.vrm, rig, root)
 
-    {transforms, springs} =
-      SpringBones.pose(springs, rig.parents, Rig.locals(rig, turns), root, dt)
+    {%Sinew.Pose{transforms: transforms}, springs} =
+      Sinew.step(springs, Rig.locals(rig, turns), root, dt)
 
     unroot = Rig.invert(root)
     skins = Map.new(0..(length(rig.skins) - 1)//1, &{&1, Rig.bones(rig, transforms, &1, unroot)})

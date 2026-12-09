@@ -1,11 +1,11 @@
 defmodule Cauldron3D.Paint do
   @moduledoc """
-  How a polygon's pixels get their colours.
+  How a polygon's pixels get their colors.
 
-    * `{:flat, colour}` — one colour
+    * `{:flat, color}` — one color
     * `{:texture, texture, light}` — a `Cauldron3D.Texture` repeated across the polygon
       by its `uvs`, through the light table at `light` (0 to 255, 128 the texture's own
-      colours), or as it is when `light` is `nil`
+      colors), or as it is when `light` is `nil`
     * `{:shaded, texture}` — as `:texture`, the light carried across from the
       polygon's `lights`
     * `{:surface, texture}` — a texture already lit, its edge pixels repeated beyond it
@@ -14,15 +14,15 @@ defmodule Cauldron3D.Paint do
       `:wavelength` pixels (default 128.0), moving with `:time` seconds at `:speed`
       (default 1.0) turns a second; `:light` as `:texture`'s, default `nil`
     * `{:sky, layers, opts}` — a sky at no distance: `layers` is a list of
-      `{texture, speed}`, nearest first, each drawn where the one before is colour
+      `{texture, speed}`, nearest first, each drawn where the one before is color
       `:clear` (default 0) and moving `speed` pixels a second with `:time`; `:scale`
       (default 378.0) is how far across the sky a view straight ahead reaches, and
       `:flatten` (default 3.0) squashes it toward the horizon
     * `{:fun, fun}` — `fun.(first, stop, y, setup, context)` returns the `stop - first`
-      colours of the run itself
+      colors of the run itself
 
-  The context is a map: `:light_table` (rows of 256 colours, brightest first),
-  `:light_rows` (how many rows it has), `:background` (the colour behind every polygon),
+  The context is a map: `:light_table` (rows of 256 colors, brightest first),
+  `:light_rows` (how many rows it has), `:background` (the color behind every polygon),
   and `:view`, which `{:sky, ...}` reads. Light value `v` uses row
   `(255 - v) * light_rows / 256`, held inside the table.
   """
@@ -33,16 +33,16 @@ defmodule Cauldron3D.Paint do
   @type context :: %{optional(atom()) => term()}
 
   @doc """
-  The colours of pixels `first` up to `stop` of row `y`, as a binary: a byte a pixel, or
-  in a full-colour picture (a context with `:rgba`) four, as `Cauldron3D.Paint.Rgba`
+  The colors of pixels `first` up to `stop` of row `y`, as a binary: a byte a pixel, or
+  in a full-color picture (a context with `:rgba`) four, as `Cauldron3D.Paint.Rgba`
   paints them.
   """
   @spec span(term(), Setup.t(), integer(), integer(), integer(), context()) :: binary()
   def span(paint, setup, first, stop, y, %{rgba: _} = context),
     do: Rgba.span(paint, setup, first, stop, y, context)
 
-  def span({:flat, colour}, _setup, first, stop, _y, _context),
-    do: :binary.copy(<<colour>>, stop - first)
+  def span({:flat, color}, _setup, first, stop, _y, _context),
+    do: :binary.copy(<<color>>, stop - first)
 
   def span({:texture, %Texture{} = texture, nil}, setup, first, stop, y, _context) do
     {w, uw, vw} = row_planes(setup, y)
@@ -131,7 +131,7 @@ defmodule Cauldron3D.Paint do
     for x <- first..(stop - 1)//1, into: <<>> do
       {dx, dy, dz} = View.ray(view, x, y)
       reach = scale / Vec.length({dx, dy, dz * flatten})
-      <<sky_colour(layers, dx * reach, dy * reach, time, clear)>>
+      <<sky_color(layers, dx * reach, dy * reach, time, clear)>>
     end
   end
 
@@ -152,13 +152,13 @@ defmodule Cauldron3D.Paint do
     &:binary.at(table, offset + &1)
   end
 
-  defp sky_colour([{texture, speed}], u, v, time, _clear),
+  defp sky_color([{texture, speed}], u, v, time, _clear),
     do: Texture.at(texture, floor(u + time * speed), floor(v + time * speed))
 
-  defp sky_colour([{texture, speed} | deeper], u, v, time, clear) do
+  defp sky_color([{texture, speed} | deeper], u, v, time, clear) do
     case Texture.at(texture, floor(u + time * speed), floor(v + time * speed)) do
-      ^clear -> sky_colour(deeper, u, v, time, clear)
-      colour -> colour
+      ^clear -> sky_color(deeper, u, v, time, clear)
+      color -> color
     end
   end
 

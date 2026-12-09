@@ -7,7 +7,7 @@ defmodule Mix.Tasks.Cauldron.Input do
       mix cauldron.input /tmp/other.log
 
   Takes the log path as its one optional argument, defaulting to `drafter_trace.log` in the
-  current directory, and raises if it cannot be read. Lines it does not recognise are ignored.
+  current directory, and raises if it cannot be read. Lines it does not recognize are ignored.
 
   ## The log
 

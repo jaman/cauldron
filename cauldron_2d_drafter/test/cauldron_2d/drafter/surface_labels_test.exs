@@ -41,7 +41,7 @@ defmodule Cauldron2D.Drafter.SurfaceLabelsTest do
   defp text(strips),
     do: Enum.map_join(strips, "\n", fn strip -> Enum.map_join(strip.segments, & &1.text) end)
 
-  test "in text mode a label's characters overlay the glyphs at its tile, in its colour", %{
+  test "in text mode a label's characters overlay the glyphs at its tile, in its color", %{
     state: state
   } do
     strips = Surface.render(%{state | mode: :text}, rect(20, 10))

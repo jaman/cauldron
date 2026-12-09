@@ -165,7 +165,7 @@ defmodule Cauldron.SFX do
   @doc "Replace or add the event called `name`."
   @spec put_event(t(), String.t(), event() | map()) :: t()
   def put_event(%__MODULE__{} = bank, name, event) do
-    %{bank | events: Map.put(bank.events, to_string(name), normalise_event(event))}
+    %{bank | events: Map.put(bank.events, to_string(name), normalize_event(event))}
   end
 
   @doc "Change the event called `name` with `fun`, or the bank unchanged when there is none."
@@ -173,7 +173,7 @@ defmodule Cauldron.SFX do
   def update_event(%__MODULE__{} = bank, name, fun) do
     case Map.fetch(bank.events, to_string(name)) do
       {:ok, event} ->
-        %{bank | events: Map.put(bank.events, to_string(name), normalise_event(fun.(event)))}
+        %{bank | events: Map.put(bank.events, to_string(name), normalize_event(fun.(event)))}
 
       :error ->
         bank
@@ -311,7 +311,7 @@ defmodule Cauldron.SFX do
     events =
       case attrs["events"] do
         map when is_map(map) ->
-          Map.new(map, fn {name, event} -> {to_string(name), normalise_event(event)} end)
+          Map.new(map, fn {name, event} -> {to_string(name), normalize_event(event)} end)
 
         _none ->
           %{}
@@ -329,7 +329,7 @@ defmodule Cauldron.SFX do
 
   # -- events and recipes ---------------------------------------------------
 
-  defp normalise_event(event) when is_map(event) do
+  defp normalize_event(event) when is_map(event) do
     event = stringify(event)
 
     %{
@@ -345,7 +345,7 @@ defmodule Cauldron.SFX do
     }
   end
 
-  defp normalise_event(_anything_else),
+  defp normalize_event(_anything_else),
     do: %{gain: 1.0, pan: 0.0, space: 0.0, priority: 1, variants: []}
 
   defp event_to_map(event) do

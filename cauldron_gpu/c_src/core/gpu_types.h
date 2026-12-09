@@ -156,7 +156,7 @@ struct GpuSprite {
   float placement[4];
   float shape[4];
   float source[4];
-  float colour[4];
+  float color[4];
   float texel[4];
   uint64_t texture;
   uint64_t sampler;

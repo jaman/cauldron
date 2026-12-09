@@ -1,7 +1,7 @@
 defmodule GpuShowcase.Courtyard do
   @moduledoc """
   A lit courtyard built entirely in code: a checkered floor, a ring of turning crates,
-  metal and plastic spheres, a sun with shadows and coloured lamps. Uploads go through
+  metal and plastic spheres, a sun with shadows and colored lamps. Uploads go through
   `Cauldron3D.Scene.Target`, so any renderer takes it.
 
       assets = GpuShowcase.Courtyard.upload(target)

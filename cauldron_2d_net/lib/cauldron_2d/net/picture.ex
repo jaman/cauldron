@@ -1,6 +1,6 @@
 defmodule Cauldron2D.Net.Picture do
   @moduledoc """
-  A server-drawn picture as it goes to a client: a truecolour PNG, deflated at the
+  A server-drawn picture as it goes to a client: a truecolor PNG, deflated at the
   fastest level, so a frame costs the server about a millisecond to encode.
 
       Cauldron2D.Net.Picture.png(raster)

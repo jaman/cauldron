@@ -12,6 +12,7 @@ defmodule Cauldron2D.Net.PagesTest do
     use Cauldron2D.Client.Game
 
     def title, do: %{name: "PAGES", tagline: "a game with pages"}
+    def start, do: :lobby
     def atlas, do: :pages_test
     def actions, do: [:left, :right, :fire]
 
@@ -48,6 +49,24 @@ defmodule Cauldron2D.Net.PagesTest do
     def guide, do: [{"Things", [%{art: :gem, name: "Gem", text: "shiny"}]}]
   end
 
+  defmodule PlainGame do
+    @moduledoc false
+    use Cauldron2D.Client.Game
+
+    defdelegate title, to: PageGame
+    defdelegate atlas, to: PageGame
+    defdelegate actions, to: PageGame
+    defdelegate keymaps, to: PageGame
+    defdelegate toggles, to: PageGame
+    defdelegate worlds(props), to: PageGame
+    defdelegate scene(view), to: PageGame
+    defdelegate hud(view), to: PageGame
+    defdelegate listener(view), to: PageGame
+    defdelegate sounds, to: PageGame
+    defdelegate music, to: PageGame
+    defdelegate cue(view, screen), to: PageGame
+  end
+
   setup_all do
     Atlas.new(:pages_test, tile: 4)
     |> Atlas.put(:gem, Raster.new(4, 4, background: {0, 255, 0, 255}))
@@ -61,6 +80,18 @@ defmodule Cauldron2D.Net.PagesTest do
 
   defp get(path, user \\ "alice", extra \\ []) do
     :get |> conn(path) |> assign(:user, user) |> Pages.call(opts(extra))
+  end
+
+  test "a game that names no start has no lobby: its title plays its first world, and /lobby returns to the title" do
+    plain = Pages.init(game: PlainGame, username: fn conn -> conn.assigns[:user] end)
+    title = :get |> conn("/") |> assign(:user, "bob") |> Pages.call(plain)
+
+    assert title.resp_body =~ ~s|href="/world/pit"|
+    refute title.resp_body =~ ~s|href="/lobby"|
+
+    lobby = :get |> conn("/lobby") |> assign(:user, "bob") |> Pages.call(plain)
+    assert lobby.status == 302
+    assert Plug.Conn.get_resp_header(lobby, "location") == ["/"]
   end
 
   test "the title names the game and links to its screens" do

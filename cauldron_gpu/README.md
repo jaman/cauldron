@@ -66,10 +66,10 @@ alias Cauldron3D.Scene.{Camera, Instance, Light, Material, Mesh, Transform}
 cube = CauldronGPU.mesh(gpu, Mesh.cube(1.0))
 floor = CauldronGPU.mesh(gpu, Mesh.plane(20, 4))
 red = CauldronGPU.material(gpu, %Material{base_color: {0.8, 0.1, 0.1, 1.0}, roughness: 0.4})
-grey = CauldronGPU.material(gpu, %Material{base_color: {0.5, 0.5, 0.5, 1.0}})
+gray = CauldronGPU.material(gpu, %Material{base_color: {0.5, 0.5, 0.5, 1.0}})
 
 CauldronGPU.submit(gpu, [
-  {:instance, 1, %Instance{mesh: floor, materials: [grey]}},
+  {:instance, 1, %Instance{mesh: floor, materials: [gray]}},
   {:instance, 2, %Instance{mesh: cube, materials: [red], transform: Transform.new(position: {0.0, 0.5, 0.0})}},
   {:light, 1, %Light{kind: :directional, direction: {-0.4, -1.0, -0.3}, intensity: 3.0, shadows: true}},
   %Camera{position: {0.0, 1.5, 4.0}}
@@ -111,7 +111,7 @@ and never builds the renderer.
   the camera from the previous tick to this one over the tick's length, so a game ticking
   at 20–35 Hz still draws smoothly at 60 Hz or more. `snap: true` places something
   without interpolating (teleports, new levels).
-* **Frame of reference** — +Y up, the camera looking down its −Z, metres by convention.
+* **Frame of reference** — +Y up, the camera looking down its −Z, meters by convention.
   Converters for games in other units take a `:scale`.
 
 ## Where the frames go
@@ -143,7 +143,7 @@ Code that uploads should take any of these through the `Cauldron3D.Scene.Target`
 * **Environment** (`Cauldron3D.Scene.Environment`) sets the sky, ambient light, fog, exposure,
   tone mapping and bloom. The sky is shaded, or a picture: two scrolling layers or a
   six-sided box. Palette games can set `light_space: :display`, where light multiplies
-  the display colour as colormaps do. They can also set `gamma`, `contrast`,
+  the display color as colormaps do. They can also set `gamma`, `contrast`,
   `brightness`, and a `light_table` for light that falls off with distance.
 * **Camera** (`Cauldron3D.Scene.Camera`) sets the field of view, near and far. Set `viewport`
   for a view that does not fill the frame, such as one above a status bar. Set `aspect`
@@ -204,10 +204,10 @@ CauldronGPU.submit(gpu, [
 ])
 ```
 
-Colours in layers are display values, blended as stored, the way `Cauldron2D.Blend` blends
+Colors in layers are display values, blended as stored, the way `Cauldron2D.Blend` blends
 bytes; upload 2D pictures with `format: :linear` so they reach the card unchanged. A pixel
-is drawn when its centre lies inside the sprite, and takes the texel found by mapping that
-centre back into the picture, so a sprite lands on the same pixels as
+is drawn when its center lies inside the sprite, and takes the texel found by mapping that
+center back into the picture, so a sprite lands on the same pixels as
 `Cauldron2D.DrawList` draws it. The frame's layers go over the 3D scene. A renderer that
 has never been sent a camera draws its layers alone and skips the 3D passes.
 

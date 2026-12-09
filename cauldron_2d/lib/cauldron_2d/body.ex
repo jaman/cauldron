@@ -90,7 +90,8 @@ defmodule Cauldron2D.Body do
   @spec direction(t()) :: point()
   def direction(%__MODULE__{} = body) do
     theta = angle(body)
-    {:math.cos(theta), -:math.sin(theta)}
+    {sine, cosine} = Cauldron.Math.sin_cos(theta)
+    {cosine, -sine}
   end
 
   @doc "Accelerate along the heading by `accel` tiles per second squared for `dt` seconds."
@@ -114,7 +115,7 @@ defmodule Cauldron2D.Body do
   """
   @spec drag(t(), number(), number()) :: t()
   def drag(%__MODULE__{vel: {vx, vy}} = body, coefficient, dt) do
-    factor = :math.exp(-coefficient * dt)
+    factor = Cauldron.Math.exp(-coefficient * dt)
     %{body | vel: {vx * factor, vy * factor}}
   end
 

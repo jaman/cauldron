@@ -84,8 +84,8 @@ struct WidgetBody: View {
 
     @ViewBuilder private var background: some View {
         if let content = entry.content(family),
-           let colours = ((content["props"] as? [String: Any])?["modifiers"] as? [String: Any])?["gradient"] as? [Any] {
-            LinearGradient(colors: colours.map { widgetColour($0) }, startPoint: .topLeading, endPoint: .bottomTrailing)
+           let colors = ((content["props"] as? [String: Any])?["modifiers"] as? [String: Any])?["gradient"] as? [Any] {
+            LinearGradient(colors: colors.map { widgetColor($0) }, startPoint: .topLeading, endPoint: .bottomTrailing)
         } else {
             Color.clear.background(.fill.tertiary)
         }
@@ -248,7 +248,7 @@ struct Segment: Shape {
     }
 }
 
-func widgetColour(_ value: Any?) -> Color {
+func widgetColor(_ value: Any?) -> Color {
     if let pair = value as? [Any], pair.count == 2, pair[0] as? String == "asset", let name = pair[1] as? String {
         return Color(name)
     }
@@ -270,8 +270,8 @@ extension View {
         self
             .font(font(modifiers["font"] as? String))
             .fontWeight(modifiers["bold"] as? Bool == true ? .bold : nil)
-            .widgetForeground(modifiers["foreground"].map { widgetColour($0) })
-            .tint(modifiers["tint"].map { widgetColour($0) })
+            .widgetForeground(modifiers["foreground"].map { widgetColor($0) })
+            .tint(modifiers["tint"].map { widgetColor($0) })
             .padding(CGFloat((modifiers["padding"] as? NSNumber)?.doubleValue ?? 0))
             .frame(
                 width: (modifiers["frame"] as? [String: Any])?["width"].flatMap { ($0 as? NSNumber).map { CGFloat($0.doubleValue) } },
@@ -284,8 +284,8 @@ extension View {
             )
     }
 
-    @ViewBuilder func widgetForeground(_ colour: Color?) -> some View {
-        if let colour { foregroundStyle(colour) } else { self }
+    @ViewBuilder func widgetForeground(_ color: Color?) -> some View {
+        if let color { foregroundStyle(color) } else { self }
     }
 
     private func font(_ name: String?) -> Font? {

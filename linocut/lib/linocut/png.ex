@@ -4,9 +4,9 @@ defmodule Linocut.Png do
 
       {:ok, raster} = Linocut.Png.decode(File.read!("ship.png"))
 
-  Greyscale, greyscale with alpha, truecolour, truecolour with alpha and palette images
+  Grayscale, grayscale with alpha, truecolor, truecolor with alpha and palette images
   are read, at every bit depth; sixteen-bit channels keep their high byte. A `tRNS`
-  chunk gives palette entries and colour keys their alpha. Interlaced images are
+  chunk gives palette entries and color keys their alpha. Interlaced images are
   refused with `{:error, :interlaced}`; anything that is not a PNG with
   `{:error, :not_png}`.
   """
@@ -44,12 +44,12 @@ defmodule Linocut.Png do
 
   defp chunks(_short, _png), do: {:error, :truncated}
 
-  defp header(png, <<width::32, height::32, depth, colour_type, 0, 0, interlace>>) do
+  defp header(png, <<width::32, height::32, depth, color_type, 0, 0, interlace>>) do
     Map.merge(png, %{
       width: width,
       height: height,
       depth: depth,
-      colour_type: colour_type,
+      color_type: color_type,
       interlace: interlace
     })
   end
@@ -70,7 +70,7 @@ defmodule Linocut.Png do
   defp channels(4), do: 2
   defp channels(6), do: 4
 
-  defp bits_per_pixel(png), do: channels(png.colour_type) * png.depth
+  defp bits_per_pixel(png), do: channels(png.color_type) * png.depth
   defp bytes_per_pixel(png), do: max(1, div(bits_per_pixel(png), 8))
   defp stride(png), do: div(png.width * bits_per_pixel(png) + 7, 8)
 
@@ -106,18 +106,18 @@ defmodule Linocut.Png do
     {out, _} =
       for <<raw <- line>>, reduce: {<<>>, 0} do
         {out, index} ->
-          a = neighbour(out, index - bpp)
-          b = neighbour(prior, index)
-          c = neighbour(prior, index - bpp)
+          a = neighbor(out, index - bpp)
+          b = neighbor(prior, index)
+          c = neighbor(prior, index - bpp)
           {<<out::binary, rem(predict.(raw, a, b, c), 256)>>, index + 1}
       end
 
     out
   end
 
-  defp neighbour(_binary, index) when index < 0, do: 0
-  defp neighbour(binary, index) when index >= byte_size(binary), do: 0
-  defp neighbour(binary, index), do: :binary.at(binary, index)
+  defp neighbor(_binary, index) when index < 0, do: 0
+  defp neighbor(binary, index) when index >= byte_size(binary), do: 0
+  defp neighbor(binary, index), do: :binary.at(binary, index)
 
   defp paeth(a, b, c) do
     p = a + b - c
@@ -138,37 +138,37 @@ defmodule Linocut.Png do
     |> IO.iodata_to_binary()
   end
 
-  defp row_rgba(row, %{colour_type: 6, depth: 8}), do: row
+  defp row_rgba(row, %{color_type: 6, depth: 8}), do: row
 
-  defp row_rgba(row, %{colour_type: 6, depth: 16}),
+  defp row_rgba(row, %{color_type: 6, depth: 16}),
     do: for(<<r, _, g, _, b, _, a, _ <- row>>, into: <<>>, do: <<r, g, b, a>>)
 
-  defp row_rgba(row, %{colour_type: 2, depth: 8} = png),
+  defp row_rgba(row, %{color_type: 2, depth: 8} = png),
     do: for(<<r, g, b <- row>>, into: <<>>, do: <<r, g, b, key_alpha(png, {r, g, b})>>)
 
-  defp row_rgba(row, %{colour_type: 2, depth: 16} = png),
+  defp row_rgba(row, %{color_type: 2, depth: 16} = png),
     do: for(<<r, _, g, _, b, _ <- row>>, into: <<>>, do: <<r, g, b, key_alpha(png, {r, g, b})>>)
 
-  defp row_rgba(row, %{colour_type: 4, depth: 8}),
+  defp row_rgba(row, %{color_type: 4, depth: 8}),
     do: for(<<v, a <- row>>, into: <<>>, do: <<v, v, v, a>>)
 
-  defp row_rgba(row, %{colour_type: 4, depth: 16}),
+  defp row_rgba(row, %{color_type: 4, depth: 16}),
     do: for(<<v, _, a, _ <- row>>, into: <<>>, do: <<v, v, v, a>>)
 
-  defp row_rgba(row, %{colour_type: 0, depth: 16} = png),
+  defp row_rgba(row, %{color_type: 0, depth: 16} = png),
     do: for(<<v, _ <- row>>, into: <<>>, do: <<v, v, v, key_alpha(png, v)>>)
 
-  defp row_rgba(row, %{colour_type: 0, depth: depth} = png) do
+  defp row_rgba(row, %{color_type: 0, depth: depth} = png) do
     top = Bitwise.bsl(1, depth) - 1
 
     for(<<value::size(^depth) <- row>>,
       into: <<>>,
-      do: <<grey(value, top), grey(value, top), grey(value, top), key_alpha(png, value)>>
+      do: <<gray(value, top), gray(value, top), gray(value, top), key_alpha(png, value)>>
     )
     |> take_pixels(png.width)
   end
 
-  defp row_rgba(row, %{colour_type: 3, depth: depth} = png) do
+  defp row_rgba(row, %{color_type: 3, depth: depth} = png) do
     palette = List.to_tuple(Map.get(png, :palette, []))
     alphas = Map.get(png, :trns, <<>>)
 
@@ -182,13 +182,13 @@ defmodule Linocut.Png do
     <<r, g, b, alpha>>
   end
 
-  defp grey(value, top), do: div(value * 255, top)
+  defp gray(value, top), do: div(value * 255, top)
 
   defp take_pixels(binary, width), do: binary_part(binary, 0, width * 4)
 
   defp key_alpha(%{trns: <<r::16, g::16, b::16>>, depth: 8}, {r, g, b}), do: 0
   defp key_alpha(%{trns: <<r, _, g, _, b, _>>, depth: 16}, {r, g, b}), do: 0
-  defp key_alpha(%{trns: <<v::16>>, colour_type: 0, depth: depth}, v) when depth <= 8, do: 0
-  defp key_alpha(%{trns: <<v, _>>, colour_type: 0, depth: 16}, v), do: 0
+  defp key_alpha(%{trns: <<v::16>>, color_type: 0, depth: depth}, v) when depth <= 8, do: 0
+  defp key_alpha(%{trns: <<v, _>>, color_type: 0, depth: 16}, v), do: 0
   defp key_alpha(_png, _pixel), do: 255
 end

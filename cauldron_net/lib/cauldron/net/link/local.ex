@@ -47,6 +47,10 @@ defmodule Cauldron.Net.Link.Local do
   def hold(link, action, down?, strength \\ nil),
     do: GenServer.cast(link, {:hold, action, down?, strength})
 
+  @doc "Submit a structured decision `answer` for this player."
+  @spec decide(GenServer.server(), term()) :: :ok
+  def decide(link, answer), do: GenServer.cast(link, {:decide, answer})
+
   @doc "The aim set at a world point, or `nil` to give it back to the pointer, for a client that places it itself."
   @spec aim(GenServer.server(), {number(), number()} | nil) :: :ok
   def aim(link, point), do: GenServer.cast(link, {:aim, point})
@@ -83,6 +87,10 @@ defmodule Cauldron.Net.Link.Local do
   @doc "The effects and music levels."
   @spec levels(GenServer.server(), number(), number()) :: :ok
   def levels(link, sfx, music), do: GenServer.cast(link, {:levels, sfx, music})
+
+  @doc "The voice and ambience levels."
+  @spec bus_levels(GenServer.server(), map()) :: :ok
+  def bus_levels(link, levels), do: GenServer.cast(link, {:bus_levels, levels})
 
   @doc "Pause or resume a world of the player's own; nothing for a shared one."
   @spec pause(GenServer.server()) :: :ok
@@ -160,6 +168,9 @@ defmodule Cauldron.Net.Link.Local do
 
   def handle_cast({:pane, size}, state), do: answered(state, &Session.pane(&1, size))
 
+  def handle_cast({:decide, answer}, state),
+    do: {:noreply, %{state | session: Session.decide(state.session, answer)}}
+
   def handle_cast({:aim, point}, state),
     do: {:noreply, %{state | session: Session.aim(state.session, point)}}
 
@@ -177,6 +188,9 @@ defmodule Cauldron.Net.Link.Local do
 
   def handle_cast({:levels, sfx, music}, state),
     do: {:noreply, %{state | session: Session.levels(state.session, sfx, music)}}
+
+  def handle_cast({:bus_levels, levels}, state),
+    do: {:noreply, %{state | session: Session.bus_levels(state.session, levels)}}
 
   def handle_cast(:pause, state),
     do: {:noreply, %{state | session: Session.toggle_pause(state.session)}}

@@ -8,8 +8,8 @@ func localImage(_ path: String) -> Image? { UIImage(contentsOfFile: path).map { 
 
 #if os(tvOS)
 let cardBackground = AnyShapeStyle(.regularMaterial)
-let backgroundColour = Color.clear
-let secondaryBackgroundColour = Color.primary.opacity(0.1)
+let backgroundColor = Color.clear
+let secondaryBackgroundColor = Color.primary.opacity(0.1)
 
 struct NodeSlider: View {
     let node: UINode
@@ -21,7 +21,7 @@ struct NodeSlider: View {
         let step = node.double("step") ?? (high - low) / 20
         ProgressView(value: value - low, total: high - low)
             .padding()
-            .background(focused ? secondaryBackgroundColour : .clear, in: RoundedRectangle(cornerRadius: 12))
+            .background(focused ? secondaryBackgroundColor : .clear, in: RoundedRectangle(cornerRadius: 12))
             .focusable()
             .focused($focused)
             .onMoveCommand { direction in
@@ -137,10 +137,10 @@ struct NodeDisclosure: View {
 }
 #elseif os(macOS)
 let cardBackground = AnyShapeStyle(Color(nsColor: .controlBackgroundColor))
-let backgroundColour = Color(nsColor: .windowBackgroundColor)
-let secondaryBackgroundColour = Color(nsColor: .controlBackgroundColor)
+let backgroundColor = Color(nsColor: .windowBackgroundColor)
+let secondaryBackgroundColor = Color(nsColor: .controlBackgroundColor)
 #else
 let cardBackground = AnyShapeStyle(Color(uiColor: .secondarySystemBackground))
-let backgroundColour = Color(uiColor: .systemBackground)
-let secondaryBackgroundColour = Color(uiColor: .secondarySystemBackground)
+let backgroundColor = Color(uiColor: .systemBackground)
+let secondaryBackgroundColor = Color(uiColor: .secondarySystemBackground)
 #endif

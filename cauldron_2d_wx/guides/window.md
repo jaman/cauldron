@@ -57,7 +57,7 @@ frame rate and the game's own options — are kept per player under
 | The window | The terminal |
 | --- | --- |
 | Paints its canvas with `Cauldron2D.Draw` at `:scale` screen pixels per picture pixel, with no terminal involved | Needs a pixel protocol — kitty, iTerm2 or sixel — to show pixels, and falls back to glyphs without one |
-| Draws the hud in a panel beside the picture (`:right`) or under it (`:bottom`), with its own width, colours and font | Draws the hud as rows in the same pane as the world |
+| Draws the hud in a panel beside the picture (`:right`) or under it (`:bottom`), with its own width, colors and font | Draws the hud as rows in the same pane as the world |
 | Draws its screens as text items at four sizes over a backdrop function, and an item carries an action a click sends | Draws its screens as cells, and a click arrives as a mouse event a widget reads |
 | Gets a key press and a key release with its modifiers, always | Gets releases only where the terminal supports the kitty keyboard protocol |
 | Reads this machine's game controllers through the `gamepad` package, `:controllers` on by default | Reads them only where the app itself runs: a session over ssh or telnet has its controller on its own machine |
@@ -161,11 +161,11 @@ Cauldron2D.Wx.View.join(view, {:socket,
 ```
 
 `join/3` takes `{:socket, opts}` or `{:local, opts}`, and its own options `:opening` — rows
-of runs drawn centred on the canvas until the first picture arrives — and `:watching`, which
+of runs drawn centered on the canvas until the first picture arrives — and `:watching`, which
 makes the arrow keys and a drag pan the view instead of reaching the world.
 
 The view's other options set the canvas and the hud — `:size`, `:scale`, `:hud`,
-`:hud_size`, `:hud_colours`, `:font` — and name the callbacks that follow the link:
+`:hud_size`, `:hud_colors`, `:font` — and name the callbacks that follow the link:
 `:on_over`, `:on_closed`, `:on_refused`, `:on_go`, `:on_settings` and `:on_world`.
 `:on_key` and `:on_pad` are called while no link is joined, for a screen the owner draws
 with `show/2`. `:controllers`, `:sound`, `:on_stats` and `:show_stats` set the controllers,
@@ -183,12 +183,12 @@ the same way:
 text = Cauldron2D.Wx.Text.new(frame, owner: self(), backdrop: &MyGame.Wx.stars/3)
 
 Cauldron2D.Wx.Text.show(text, [
-  {{:centre, 640}, 200, "DOTS", {127, 214, 255}, :title},
+  {{:center, 640}, 200, "DOTS", {127, 214, 255}, :title},
   {60, 300, "Enter  play", {228, 231, 243}, :big}
 ])
 ```
 
-An item is `{x, y, text, colour, size}`, with `x` a left edge in pixels or `{:centre, x}`,
+An item is `{x, y, text, color, size}`, with `x` a left edge in pixels or `{:center, x}`,
 and an optional sixth element, an action a click on the item's text sends its owner.
 
 ## Requirements

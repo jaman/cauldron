@@ -69,12 +69,12 @@ defmodule Megablast.Title do
 
     [
       {:text, :pixel, name, {-div(width, 2), -86},
-       anchor: :centre, pivot: :top_left, colour: shine, shadow: @ink, scale: 3},
+       anchor: :center, pivot: :top_left, color: shine, shadow: @ink, scale: 3},
       {:text, :pixel, "FIVE STAGES UP THE LIVING LANE",
        {-tw("FIVE STAGES UP THE LIVING LANE"), -58},
-       anchor: :centre, pivot: :top_left, colour: @cyan, outline: @ink},
+       anchor: :center, pivot: :top_left, color: @cyan, outline: @ink},
       {:text, :pixel, keys, {-tw(keys), 84},
-       anchor: :centre, pivot: :top_left, colour: @chrome, outline: @ink}
+       anchor: :center, pivot: :top_left, color: @chrome, outline: @ink}
     ] ++
       Layout.items(state.menu, Art.name(),
         font: :pixel,
@@ -87,7 +87,7 @@ defmodule Megablast.Title do
         row: 12,
         padding: 9,
         outline: @ink,
-        colours: %{text: @chrome, focused: @gold, value: @cyan, title: @gold, prompt: @gold}
+        colors: %{text: @chrome, focused: @gold, value: @cyan, title: @gold, prompt: @gold}
       )
   end
 

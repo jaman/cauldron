@@ -6,7 +6,7 @@ defmodule Cauldron2D.AtlasFramesTest do
 
   @tile 4
 
-  defp solid(colour), do: Raster.new(@tile, @tile, background: colour)
+  defp solid(color), do: Raster.new(@tile, @tile, background: color)
   defp name(suffix), do: :"atlas_frames_#{suffix}"
 
   defp animated(suffix) do

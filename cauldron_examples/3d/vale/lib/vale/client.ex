@@ -189,7 +189,7 @@ defmodule Vale.Client do
        [
          {" #{doing(walker.mode, walker.speed)}", %{fg: {20, 20, 20}, bold: true}},
          " · stamina ",
-         {meter(walker.stamina), stamina_colour(walker.stamina)},
+         {meter(walker.stamina), stamina_color(walker.stamina)},
          " · " <> clock(hour),
          {"   WASD walk  X dash  Space jump  right-drag swing  wheel zoom  G wave  , . time  Tab settings  Q quit",
           {70, 70, 70}}
@@ -210,8 +210,8 @@ defmodule Vale.Client do
     String.duplicate("█", full) <> String.duplicate("░", 10 - full)
   end
 
-  defp stamina_colour(stamina) when stamina < 0.25, do: %{fg: {170, 40, 20}, bold: true}
-  defp stamina_colour(_stamina), do: {0, 120, 40}
+  defp stamina_color(stamina) when stamina < 0.25, do: %{fg: {170, 40, 20}, bold: true}
+  defp stamina_color(_stamina), do: {0, 120, 40}
 
   defp clock(hour),
     do: "#{trunc(hour)}:#{String.pad_leading("#{trunc((hour - trunc(hour)) * 60)}", 2, "0")}"

@@ -41,12 +41,12 @@ defmodule Parade.ArtTest do
     {:ok, atlas: Atlas.fetch(Art.name())}
   end
 
-  test "every colour is present and differs from the others", %{atlas: atlas} do
+  test "every color is present and differs from the others", %{atlas: atlas} do
     ids =
-      for colour <- Art.colours(),
-          do: Atlas.pose(atlas, Art.walker(colour, false), :front, 0).id
+      for color <- Art.colors(),
+          do: Atlas.pose(atlas, Art.walker(color, false), :front, 0).id
 
-    assert length(Enum.uniq(ids)) == length(Art.colours())
+    assert length(Enum.uniq(ids)) == length(Art.colors())
   end
 end
 
@@ -65,7 +65,7 @@ defmodule Parade.GameTest do
     Game.handle_input(game, id, Map.merge(%{held: MapSet.new(held), aim: nil}, extra))
   end
 
-  test "a player joins at the centre and walks where it is held" do
+  test "a player joins at the center and walks where it is held" do
     {:ok, game} = Game.join(Game.init([]), "alice", %{username: "alice"})
     start = game.players["alice"].mover
 
@@ -103,7 +103,7 @@ defmodule Parade.GameTest do
     view = Game.view(stepped, "alice")
 
     assert Enum.map(stepped.walkers, & &1.mover) != before
-    assert length(view.movers) == length(Art.colours())
+    assert length(view.movers) == length(Art.colors())
     assert Enum.all?(view.movers, &Legend.walkable?({&1.x, &1.y}))
   end
 end

@@ -4,7 +4,7 @@ defmodule Mix.Tasks.Linocut.Import do
   @moduledoc """
   Read an image, reduce it to a pixel-art palette, and write it as a `.pic`.
 
-      mix linocut.import sky.png --out art/sky.pic --size 160x96 --colours 12
+      mix linocut.import sky.png --out art/sky.pic --size 160x96 --colors 12
       mix linocut.import ruins.png --out art/ruins.pic --size 320x64 --key corner
 
   ## Options
@@ -14,10 +14,10 @@ defmodule Mix.Tasks.Linocut.Import do
     * `--crop` — `X,Y,WIDTH,HEIGHT` of the source to keep, before resizing. Default all
     * `--seam` — `X,Y` pixels of the far edge to fade into the near one so the picture
       tiles, after resizing; the result loses that many pixels on each axis. Default none
-    * `--colours` — how many colours the palette may hold. Default `16`
-    * `--key` — a colour to make clear, as `#rrggbb` or `corner` for the top-left pixel's
-      colour. Default none
-    * `--tolerance` — how far from `--key` a colour may be and still be cleared, as a
+    * `--colors` — how many colors the palette may hold. Default `16`
+    * `--key` — a color to make clear, as `#rrggbb` or `corner` for the top-left pixel's
+      color. Default none
+    * `--tolerance` — how far from `--key` a color may be and still be cleared, as a
       distance in each channel. Default `20`
     * `--alpha` — the alpha at or above which a pixel counts as opaque. Default `128`
     * `--nearest` — resample by taking one pixel rather than averaging, which keeps hard
@@ -27,7 +27,7 @@ defmodule Mix.Tasks.Linocut.Import do
   use Mix.Task
 
   alias FrenchCurve.Raster
-  alias Linocut.{Quantise, Resample, Seam}
+  alias Linocut.{Quantize, Resample, Seam}
 
   @keys ~c"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
@@ -36,7 +36,7 @@ defmodule Mix.Tasks.Linocut.Import do
     size: :string,
     crop: :string,
     seam: :string,
-    colours: :integer,
+    colors: :integer,
     key: :string,
     tolerance: :integer,
     alpha: :integer,
@@ -49,7 +49,7 @@ defmodule Mix.Tasks.Linocut.Import do
 
     source = List.first(rest) || Mix.raise("give the image to read")
     out = Keyword.get(opts, :out) || Mix.raise("give --out")
-    colours = Keyword.get(opts, :colours, 16)
+    colors = Keyword.get(opts, :colors, 16)
     alpha = Keyword.get(opts, :alpha, 128)
 
     raster =
@@ -60,13 +60,13 @@ defmodule Mix.Tasks.Linocut.Import do
       |> sized(Keyword.get(opts, :size), Keyword.get(opts, :nearest, false))
       |> closed(Keyword.get(opts, :seam))
 
-    {reduced, palette} = Quantise.reduce(raster, colours, alpha: alpha)
+    {reduced, palette} = Quantize.reduce(raster, colors, alpha: alpha)
 
     File.mkdir_p!(Path.dirname(out))
     File.write!(out, Linocut.Pic.write(text(reduced, palette, alpha)))
 
     {width, height} = Raster.dimensions(reduced)
-    Mix.shell().info("#{out}: #{width}x#{height}, #{length(palette)} colours")
+    Mix.shell().info("#{out}: #{width}x#{height}, #{length(palette)} colors")
   end
 
   defp read!(path) do
@@ -141,7 +141,7 @@ defmodule Mix.Tasks.Linocut.Import do
   end
 
   defp text(%Raster{width: width} = raster, palette, alpha) do
-    keys = palette |> Enum.zip(@keys) |> Map.new(fn {colour, key} -> {colour, <<key>>} end)
+    keys = palette |> Enum.zip(@keys) |> Map.new(fn {color, key} -> {color, <<key>>} end)
 
     rows =
       raster
@@ -151,7 +151,7 @@ defmodule Mix.Tasks.Linocut.Import do
       |> Enum.map(fn row -> Enum.map_join(row, &character(&1, keys, alpha)) end)
 
     %{
-      palette: Enum.map(palette, fn colour -> {Map.fetch!(keys, colour), hex(colour)} end),
+      palette: Enum.map(palette, fn color -> {Map.fetch!(keys, color), hex(color)} end),
       frames: [rows]
     }
   end

@@ -8,7 +8,7 @@ defmodule Cauldron2D.Projection.Volume.Shape do
   stands.
 
   `Cauldron2D.Projection.Volume.Shapes` implements the shapes the engine ships with. A
-  game with a shape of its own implements this behaviour and names its module in the
+  game with a shape of its own implements this behavior and names its module in the
   volume.
 
       defmodule MyGame.Shapes do

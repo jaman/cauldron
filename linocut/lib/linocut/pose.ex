@@ -6,7 +6,7 @@ defmodule Linocut.Pose do
 
   A pose is a map of joint name to `{x, y}` with both between `0.0` and `1.0`, measured
   from the picture's top-left. `skeleton/3` draws it in OpenPose's own eighteen-point
-  colours on black, which is what `openpose` ControlNets are trained on; feed that picture
+  colors on black, which is what `openpose` ControlNets are trained on; feed that picture
   to a model with `preprocess: "as_is"` so it is used as drawn rather than edge-detected.
 
   `walk/2` gives the joints of a side-on walk at a point in the cycle, so a caller can ask
@@ -181,10 +181,10 @@ defmodule Linocut.Pose do
   defp offset({x, y}, by), do: {x + by, y}
 
   defp draw_limbs(canvas, pose, size, thick) do
-    Enum.reduce(@limbs, canvas, fn {from, to, colour}, acc ->
+    Enum.reduce(@limbs, canvas, fn {from, to, color}, acc ->
       with {:ok, start} <- place(pose, from, size),
            {:ok, finish} <- place(pose, to, size) do
-        Draw.fill_polygon(acc, bar(start, finish, thick), rgba(colour))
+        Draw.fill_polygon(acc, bar(start, finish, thick), rgba(color))
       else
         :missing -> acc
       end
@@ -192,9 +192,9 @@ defmodule Linocut.Pose do
   end
 
   defp draw_dots(canvas, pose, size, thick) do
-    Enum.reduce(@dots, canvas, fn {joint, colour}, acc ->
+    Enum.reduce(@dots, canvas, fn {joint, color}, acc ->
       case place(pose, joint, size) do
-        {:ok, at} -> Draw.fill_polygon(acc, disc(at, thick * 0.62), rgba(colour))
+        {:ok, at} -> Draw.fill_polygon(acc, disc(at, thick * 0.62), rgba(color))
         :missing -> acc
       end
     end)

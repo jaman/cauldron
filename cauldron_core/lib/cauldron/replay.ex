@@ -9,12 +9,17 @@ defmodule Cauldron.Replay do
       replay = Cauldron.World.replay(world)
       state = Cauldron.Replay.run(replay, MyGame, [seed: 7], 1 / 50)
 
-  Entries are `{tick, action}` where `action` is `{:join, id, props}`, `{:leave, id}` or
-  `{:input, id, input_state}`, and `tick` is how many steps had run when it happened.
+  Entries are `{tick, action}` where `action` is `{:join, id, props}`, `{:leave, id}`,
+  `{:input, id, input_state}` or `{:note, note}`, and `tick` is how many steps had run
+  when it happened. A note marks a change made from outside the game
+  (`Cauldron.World.update/3`); `run/4` passes over it.
   """
 
   @type action ::
-          {:join, term(), map()} | {:leave, term()} | {:input, term(), Cauldron.Input.state()}
+          {:join, term(), map()}
+          | {:leave, term()}
+          | {:input, term(), Cauldron.Input.state()}
+          | {:note, term()}
   @type t :: %__MODULE__{entries: [{non_neg_integer(), action()}], steps: non_neg_integer()}
 
   defstruct entries: [], steps: 0
@@ -32,6 +37,11 @@ defmodule Cauldron.Replay do
   @doc "Note that `steps` steps have run in total."
   @spec stepped(t(), non_neg_integer()) :: t()
   def stepped(%__MODULE__{} = replay, steps), do: %{replay | steps: steps}
+
+  @doc "The record as it stood when `tick` steps had run: entries from before `tick` only."
+  @spec cut(t(), non_neg_integer()) :: t()
+  def cut(%__MODULE__{} = replay, tick),
+    do: %{replay | entries: Enum.filter(replay.entries, &(elem(&1, 0) < tick)), steps: tick}
 
   @doc "The entries oldest first."
   @spec entries(t()) :: [{non_neg_integer(), action()}]
@@ -63,4 +73,5 @@ defmodule Cauldron.Replay do
 
   defp apply_action(game, {:leave, id}, state), do: game.leave(state, id)
   defp apply_action(game, {:input, id, input}, state), do: game.handle_input(state, id, input)
+  defp apply_action(_game, {:note, _note}, state), do: state
 end

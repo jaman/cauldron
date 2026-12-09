@@ -18,7 +18,7 @@ session (`Cauldron.Net.Session`): the player's stage, menu, settings and what th
 The session sends the world their input and receives a frame for each tick it sends them.
 
 The session turns a frame into a `"status"` push (hud rows, outcome, subject, focus) and
-the pushes its drawer gives for the scene. The browser draws those. Sound is synthesised
+the pushes its drawer gives for the scene. The browser draws those. Sound is synthesized
 on the server and sent as binary `"pcm"` pushes.
 
 ## The socket and the channel
@@ -73,7 +73,7 @@ From the browser the channel reads input and hands it to the session:
 | `"padline"` | A `Gamepad.Wire` line | `Cauldron.Net.Session.pad_event/2` |
 | `"aim"` | `at`, a world point or `null` | `Cauldron.Net.Session.aim/2` |
 | `"pan"` | `x`, `y`, fractions of the pane | `Cauldron.Net.Session.pan/2` |
-| `"recentre"` | none | `Cauldron.Net.Session.recentre/1` |
+| `"recenter"` | none | `Cauldron.Net.Session.recenter/1` |
 | `"configure"` | `preset`, `pointer`, `fps` | `Cauldron.Net.Session.configure/2` |
 | `"levels"` | `sfx`, `music` | `Cauldron.Net.Session.levels/3` |
 | `"say"` | `text` | `Cauldron.Net.Session.say/2` |
@@ -186,7 +186,7 @@ named with `:drawer` wherever a session or a link starts, as a module or
 | `pane/2` | The client's pane, `{columns, rows}` at zoom 1 |
 | `world_at/3` | The world point under the pointer, or `nil` |
 | `changed/3` | A message the session received and did not know |
-| `colour/1` | The RGB a hud name stands for |
+| `color/1` | The RGB a hud name stands for |
 | `close/2` | The session leaves; subscriptions end |
 | `local/2` | A push for a client in this node, as `{:cauldron_link, ...}` messages |
 | `reader/1` | A socket link starts its reader |
@@ -194,7 +194,7 @@ named with `:drawer` wherever a session or a link starts, as a module or
 | `remote/2` | A reader's message kept in a link world's `remote` map |
 | `browser/0` | Optional: scripts, head HTML and join params for a browser |
 
-The behaviour asks for all of them but `browser/0`. A drawer that serves only browsers
+The behavior asks for all of them but `browser/0`. A drawer that serves only browsers
 implements the server side and answers `:unknown` or `[]` on the client side. One that
 also serves Elixir clients implements `local/2` or `reader/1`, `read/4` and `remote/2`.
 
@@ -217,7 +217,7 @@ Cauldron.Net.Audio.policy()
 
 | Music | What each session does |
 | --- | --- |
-| `:personal` | Synthesises its own, cued by its own view. The default |
+| `:personal` | Synthesizes its own, cued by its own view. The default |
 | `:world` | One stage a world (`Cauldron.Net.Audio.Shared`), mixed under each session's effects |
 | `:static` | Plays the first section it is cued, rendered once and looped |
 | `:dynamic` | Personal, at a rate the node's load sets: 44 100 Hz under 30% busy, 22 050 Hz past 60% |

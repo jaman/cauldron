@@ -132,4 +132,13 @@ defmodule Cauldron.WorldsTest do
     assert World.snapshot(world).seed == 7
     assert World.stats(world).hz == 200
   end
+
+  test "a registered world keeps the history and replay it was registered with" do
+    :ok = Worlds.register(:kept, game: Race, tick: :on_input, history: 5, record: true)
+    {:ok, world} = Worlds.start(:kept)
+    :ok = World.pause(world)
+    :ok = World.step(world, 3)
+    assert World.history(world) == {1, 3}
+    assert World.replay(world).steps == 3
+  end
 end

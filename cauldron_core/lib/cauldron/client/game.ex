@@ -26,7 +26,7 @@ defmodule Cauldron.Client.Game do
         def cue(_view, _screen), do: nil
       end
 
-  `use Cauldron.Client.Game` declares the behaviour and gives the callbacks most games
+  `use Cauldron.Client.Game` declares the behavior and gives the callbacks most games
   write the same way, each of which a game may define for itself instead:
 
     * `toggles/0` — `[]`
@@ -57,7 +57,7 @@ defmodule Cauldron.Client.Game do
   A scene is a map the game's view draws; which keys it has is the view's. One key every
   client reads: `:subject` names what the scene follows — the player's own ship, the ship
   they watch, a free camera — as a string, atom or number; a client that has panned the
-  view drops the pan when the subject changes, so a new ship comes up centred.
+  view drops the pan when the subject changes, so a new ship comes up centered.
 
   `worlds/1` is given the client's props and read whenever a lobby draws, so it may
   answer differently each time. A world is `%{id, name, world, players, humans, map,
@@ -104,7 +104,9 @@ defmodule Cauldron.Client.Game do
       reaches every seat and counts where it is mapped; controllers go to the seats, the
       player's own first, in the order they first report. Default `[]`, one player
     * `outcome/1` — `nil` while play goes on, or `%{title, lines, next}` when it is over
-      for this player; `next` is `:next_world`, `:same_world` or `:lobby` (the default)
+      for this player; `next` is `:next_world`, `:same_world` or `:lobby` (the default:
+      back where leaving a world goes, `Cauldron.Client.Start.home/1`, the title for most
+      games)
     * `join_props/1` — extra props for the world's join, from `%{username, settings,
       params}` (`params` a browser's join params, absent elsewhere)
     * `guide/0` — sections of entries, each `%{art, name, text}`
@@ -122,7 +124,7 @@ defmodule Cauldron.Client.Game do
     * `fronts/1` — the screens outside the world the game draws and runs itself, from
       the props: `%{title: module, summary: module}`, each a `Cauldron.Front`. A
       screen left out is the client's own. Default `%{}`
-    * `opening/1` — rows of runs a client shows, centred, from the moment it asks to
+    * `opening/1` — rows of runs a client shows, centered, from the moment it asks to
       join a world until that world's first frame arrives, given the world as `worlds/1`
       listed it. Default `[]`: nothing is drawn until the first frame
     * `refusal_text/1` — the words a refused join is reported with
@@ -140,19 +142,25 @@ defmodule Cauldron.Client.Game do
     * `scene/2` — as `scene/1`, given the client's look as well, for a scene that
       changes with the view or with a key of the game's own on it; when defined it is
       called in place of `scene/1`
-    * `start/0` — where the client starts: `:lobby` (the title, then the lobby), `{:lobby,
-      title: false}`, `{:play, id}` (straight into that world of `worlds/1`, `:first` for the
-      first), `{:play, id, title: true}`, as `Cauldron.Client.Start` reads them, or a
-      function of the terminal client's state for a flow of the game's own, which the
-      desktop and the browser open on the title. Default `:lobby`
+    * `start/0` — where the client starts: `{:play, id}` (straight into that world of
+      `worlds/1`, `:first` for the first), `{:play, id, title: true}` (the title, then that
+      world), `:lobby` (the title, then a lobby of worlds to choose from, for a game whose
+      players choose among servers or rooms), `{:lobby, title: false}`, as
+      `Cauldron.Client.Start` reads them, or a function of the terminal client's state for
+      a flow of the game's own, which the desktop and the browser open on the title.
+      Default `{:play, :first, title: true}`
     * `chat?/0` — whether the lobby and world carry a chat; `true` without it
     * `frame_rates/0` — the frame rates a settings screen offers (`frame_rates/1`); the
       world sends a player frames at the rate they chose
-    * `lobby?/0` — the older way of saying `start/0`: `false` is `{:play, :first, title: true}`
+    * `lobby?/0` — the older way of saying `start/0`: `true` is `:lobby`, `false`
+      `{:play, :first, title: true}`
     * `options/0` — the game's own player options and their defaults, as a map. A client
       keeps them in the player's settings under `:options`, saves them with the rest,
       puts them on the look given to `scene/2` as `:options` and sends them with every
       input as `:options`
+    * `options_offered/0` — the options of `options/0` a settings screen offers the
+      player, each `%{key, label, choices}`, `choices` `[{value, text}]`, in order.
+      Default `[]`: the game's own menus set its options
     * `open_menu/1` — the game's own menu, opened by the client's `menu` key during play:
       given the player's settings, the menu's state. While it is open the look carries
       it as `:menu`, the player's held actions are let go, a world of the player's own
@@ -287,6 +295,9 @@ defmodule Cauldron.Client.Game do
   @callback lobby?() :: boolean()
   @callback home() :: atom()
   @callback options() :: map()
+  @callback options_offered() :: [
+              %{key: atom(), label: String.t(), choices: [{term(), String.t()}]}
+            ]
   @callback open_menu(map()) :: term()
   @callback menu_event(term(), term(), map()) :: %{
               required(:menu) => term(),
@@ -316,6 +327,7 @@ defmodule Cauldron.Client.Game do
                       padmap: 1,
                       local_seats: 1,
                       outcome: 1,
+                      options_offered: 0,
                       join_props: 1,
                       guide: 0,
                       sink: 1,
@@ -414,6 +426,10 @@ defmodule Cauldron.Client.Game do
   @doc "The frame rates `game` offers a player: its `frame_rates/0`, else `:auto`, 15, 30, 50 and 60."
   @spec frame_rates(module()) :: [:auto | pos_integer()]
   def frame_rates(game), do: optional(game, :frame_rates, [], [:auto, 15, 30, 50, 60])
+
+  @doc "The options `game`'s settings screens offer the player: its `options_offered/0`, else none."
+  @spec options_offered(module()) :: [map()]
+  def options_offered(game), do: optional(game, :options_offered, [], [])
 
   @doc "The player's outcome for `view`, `nil` while play goes on."
   @spec outcome(module(), term()) :: map() | nil

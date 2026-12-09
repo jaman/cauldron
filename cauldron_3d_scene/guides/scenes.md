@@ -13,7 +13,7 @@ A game uploads its resources — meshes, textures, materials — and gets handle
 tick it sends the target a list of changes: what moved, what appeared, what the camera
 sees. The renderer keeps its own copy.
 
-The frame is right-handed, `+y` up, the camera looking down its `-z`, with metres by
+The frame is right-handed, `+y` up, the camera looking down its `-z`, with meters by
 convention. A model made in map axes (x forward, y left, z up) is stood in this frame by
 `Cauldron3D.Scene.Placement.transform/3`.
 
@@ -44,7 +44,7 @@ A `%Cauldron3D.Scene.Mesh{}` holds `vertices`, `indices` and `parts`, plus optio
 | `indices` | little-endian `u32`, three per counter-clockwise triangle |
 | `parts` | `{first_index, index_count}`; an instance gives one material per part |
 | `skin` | 8 bytes a vertex for a skinned mesh: four bone indices and four weights |
-| `colors` | RGBA a vertex, multiplying the material's base colour |
+| `colors` | RGBA a vertex, multiplying the material's base color |
 | `morphs` | up to 64 morph targets as vertex offsets |
 
 `Cauldron3D.Scene.Mesh.new/3` builds one from vertex maps and a flat index list.
@@ -56,7 +56,7 @@ vertices, and `joined/1` makes one rigid mesh of several. `vertex_count/1` and
 ## Textures
 
 A `%Cauldron3D.Scene.Texture{}` holds `width`, `height` and `pixels`, rows from the top.
-`format` is `:srgb` for colour pictures, `:linear` for data such as roughness,
+`format` is `:srgb` for color pictures, `:linear` for data such as roughness,
 `:rgba16f` for four half floats a pixel, or `:r8` for one data channel (the browser
 renderer only). `filter`, `wrap` and `mipmaps` say how it is sampled.
 
@@ -77,7 +77,7 @@ game needs. Its textures are texture handles, or `nil`.
 
 | Field | Says |
 | --- | --- |
-| `base_color`, `base_texture` | the colour, and the picture that multiplies it |
+| `base_color`, `base_texture` | the color, and the picture that multiplies it |
 | `metallic`, `roughness` | how metallic and how rough; `metallic_roughness_texture` scales both |
 | `emissive`, `emissive_strength`, `emissive_texture` | light the surface gives off |
 | `normal_texture`, `normal_scale` | a tangent-space normal map |
@@ -86,7 +86,7 @@ game needs. Its textures are texture handles, or `nil`.
 | `alpha_cutoff`, `alpha_mode` | cut-out pixels; `:opaque`, `:blend`, `:add` or `:multiply` |
 | `unlit`, `double_sided`, `uv_scroll`, `uv_from` | no lighting; both faces; moving coordinates; reflection mapping |
 | `sky`, `warp`, `liquid`, `smear` | a sky surface, a rippling one, standing water, or the picture behind |
-| `layers`, `layer_scale` | up to four textures mixed by the vertex colours |
+| `layers`, `layer_scale` | up to four textures mixed by the vertex colors |
 
 `Cauldron3D.Scene.Material.textures/1` lists every texture handle a material uses, which
 is what a renderer keeps alive.
@@ -154,13 +154,13 @@ fields it cares about; the rest keep their defaults.
 
 A `%Cauldron3D.Scene.Sprite{}` is a rectangle of a texture placed in a
 `%Cauldron3D.Scene.SpriteLayer{}`: `source` picks the part, `position` and `origin` place
-it, `scale` and `angle` turn it, `colour` and `alpha` tint it, and `mode` blends it
+it, `scale` and `angle` turn it, `color` and `alpha` tint it, and `mode` blends it
 `:over`, `:add` or `:subtract`.
 
 A layer draws into `:frame` or into a canvas, inside `port`, from the sprites' space
 `view`. `Cauldron3D.Scene.ColumnLayer` redraws a texture column by column through a table
 of positions, stretches and shades. Send layers with `{:layers, [...]}`; the renderer
-draws them every frame until the next one. Colours are display values, blended as stored.
+draws them every frame until the next one. Colors are display values, blended as stored.
 
 ```elixir
 ship = Cauldron3D.Scene.Target.texture(target, ship_texture)
@@ -244,8 +244,8 @@ reason.
 | `Cauldron3D.Scene.Software` | here, with `cauldron_3d` | a machine without a usable graphics card |
 
 `Cauldron3D.Scene.Software` draws the same scene more plainly and hands each frame to a
-function of yours. It draws meshes, their materials' base colour and texture, vertex
-colours and poses. It also draws `in_front` and `depth_test: false` instances, the sky's
+function of yours. It draws meshes, their materials' base color and texture, vertex
+colors and poses. It also draws `in_front` and `depth_test: false` instances, the sky's
 shading, ambient light, exposure, point, spot and directional lights, the screen tint and
 the overlay. It does not draw shadows, reflections, ray-traced effects, lightmaps and light
 styles, normal and occlusion maps, sky pictures, fog, 2D layers, or a canvas's contents.
@@ -273,10 +273,10 @@ alias Cauldron3D.Scene.{Camera, Instance, Light, Material, Mesh, Target, Transfo
 cube = Target.mesh(target, Mesh.cube(1.0))
 floor = Target.mesh(target, Mesh.plane(20.0, 4))
 red = Target.material(target, %Material{base_color: {0.8, 0.1, 0.1, 1.0}, roughness: 0.4})
-grey = Target.material(target, %Material{base_color: {0.5, 0.5, 0.5, 1.0}})
+gray = Target.material(target, %Material{base_color: {0.5, 0.5, 0.5, 1.0}})
 
 Target.submit(target, [
-  {:instance, 1, %Instance{mesh: floor, materials: [grey]}},
+  {:instance, 1, %Instance{mesh: floor, materials: [gray]}},
   {:instance, 2,
    %Instance{mesh: cube, materials: [red], transform: Transform.new(position: {0.0, 0.5, 0.0})}},
   {:light, 1, %Light{kind: :directional, direction: {-0.4, -1.0, -0.3}, shadows: true}},

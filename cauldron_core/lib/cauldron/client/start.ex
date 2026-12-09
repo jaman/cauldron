@@ -7,10 +7,13 @@ defmodule Cauldron.Client.Start do
       Cauldron.Client.Start.first_screen(flow)
       #=> :title
 
-  A flow is `:lobby` (the title, then the lobby), `{:lobby, opts}` (`title: false` opens
-  on the lobby), `{:play, id, opts}` (straight into world `id` of `worlds/1`, `:first`
-  for the first; `title: true` shows the title first) or a function of the client's
-  state.
+  A flow is `{:play, id, opts}` (straight into world `id` of `worlds/1`, `:first` for the
+  first; `title: true` shows the title, the game's main menu, first), `:lobby` (the
+  title, then a lobby listing the worlds to choose from), `{:lobby, opts}` (`title:
+  false` opens on the lobby) or a function of the client's state. A game that names none
+  gets `{:play, :first, title: true}`: its title, then its game. A lobby is for a game
+  whose players choose among worlds, such as servers or rooms, and only such a game asks
+  for one.
   """
 
   alias Cauldron.Client.Game
@@ -43,6 +46,19 @@ defmodule Cauldron.Client.Start do
 
   def first_screen(fun) when is_function(fun, 1), do: :starting
 
+  @doc "Whether `flow` has a lobby, a list of worlds to choose from."
+  @spec lobby?(flow()) :: boolean()
+  def lobby?(:lobby), do: true
+  def lobby?({:lobby, _opts}), do: true
+  def lobby?(_flow), do: false
+
+  @doc "Where leaving a world goes in `flow`: back to the lobby, to the title, or out of the client."
+  @spec home(flow()) :: :lobby | :title | :stop
+  def home(:lobby), do: :lobby
+  def home({:lobby, _opts}), do: :lobby
+  def home({:play, _id, opts}), do: if(Keyword.get(opts, :title, false), do: :title, else: :stop)
+  def home(fun) when is_function(fun, 1), do: :stop
+
   @doc "Whether leaving the lobby goes to the title (`true`) or ends the client."
   @spec lobby_backs_to_title?(flow()) :: boolean()
   def lobby_backs_to_title?(:lobby), do: true
@@ -50,6 +66,6 @@ defmodule Cauldron.Client.Start do
   def lobby_backs_to_title?(_flow), do: false
 
   defp legacy(game) do
-    if Game.optional(game, :lobby?, [], true), do: :lobby, else: {:play, :first, title: true}
+    if Game.optional(game, :lobby?, [], false), do: :lobby, else: {:play, :first, title: true}
   end
 end

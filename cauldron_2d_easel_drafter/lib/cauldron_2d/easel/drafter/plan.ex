@@ -102,7 +102,7 @@ defmodule Cauldron2D.Easel.Drafter.Plan do
       )
 
   defp palette do
-    colours = [
+    colors = [
       {0, 0, 0},
       {220, 220, 230},
       {200, 170, 60},
@@ -112,7 +112,7 @@ defmodule Cauldron2D.Easel.Drafter.Plan do
       {40, 44, 56}
     ]
 
-    for {r, g, b} <- colours ++ List.duplicate({0, 0, 0}, 256 - length(colours)),
+    for {r, g, b} <- colors ++ List.duplicate({0, 0, 0}, 256 - length(colors)),
         into: <<>>,
         do: <<r, g, b>>
   end
@@ -154,11 +154,11 @@ defmodule Cauldron2D.Easel.Drafter.Plan do
     for {_id, line} <- state.doc.lines do
       {x0, y0} = screen(state.view, Map.fetch!(state.doc.vertices, line.from), size)
       {x1, y1} = screen(state.view, Map.fetch!(state.doc.vertices, line.to), size)
-      {x0, y0, x1, y1, line_colour(line, state.selected)}
+      {x0, y0, x1, y1, line_color(line, state.selected)}
     end
   end
 
-  defp line_colour(line, selected) do
+  defp line_color(line, selected) do
     cond do
       selected != nil and
           (line.front.sector == selected or (line.back && line.back.sector == selected)) ->

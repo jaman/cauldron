@@ -52,7 +52,7 @@ defmodule CauldronGPU.Native do
   @doc false
   def decode_image(_file), do: :erlang.nif_error(:not_loaded)
   @doc false
-  def reduce_image(_file, _max_side, _colour, _quality), do: :erlang.nif_error(:not_loaded)
+  def reduce_image(_file, _max_side, _color, _quality), do: :erlang.nif_error(:not_loaded)
   @doc false
   def write_shared_memory(_name, _data), do: :erlang.nif_error(:not_loaded)
   @doc false
@@ -63,6 +63,8 @@ defmodule CauldronGPU.Native do
   def stats(_window), do: :erlang.nif_error(:not_loaded)
   @doc false
   def frames(_window), do: :erlang.nif_error(:not_loaded)
+  @doc false
+  def window_size(_window), do: :erlang.nif_error(:not_loaded)
   @doc false
   def backends, do: :erlang.nif_error(:not_loaded)
 end

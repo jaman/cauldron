@@ -255,7 +255,7 @@ class Reader {
   }
 }
 
-function vertexColours(bytes) {
+function vertexColors(bytes) {
   const decode = (byte) => {
     const c = byte / 255;
     return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -291,7 +291,7 @@ function textureBytes(format) {
 
 function readLayer(reader) {
   const kind = reader.u8();
-  const layer = { kind, target: reader.u32(), clear: reader.u8() !== 0, clearColour: reader.floats(4), port: reader.floats(4) };
+  const layer = { kind, target: reader.u32(), clear: reader.u8() !== 0, clearColor: reader.floats(4), port: reader.floats(4) };
   if (kind === 0) {
     layer.view = reader.floats(4);
     const count = reader.u32();
@@ -299,7 +299,7 @@ function readLayer(reader) {
     for (let i = 0; i < count; i++) {
       layer.sprites.push({
         texture: reader.u32(), mode: reader.u32(), source: reader.floats(4), position: reader.floats(2), origin: reader.floats(2),
-        scale: reader.floats(2), turn: reader.floats(2), colour: reader.floats(4)
+        scale: reader.floats(2), turn: reader.floats(2), color: reader.floats(4)
       });
     }
   } else if (kind === 3) {
@@ -378,11 +378,11 @@ class Layers2D {
         void main() {
           vec2 at = nearest > 0.5 ? floor(vTexels + 1.0 / 256.0) + 0.5 : vTexels;
           vec4 texel = texture2D(picture, at * texelSize);
-          vec3 colour = texel.rgb * vTint.rgb;
+          vec3 color = texel.rgb * vTint.rgb;
           float alpha = texel.a * vTint.a;
-          if (mode > 1.5) gl_FragColor = vec4(1.0 - colour * alpha, 1.0);
-          else if (mode > 0.5) gl_FragColor = vec4(colour * alpha, alpha);
-          else gl_FragColor = vec4(colour, alpha);
+          if (mode > 1.5) gl_FragColor = vec4(1.0 - color * alpha, 1.0);
+          else if (mode > 0.5) gl_FragColor = vec4(color * alpha, alpha);
+          else gl_FragColor = vec4(color, alpha);
         }`,
       transparent: true, blending: THREE.CustomBlending, ...factors, side: THREE.DoubleSide, depthTest: false, depthWrite: false
     }));
@@ -457,8 +457,8 @@ class Layers2D {
           bool shown = priority > 0.5 && (covered < 0.5 || priority >= covered);
           if (!shown) { gl_FragColor = under; return; }
           if (shadow < 0.5) {
-            vec4 colour = paletteAt(vTexels.z + pen, 0.0);
-            gl_FragColor = decode > 0.5 ? vec4(linearOf(colour.rgb), colour.a) : colour;
+            vec4 color = paletteAt(vTexels.z + pen, 0.0);
+            gl_FragColor = decode > 0.5 ? vec4(linearOf(color.rgb), color.a) : color;
             return;
           }
           vec3 below = decode > 0.5 ? srgbOf(under.rgb) : under.rgb;
@@ -523,8 +523,8 @@ class Layers2D {
           float first = keyId(texture2D(firstKey, at));
           bool drawn = first != ownId() || passes(ownPriority(), covered);
           if (!drawn) { gl_FragColor = texture2D(behind, at); return; }
-          vec4 colour = texture2D(palette, vec2((vTexels.z + penOf() + 0.5) / paletteSize.x, 0.5 / paletteSize.y));
-          gl_FragColor = decode > 0.5 ? vec4(linearOf(colour.rgb), colour.a) : colour;
+          vec4 color = texture2D(palette, vec2((vTexels.z + penOf() + 0.5) / paletteSize.x, 0.5 / paletteSize.y));
+          gl_FragColor = decode > 0.5 ? vec4(linearOf(color.rgb), color.a) : color;
         }`,
       ...paintedState
     });
@@ -678,16 +678,16 @@ class Layers2D {
     for (const layer of this.layers) {
       const target = layer.target ? this.canvases.get(layer.target) : this.flat;
       if (!target) continue;
-      let clearColour = layer.clear ? layer.clearColour : null;
+      let clearColor = layer.clear ? layer.clearColor : null;
       if (!layer.target && !flatStarted) {
-        clearColour = clearColour || [0, 0, 0, 0];
+        clearColor = clearColor || [0, 0, 0, 0];
         flatStarted = true;
       }
       this.renderer.setRenderTarget(target);
-      if (clearColour) {
+      if (clearColor) {
         target.scissorTest = false;
         const clearSpace = target.texture.colorSpace === THREE.SRGBColorSpace ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-        this.renderer.setClearColor(new THREE.Color().setRGB(clearColour[0], clearColour[1], clearColour[2], clearSpace), clearColour[3]);
+        this.renderer.setClearColor(new THREE.Color().setRGB(clearColor[0], clearColor[1], clearColor[2], clearSpace), clearColor[3]);
         this.renderer.clear(true, false, false);
       }
       const port = this.port(layer, target);
@@ -734,7 +734,7 @@ class Layers2D {
         const x = sprite.position[0] + dx * sprite.turn[0] + dy * sprite.turn[1];
         const y = sprite.position[1] - dx * sprite.turn[1] + dy * sprite.turn[0];
         const px = port[0] + (x - view[0]) * port[2] / view[2], py = port[1] + (y - view[1]) * port[3] / view[3];
-        vertices.push(px / target.width * 2 - 1, py / target.height * 2 - 1, 0, source[0] + tx, source[1] + ty, ...sprite.colour);
+        vertices.push(px / target.width * 2 - 1, py / target.height * 2 - 1, 0, source[0] + tx, source[1] + ty, ...sprite.color);
       }
       const last = runs[runs.length - 1];
       if (last && last.texture === texture && last.mode === sprite.mode) last.count += 6;
@@ -1230,7 +1230,7 @@ class Scene3D {
     geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     geometry.setAttribute("uv1", new THREE.BufferAttribute(uv1, 2));
     geometry.setAttribute("lightStyles", new THREE.BufferAttribute(styles, 4));
-    if (colorBytes) geometry.setAttribute("color", new THREE.BufferAttribute(vertexColours(colorBytes), 4));
+    if (colorBytes) geometry.setAttribute("color", new THREE.BufferAttribute(vertexColors(colorBytes), 4));
     const boneCount = skin ? addSkin(geometry, skin, vertexCount) : 0;
     geometry.setIndex(new THREE.BufferAttribute(indices, 1));
     const groups = parts.length ? parts : [{ first: 0, count: indexCount }];
@@ -2083,9 +2083,9 @@ class Scene3D {
     for (const light of this.lights.values()) {
       if (!light.isDirectionalLight) continue;
       const extent = this.shadowDistance || 60;
-      const centre = this.camera.position;
-      light.target.position.copy(centre);
-      light.position.copy(centre).addScaledVector(light.userData.direction, -extent * 2);
+      const center = this.camera.position;
+      light.target.position.copy(center);
+      light.position.copy(center).addScaledVector(light.userData.direction, -extent * 2);
       Object.assign(light.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: 0.1, far: extent * 4 });
       light.shadow.camera.updateProjectionMatrix();
     }
@@ -2124,6 +2124,9 @@ Scene3D.prototype.ops = {
   20: Scene3D.prototype.readScreenTint,
   21: function (reader) { this.layers2d.readCanvas(reader, this.textures); },
   22: function (reader) { this.layers2d.readLayers(reader); },
+  23: Scene3D.prototype.readEncodedTexture,
+  24: Scene3D.prototype.readMorphs,
+  25: Scene3D.prototype.readMorphWeights,
   26: Scene3D.prototype.readVideo,
   27: Scene3D.prototype.dropVideo,
   30: function (reader) { reader.u32(); const count = reader.u32(); reader.floats(4 + count * 8); },

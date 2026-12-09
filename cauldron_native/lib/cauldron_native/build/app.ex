@@ -14,8 +14,8 @@ defmodule CauldronNative.Build.App do
   Keys:
 
     * `:name` — the name under the icon. Required
-    * `:id` — the bundle identifier (iOS) and application id (Android), reverse-DNS.
-      Required
+    * `:id` — the bundle identifier (Apple), application id (Android and Linux Freedesktop
+      desktop entry), and Windows Package/AppUserModelID, reverse-DNS. Required
     * `:release` — the release to put in the app. Default: the project's app
     * `:team` — the Apple development team that signs the iOS app; the
       `CAULDRON_NATIVE_TEAM` environment variable or `--team` overrides it
@@ -68,12 +68,17 @@ defmodule CauldronNative.Build.App do
       `CauldronNative.Weather` asks Apple Weather first. Signing it needs a paid Apple
       Developer Program team whose App ID has the WeatherKit capability. Default `false`:
       the app's weather comes from Open-Meteo
+    * `:game_center` — `true` gives the Apple app Game Center's entitlement
+      (`com.apple.developer.game-center`), so `CauldronNative.Device.game_center_player/2`
+      can sign in with Apple Game Center. Signing it needs a paid Apple Developer Program
+      team whose App ID has the Game Center capability. Default `false`
     * `:assets` — an Xcode asset catalog (a `.xcassets` folder) of the app's own images,
-      colours and symbols, for its native views, its widgets and
+      colors and symbols, for its native views, its widgets and
       `CauldronNative.UI.image/2`; Android takes it converted
       (`CauldronNative.Build.Assets`). Default: none
-    * `:window` — the Mac window's size in points when it first opens and the least it
-      may be made: `[width: 1000, height: 650, min_width: 600, min_height: 450]`.
+    * `:window` — the desktop window's size in logical pixels/points when it first opens
+      on macOS, Linux, or Windows and the least it may be made:
+      `[width: 1000, height: 650, min_width: 600, min_height: 450]`.
       Default `[width: 1100, height: 760, min_width: 480, min_height: 360]`
     * `:maps` — `android_key:` the Google Maps API key Android's maps need
       (`CauldronNative.UI.map/1`), as text or `{:env, "VARIABLE"}` to read it from the
@@ -83,11 +88,11 @@ defmodule CauldronNative.Build.App do
 
     * `:icon` — a 1024 × 1024 PNG without transparency, the app's icon on both
       platforms; Android shows it inset on `:icon_background` (`"#rrggbb"`, default
-      `"#ffffff"`), as its adaptive icons are, and Apple TV centred on it
+      `"#ffffff"`), as its adaptive icons are, and Apple TV centered on it
       (`CauldronNative.Build.TvIcon`). A release build requires it
-    * `:launch` — what shows while the app starts: `background:` a colour
-      (`"#rrggbb"`) and `image:` a PNG drawn at its centre. Default: the system's
-      background colour and the icon on Android
+    * `:launch` — what shows while the app starts: `background:` a color
+      (`"#rrggbb"`) and `image:` a PNG drawn at its center. Default: the system's
+      background color and the icon on Android
     * `:notification_icon` — Android's small notification icon: a PNG, white on
       transparent, about 96 × 96. Default: the system's bell
     * `:build` — the build number each store upload needs larger than the last.
@@ -128,6 +133,7 @@ defmodule CauldronNative.Build.App do
                 background_audio: false,
                 push: %{ios: false, android: nil},
                 weatherkit: false,
+                game_center: false,
                 url_schemes: [],
                 background_refresh: false,
                 widgets: [],
@@ -162,6 +168,7 @@ defmodule CauldronNative.Build.App do
           background_audio: boolean(),
           push: %{ios: boolean(), android: String.t() | nil},
           weatherkit: boolean(),
+          game_center: boolean(),
           url_schemes: [String.t()],
           background_refresh: boolean(),
           widgets: [%{kind: atom(), name: String.t(), description: String.t(), sizes: [atom()]}],
@@ -220,6 +227,7 @@ defmodule CauldronNative.Build.App do
       background_audio: Keyword.get(mobile, :background_audio, false),
       push: push!(Keyword.get(mobile, :push, [])),
       weatherkit: Keyword.get(mobile, :weatherkit, false),
+      game_center: Keyword.get(mobile, :game_center, false),
       url_schemes: Keyword.get(mobile, :url_schemes, []),
       background_refresh: Keyword.get(mobile, :background_refresh, false),
       widgets: widgets(Keyword.get(mobile, :widgets, [])),
@@ -229,7 +237,7 @@ defmodule CauldronNative.Build.App do
       assets: assets!(Keyword.get(mobile, :assets)),
       window: window(Keyword.get(mobile, :window, [])),
       icon: optional_path(Keyword.get(mobile, :icon)),
-      icon_background: colour!(Keyword.get(mobile, :icon_background, "#ffffff")),
+      icon_background: color!(Keyword.get(mobile, :icon_background, "#ffffff")),
       notification_icon: optional_path(Keyword.get(mobile, :notification_icon)),
       launch: launch!(Keyword.get(mobile, :launch, [])),
       build: Keyword.get(mobile, :build),
@@ -355,17 +363,17 @@ defmodule CauldronNative.Build.App do
   defp optional_path(nil), do: nil
   defp optional_path(path), do: Path.expand(path)
 
-  defp colour!("#" <> hex = colour) when byte_size(hex) == 6, do: colour
-  defp colour!(other), do: Mix.raise("A colour is \"#rrggbb\", not #{inspect(other)}")
+  defp color!("#" <> hex = color) when byte_size(hex) == 6, do: color
+  defp color!(other), do: Mix.raise("A color is \"#rrggbb\", not #{inspect(other)}")
 
   defp launch!(launch),
     do: %{
-      background: launch |> Keyword.get(:background) |> optional_colour(),
+      background: launch |> Keyword.get(:background) |> optional_color(),
       image: optional_path(Keyword.get(launch, :image))
     }
 
-  defp optional_colour(nil), do: nil
-  defp optional_colour(colour), do: colour!(colour)
+  defp optional_color(nil), do: nil
+  defp optional_color(color), do: color!(color)
 
   defp encryption!(value) when value in [:exempt, :non_exempt], do: value
 
@@ -391,15 +399,28 @@ defmodule CauldronNative.Build.App do
       alias: Keyword.fetch!(signing, :alias)
     }
 
-  @permissions [:camera, :microphone, :photos, :location, :notifications]
+  @permissions [:camera, :microphone, :photos, :location, :notifications, :local_network]
 
   defp permissions!(permissions) do
-    for {name, reason} <- permissions do
-      unless name in @permissions and is_binary(reason),
-        do: Mix.raise(":permissions takes #{inspect(@permissions)}, each with its reason as text")
-
-      {name, reason}
+    for {name, value} <- permissions do
+      validate_permission!(name, value)
     end
+  end
+
+  defp validate_permission!(:bonjour, services) when is_list(services) do
+    unless Enum.all?(services, &is_binary/1),
+      do: Mix.raise(":permissions' :bonjour must be a list of service type strings")
+
+    {:bonjour, services}
+  end
+
+  defp validate_permission!(name, reason) when name in @permissions and is_binary(reason),
+    do: {name, reason}
+
+  defp validate_permission!(_name, _value) do
+    Mix.raise(
+      ":permissions takes #{inspect(@permissions)} with text reasons, or :bonjour with service strings"
+    )
   end
 
   @doc "Android's integer version code for `version`."

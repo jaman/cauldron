@@ -1,6 +1,6 @@
 defmodule Cauldron.Tween do
   @moduledoc """
-  A value moving from one number — or point, or colour — to another over a time, along an
+  A value moving from one number — or point, or color — to another over a time, along an
   easing curve (`Cauldron.Ease`), kept in the game's state and stepped with it: a door
   sliding open, a title dropping in, a fade.
 

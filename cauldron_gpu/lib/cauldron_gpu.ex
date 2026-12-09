@@ -148,8 +148,8 @@ defmodule CauldronGPU do
   @doc """
   The PNG or JPEG file `file` scaled so its longest side is at most `:max_side` pixels
   (default 2048; a smaller picture keeps its size), written again as JPEG at `:quality`
-  (default 90), or as PNG when any pixel is see-through. `:colour` is `:srgb` (default)
-  for colour pictures, resized in linear light, or `:linear` for data such as normals
+  (default 90), or as PNG when any pixel is see-through. `:color` is `:srgb` (default)
+  for color pictures, resized in linear light, or `:linear` for data such as normals
   and roughness. Runs on a dirty scheduler.
   """
   @spec reduce_image(binary(), keyword()) ::
@@ -158,9 +158,9 @@ defmodule CauldronGPU do
           | {:error, String.t()}
   def reduce_image(file, opts \\ []) do
     max_side = Keyword.get(opts, :max_side, 2048)
-    colour = Keyword.get(opts, :colour, :srgb)
+    color = Keyword.get(opts, :color, :srgb)
 
-    case Native.reduce_image(file, max_side, colour, Keyword.get(opts, :quality, 90)) do
+    case Native.reduce_image(file, max_side, color, Keyword.get(opts, :quality, 90)) do
       {:ok, kind, width, height, bytes} ->
         {:ok, %{kind: kind, width: width, height: height, bytes: bytes}}
 
@@ -313,6 +313,10 @@ defmodule CauldronGPU do
   @doc "How many frames the renderer has drawn into the window."
   @spec frames(t()) :: non_neg_integer()
   def frames(%__MODULE__{window: window}), do: Native.frames(window)
+
+  @doc "Current logical window size `{width, height}` in points (matching mouse event coordinates)."
+  @spec window_size(t()) :: {non_neg_integer(), non_neg_integer()}
+  def window_size(%__MODULE__{window: window}), do: Native.window_size(window)
 
   defp put(%__MODULE__{window: window, ids: ids}, kind, change, keeps) do
     id = :atomics.add_get(ids, 1, 1)

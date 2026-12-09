@@ -262,6 +262,12 @@ defmodule Cauldron2D.Native.Client do
       )
 
     Local.levels(link, state.settings.sfx, state.settings.music)
+
+    Local.bus_levels(link, %{
+      voice: Map.get(state.settings, :voice, 1.0),
+      ambience: Map.get(state.settings, :ambience, 0.7)
+    })
+
     Local.configure(link, Map.take(state.settings, [:preset, :pointer]))
     Local.pane(link, pane(state))
     shown_pad(%{state | mode: {:world, link}, world: world, picture: nil, resting?: false})

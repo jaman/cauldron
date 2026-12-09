@@ -6,14 +6,14 @@ defmodule Cauldron2D.Wx.Client.Screens do
 
       Cauldron2D.Wx.Client.Screens.draw(state, {width, height})
 
-  An item is `{x, y, text, colour, size, action}`; `action` is what a click on it does,
+  An item is `{x, y, text, color, size, action}`; `action` is what a click on it does,
   as the client reads it, or `nil`.
   """
 
-  alias Cauldron.Client.{Game, Hud}
+  alias Cauldron.Client.{Game, Hud, Start}
 
   @type item ::
-          {integer() | {:centre, integer()}, integer(), String.t(), {byte(), byte(), byte()},
+          {integer() | {:center, integer()}, integer(), String.t(), {byte(), byte(), byte()},
            :small | :normal | :big | :title, term()}
 
   @ink {228, 231, 243}
@@ -49,22 +49,22 @@ defmodule Cauldron2D.Wx.Client.Screens do
 
   defp title(state, {width, height}) do
     title = state.game.title()
-    centre = div(width, 2)
+    center = div(width, 2)
 
     [
-      {{:centre, centre}, div(height, 4), title.name, @accent, :title, :play},
-      {{:centre, centre}, div(height, 4) + 70, Map.get(title, :tagline, ""), @dim, :normal, nil},
-      {{:centre, centre}, div(height, 2), "Enter  play  ·  as #{state.username}", @ink, :big,
+      {{:center, center}, div(height, 4), title.name, @accent, :title, :play},
+      {{:center, center}, div(height, 4) + 70, Map.get(title, :tagline, ""), @dim, :normal, nil},
+      {{:center, center}, div(height, 2), "Enter  play  ·  as #{state.username}", @ink, :big,
        :play},
-      {{:centre, centre}, div(height, 2) + 50, "#{key_label(state, :settings_menu)}  settings",
+      {{:center, center}, div(height, 2) + 50, "#{key_label(state, :settings_menu)}  settings",
        @ink, :normal, :settings},
-      {{:centre, centre}, div(height, 2) + 80, "#{key_label(state, :guide)}  guide", @ink,
+      {{:center, center}, div(height, 2) + 80, "#{key_label(state, :guide)}  guide", @ink,
        :normal, :guide},
-      {{:centre, centre}, div(height, 2) + 110, "#{key_label(state, :back)}  quit", @ink, :normal,
+      {{:center, center}, div(height, 2) + 110, "#{key_label(state, :back)}  quit", @ink, :normal,
        :quit}
     ] ++
       for {page, index} <- Enum.with_index(state.pages) do
-        {{:centre, centre}, div(height, 2) + 150 + index * @line, "#{page.key}  #{page.hint}",
+        {{:center, center}, div(height, 2) + 150 + index * @line, "#{page.key}  #{page.hint}",
          @dim, :normal, {:page, page.key}}
       end
   end
@@ -90,9 +90,9 @@ defmodule Cauldron2D.Wx.Client.Screens do
     rows =
       for {world, offset} <- Enum.with_index(shown), index = first + offset do
         marker = if index == state.selected, do: "▶ ", else: "  "
-        colour = if index == state.selected, do: @ink, else: @dim
+        color = if index == state.selected, do: @ink, else: @dim
 
-        {@margin, 130 + offset * @line, marker <> world_line(state.game, world), colour, :normal,
+        {@margin, 130 + offset * @line, marker <> world_line(state.game, world), color, :normal,
          {:row, index}}
       end
 
@@ -180,7 +180,7 @@ defmodule Cauldron2D.Wx.Client.Screens do
     note ++ team
   end
 
-  @settings [:preset, :sfx, :music, :pointer, :fps]
+  @settings [:preset, :sfx, :music, :voice, :ambience, :pointer, :fps]
 
   defp settings(state, {_width, _height}) do
     presets = state.game.keymaps() |> Enum.map(&elem(&1, 0))
@@ -192,10 +192,10 @@ defmodule Cauldron2D.Wx.Client.Screens do
     rows =
       for {key, index} <- Enum.with_index(@settings) do
         marker = if index == state.setting, do: "▶ ", else: "  "
-        colour = if index == state.setting, do: @ink, else: @dim
+        color = if index == state.setting, do: @ink, else: @dim
 
         {@margin, 130 + index * @line, marker <> setting_text(key, state.settings, presets),
-         colour, :normal, {:setting, index}}
+         color, :normal, {:setting, index}}
       end
 
     arrows =
@@ -221,6 +221,12 @@ defmodule Cauldron2D.Wx.Client.Screens do
   defp setting_text(:music, settings, _presets),
     do: "music         #{round(settings.music * 100)}%"
 
+  defp setting_text(:voice, settings, _presets),
+    do: "voices        #{round(Map.get(settings, :voice, 1.0) * 100)}%"
+
+  defp setting_text(:ambience, settings, _presets),
+    do: "ambience      #{round(Map.get(settings, :ambience, 0.7) * 100)}%"
+
   defp setting_text(:fps, settings, _presets),
     do: "frame rate    #{rate_text(Map.get(settings, :fps, :auto))}"
 
@@ -236,14 +242,25 @@ defmodule Cauldron2D.Wx.Client.Screens do
 
   defp summary(%{summary: nil}, _size), do: []
 
-  defp summary(%{summary: summary}, {width, height}) do
-    centre = div(width, 2)
+  defp summary(%{summary: summary} = state, {width, height}) do
+    center = div(width, 2)
 
-    [{{:centre, centre}, div(height, 4), summary.title, @accent, :title, nil}] ++
+    [{{:center, center}, div(height, 4), summary.title, @accent, :title, nil}] ++
       Enum.with_index(summary.lines, fn line, index ->
-        {{:centre, centre}, div(height, 4) + 80 + index * @line, line, @ink, :normal, nil}
+        {{:center, center}, div(height, 4) + 80 + index * @line, line, @ink, :normal, nil}
       end) ++
-      [{{:centre, centre}, height - 120, "Enter  again     Esc  lobby", @dim, :normal, :again}]
+      [
+        {{:center, center}, height - 120, "Enter  again     Esc  " <> home_name(state), @dim,
+         :normal, :again}
+      ]
+  end
+
+  defp home_name(state) do
+    case Start.home(state.flow) do
+      :lobby -> "lobby"
+      :title -> "title"
+      :stop -> "quit"
+    end
   end
 
   defp guide(state, {_width, height}) do

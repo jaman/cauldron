@@ -4,7 +4,7 @@ defmodule Cistern.Art do
   `:cistern`: the sky in three heights, the town's roofs and walls, the cobbles, the
   Squall in its two moods, the rain and its shadows, the splashes, the keeper and the
   jars, and the robot's keeper and jars, which the manifest derives from the player's
-  by recolouring them.
+  by recoloring them.
   """
 
   alias Cauldron2D.Atlas

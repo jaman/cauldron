@@ -33,6 +33,7 @@ defmodule Cauldron3D.Scene.MixProject do
       family(:cauldron_2d, "~> 0.4.0", "../cauldron_2d", optional: true),
       family(:cauldron_3d, "~> 0.4.0", "../cauldron_3d", optional: true),
       family(:cauldron_3d_formats, "~> 0.4.0", "../cauldron_3d_formats", optional: true),
+      family(:sinew, "~> 0.1.0", "../../sinew", optional: true),
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false}
     ]

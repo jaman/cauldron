@@ -9,9 +9,11 @@ defmodule Cauldron2D.Assets.Studio do
   The server and token are each the option given, else the environment variable, else
   the application config, else the default (`Cauldron.Launch`'s order). The server is
   `call/3`'s `:url` option, else `NX_STUDIO_URL`, else `config :cauldron_2d_assets, studio: url`, else
-  `http://localhost:4102/mcp`. A program on the Studio's own machine needs no token; from
-  elsewhere the Studio's agent token is sent as a bearer token: the `:token` option, else
-  `NX_STUDIO_TOKEN`, else `config :cauldron_2d_assets, studio_token: token`.
+  `http://localhost:4102/mcp`. The token is sent as a bearer token: the `:token` option,
+  else `NX_STUDIO_TOKEN`, else `config :cauldron_2d_assets, studio_token: token`. A Studio
+  people sign in to refuses a call without one, from its own machine as well: use a key
+  made under Account, API and MCP keys, or in a Studio nobody signs in to, the agent
+  token on its Agents page.
 
   Tools answer with text content, one block of it JSON; `call/3` gives that JSON
   decoded (or the text, when no block is JSON), and a tool's own error as

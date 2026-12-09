@@ -8,13 +8,13 @@
  *
  * Items are in the wire form `Cauldron2D.Net.Scene.Items.screen_item/1` writes:
  * `[kind, ...parts, options]`, arts and fonts by name, points and sizes as pairs,
- * colours as lists, atoms as strings and `"pane"` for `:pane`.
+ * colors as lists, atoms as strings and `"pane"` for `:pane`.
  */
 (function (global) {
   var D = global.CauldronDraw = global.CauldronDraw || {};
   var has = Object.prototype.hasOwnProperty;
   var anchors = {
-    top_left: [0, 0], top: [0.5, 0], top_right: [1, 0], left: [0, 0.5], centre: [0.5, 0.5],
+    top_left: [0, 0], top: [0.5, 0], top_right: [1, 0], left: [0, 0.5], center: [0.5, 0.5],
     right: [1, 0.5], bottom_left: [0, 1], bottom: [0.5, 1], bottom_right: [1, 1]
   };
   var segmenter = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter() : null;
@@ -26,7 +26,7 @@
   function compose(atlas, items, width, height, at) {
     var pane = [width, height], operations = [];
     items.forEach(function (item) {
-      var normal = normalised(item), extent = scaled(measure(atlas, normal, pane), normal.opts);
+      var normal = normalized(item), extent = scaled(measure(atlas, normal, pane), normal.opts);
       normal.extent = extent;
       pieces(atlas, normal, placed(normal, extent, pane), at).forEach(function (op) { operations.push(op); });
     });
@@ -78,7 +78,7 @@
     return source - (size - at);
   }
 
-  function normalised(item) {
+  function normalized(item) {
     var last = item[item.length - 1], withOpts = last !== null && typeof last === "object" && !Array.isArray(last);
     var opts = withOpts ? last : {}, parts = withOpts ? item.slice(1, -1) : item.slice(1);
     switch (item[0]) {
@@ -86,8 +86,8 @@
       case "text": return { kind: "text", font: parts[0], text: parts[1], at: parts[2], opts: opts };
       case "panel": return { kind: "panel", art: parts[0], at: parts[1], size: parts[2], opts: opts };
       case "bar": return { kind: "bar", art: parts[0], at: parts[1], fraction: Math.min(Math.max(parts[2], 0), 1), opts: opts };
-      case "fill": return { kind: "fill", at: parts[0], size: parts[1], colour: parts[2], opts: {} };
-      case "box": return { kind: "box", at: parts[0], size: [D.round(parts[1][0]), D.round(parts[1][1])], colour: parts[2], opts: opts };
+      case "fill": return { kind: "fill", at: parts[0], size: parts[1], color: parts[2], opts: {} };
+      case "box": return { kind: "box", at: parts[0], size: [D.round(parts[1][0]), D.round(parts[1][1])], color: parts[2], opts: opts };
     }
     throw new Error("no screen item " + item[0]);
   }
@@ -139,7 +139,7 @@
       case "art": return [picture(atlas.frame(item.art, at), origin, item.opts)];
       case "bar": return barPieces(atlas, item, origin, at);
       case "panel": return panelPieces(atlas, item, origin, at);
-      case "fill": return [{ sprite: dot(item.colour), placement: { position: origin, scale: item.extent } }];
+      case "fill": return [{ sprite: dot(item.color), placement: { position: origin, scale: item.extent } }];
       case "box": return boxPieces(item, origin);
       case "text": return textPieces(atlas, item, origin);
     }
@@ -161,7 +161,7 @@
   function boxPieces(item, origin) {
     var width = item.extent[0], height = item.extent[1], x = origin[0], y = origin[1];
     var thickness = present(item.opts.thickness) ? item.opts.thickness : 1;
-    var edge = Math.min(thickness, Math.max(1, D.div(Math.min(width, height), 2))), picture = dot(item.colour);
+    var edge = Math.min(thickness, Math.max(1, D.div(Math.min(width, height), 2))), picture = dot(item.color);
     return [
       [[x, y], [width, edge]],
       [[x, y + height - edge], [width, edge]],
@@ -184,17 +184,17 @@
       }
     }
     if (present(opts.shadow)) glyphPieces(atlas, font.white, placements, opts.shadow, [x + look.scale, y + look.scale], look, out);
-    if (present(opts.colour)) glyphPieces(atlas, font.white, placements, opts.colour, [x, y], look, out);
+    if (present(opts.color)) glyphPieces(atlas, font.white, placements, opts.color, [x, y], look, out);
     else glyphPieces(atlas, font.glyphs, placements, null, [x, y], look, out);
     return out;
   }
 
-  function glyphPieces(atlas, cut, placements, colour, origin, look, out) {
+  function glyphPieces(atlas, cut, placements, color, origin, look, out) {
     placements.forEach(function (p) {
       var rect = cut[p[0]], placement = {
         position: [origin[0] + p[1] * look.scale, origin[1] + p[2] * look.scale], scale: [look.scale, look.scale], alpha: look.alpha
       };
-      if (colour) placement.blend = [colour[0], colour[1], colour[2]];
+      if (color) placement.blend = [color[0], color[1], color[2]];
       out.push({ sprite: atlas.slice(rect.slice(0, 4)), placement: placement });
     });
   }
@@ -205,8 +205,8 @@
     return { sprite: raster, placement: placement };
   }
 
-  function dot(colour) {
-    var data = new Uint8ClampedArray([colour[0], colour[1], colour[2], colour[3]]);
+  function dot(color) {
+    var data = new Uint8ClampedArray([color[0], color[1], color[2], color[3]]);
     return { width: 1, height: 1, data: data };
   }
 
@@ -249,7 +249,7 @@
   }
 
   function indent(align, widest, width) {
-    if (align === "centre") return D.div(widest - width, 2);
+    if (align === "center") return D.div(widest - width, 2);
     if (align === "right") return widest - width;
     return 0;
   }

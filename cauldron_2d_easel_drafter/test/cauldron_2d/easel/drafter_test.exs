@@ -29,7 +29,7 @@ defmodule Cauldron2D.Easel.DrafterTest do
     assert DT.get_state(ctx).key == "G"
   end
 
-  test "a click on the canvas paints the pixel under it with the colour in hand; keys pick tools, colours, frames; s saves and w installs",
+  test "a click on the canvas paints the pixel under it with the color in hand; keys pick tools, colors, frames; s saves and w installs",
        %{ctx: ctx, dir: dir} do
     DT.send_key(ctx, :enter)
     assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "frame 1/1" end)
@@ -84,7 +84,7 @@ defmodule Cauldron2D.Easel.DrafterTest do
     assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "2 frames" end)
   end
 
-  test "? shows the keys on any screen; the picker adds a chosen colour under the next free key; the eyedropper takes one from the picture",
+  test "? shows the keys on any screen; the picker adds a chosen color under the next free key; the eyedropper takes one from the picture",
        %{ctx: ctx} do
     DT.send_key(ctx, :"?")
     assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "Tools       b brush" end)
@@ -96,17 +96,17 @@ defmodule Cauldron2D.Easel.DrafterTest do
     assert DT.screen_text(ctx) =~ "brush: press or drag to paint"
 
     DT.send_key(ctx, :c)
-    assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "New colour" end)
+    assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "New color" end)
     DT.send_mouse(ctx, %{type: :mouse_down, button: :left, x: 6, y: 2})
     DT.send_mouse(ctx, %{type: :mouse_up, button: :left, x: 6, y: 2})
     assert :ok == DT.wait_for(ctx, fn c -> DT.get_state(c).picker.cursor == {3, 0} end)
-    chosen = DT.get_state(ctx).picker.colour
+    chosen = DT.get_state(ctx).picker.color
     DT.send_key(ctx, :enter)
     assert :ok == DT.wait_for(ctx, fn c -> DT.get_state(c).picker == nil end)
     state = DT.get_state(ctx)
     assert state.key == "A"
     {r, g, b} = chosen
-    assert Easel.colour(state.easel, "A") == {r, g, b, 255}
+    assert Easel.color(state.easel, "A") == {r, g, b, 255}
 
     DT.send_mouse(ctx, %{type: :mouse_down, button: :left, x: 0, y: 1})
     DT.send_mouse(ctx, %{type: :mouse_up, button: :left, x: 0, y: 1})
@@ -124,7 +124,7 @@ defmodule Cauldron2D.Easel.DrafterTest do
     assert DT.get_state(ctx).tool == :brush
   end
 
-  test "a new art is named at the prompt and starts at the tile size; a colour is added at the prompt",
+  test "a new art is named at the prompt and starts at the tile size; a color is added at the prompt",
        %{ctx: ctx} do
     DT.send_key(ctx, :n)
     assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "name:" end)
@@ -138,7 +138,7 @@ defmodule Cauldron2D.Easel.DrafterTest do
     for char <- String.graphemes("O #ff8800"), do: DT.send_char(ctx, char)
     DT.send_key(ctx, :enter)
     assert :ok == DT.wait_for(ctx, fn c -> DT.get_state(c).key == "O" end)
-    assert Easel.colour(DT.get_state(ctx).easel, "O") == {255, 136, 0, 255}
+    assert Easel.color(DT.get_state(ctx).easel, "O") == {255, 136, 0, 255}
   end
 end
 
@@ -215,16 +215,16 @@ defmodule Cauldron2D.Easel.DrafterDeriveTest do
   } do
     DT.send_key(ctx, :D)
     assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "name = from gem" end)
-    type(ctx, "ruby = from gem; colour G #ff0000; flip h")
+    type(ctx, "ruby = from gem; color G #ff0000; flip h")
     DT.send_key(ctx, :enter)
 
     assert :ok ==
              DT.wait_for(ctx, fn c ->
-               DT.screen_text(c) =~ "ruby  ·  1 frame  ·  from gem; colour G #ff0000; flip h"
+               DT.screen_text(c) =~ "ruby  ·  1 frame  ·  from gem; color G #ff0000; flip h"
              end)
 
     assert File.read!(Path.join(dir, "atlas.txt")) =~
-             "ruby\t\t\t\tfrom gem; colour G #ff0000; flip h"
+             "ruby\t\t\t\tfrom gem; color G #ff0000; flip h"
 
     DT.send_key(ctx, :down)
     DT.send_key(ctx, :y)

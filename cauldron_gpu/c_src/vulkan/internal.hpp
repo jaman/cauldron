@@ -122,7 +122,7 @@ struct cg_cmd {
   vk::CommandBuffer commands;
   std::array<cg_texture *, CG_MAX_COLOR + 1> pass_attachments{};
   uint32_t pass_attachment_count = 0;
-  bool pass_labelled = false;
+  bool pass_labeled = false;
 };
 
 namespace cgvk {

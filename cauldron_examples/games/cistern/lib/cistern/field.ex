@@ -43,7 +43,7 @@ defmodule Cistern.Field do
     :rng,
     robot?: false,
     offset: 0,
-    centre: @width / 2,
+    center: @width / 2,
     sides: MapSet.new([:left, :right]),
     held: MapSet.new(),
     aim: nil,
@@ -104,10 +104,10 @@ defmodule Cistern.Field do
   @spec jars(t()) :: [jar()]
   def jars(%__MODULE__{out?: true}), do: []
 
-  def jars(%__MODULE__{centre: centre, sides: sides}) do
-    head = jar(:head, centre - 0.5, :head)
-    left = if :left in sides, do: [jar(:left, centre - 1.5, :side)], else: []
-    right = if :right in sides, do: [jar(:right, centre + 0.5, :side)], else: []
+  def jars(%__MODULE__{center: center, sides: sides}) do
+    head = jar(:head, center - 0.5, :head)
+    left = if :left in sides, do: [jar(:left, center - 1.5, :side)], else: []
+    right = if :right in sides, do: [jar(:right, center + 0.5, :side)], else: []
     left ++ [head] ++ right
   end
 
@@ -136,11 +136,11 @@ defmodule Cistern.Field do
     wanted =
       case field.aim do
         {x, _y} when is_number(x) -> clamp(field, x)
-        _none -> clamp(field, field.centre + direction(field.held) * speed * dt)
+        _none -> clamp(field, field.center + direction(field.held) * speed * dt)
       end
 
-    gap = wanted - field.centre
-    {%{field | centre: field.centre + min(abs(gap), speed * dt) * sign(gap)}, events}
+    gap = wanted - field.center
+    {%{field | center: field.center + min(abs(gap), speed * dt) * sign(gap)}, events}
   end
 
   defp direction(held) do
@@ -231,7 +231,7 @@ defmodule Cistern.Field do
 
       side ->
         {%{field | sides: MapSet.put(sides, side), streak: 0},
-         [{:mend, place(field, %{x: field.centre, y: @keeper_row})} | events]}
+         [{:mend, place(field, %{x: field.center, y: @keeper_row})} | events]}
     end
   end
 
@@ -241,7 +241,7 @@ defmodule Cistern.Field do
 
   defp miss({field, events}, [landed | _], tuning) do
     splashes = Enum.map([landed | field.drops], &%{x: &1.x, y: min(&1.y, @lands_at), age: 0.0})
-    {sides, out?} = broken(field.sides, if(landed.x < field.centre, do: :left, else: :right))
+    {sides, out?} = broken(field.sides, if(landed.x < field.center, do: :left, else: :right))
 
     missed = %{
       field

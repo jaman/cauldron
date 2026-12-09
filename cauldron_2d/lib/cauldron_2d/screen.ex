@@ -7,36 +7,37 @@ defmodule Cauldron2D.Screen do
       screen: [
         {:panel, :frame, {4, 4}, {120, 28}, border: 4},
         {:art, :heart, {10, 10}},
-        {:text, :big, "SCORE \#{score}", {-8, 8}, anchor: :top_right, colour: {255, 220, 96}},
+        {:text, :big, "SCORE \#{score}", {-8, 8}, anchor: :top_right, color: {255, 220, 96}},
         {:bar, :shield_bar, {10, 22}, shields / 5},
         {:fill, {0, 0}, :pane, {0, 0, 0, 160}},
-        {:text, :big, "PAUSED", {0, 0}, anchor: :centre, outline: {0, 0, 0}}
+        {:text, :big, "PAUSED", {0, 0}, anchor: :center, outline: {0, 0, 0}}
       ]
 
   ## Items
 
     * `{:art, art, {x, y}, opts}` — an art of the atlas, at the frame showing
     * `{:text, font, text, {x, y}, opts}` — text in a font the atlas holds
-      (`Cauldron2D.Atlas.put_font/3`). Options `:colour` (`{r, g, b}`, the glyphs drawn
-      in it; default their own colours), `:shadow` and `:outline` (`{r, g, b}`), and
+      (`Cauldron2D.Atlas.put_font/3`). Options `:color` (`{r, g, b}`, the glyphs drawn
+      in it; default their own colors), `:shadow` and `:outline` (`{r, g, b}`), and
       `Cauldron2D.Font.layout/3`'s `:align` and `:wrap`
     * `{:panel, art, {x, y}, {width, height}, opts}` — an art stretched to a size by
       nine slices: its corners kept, its edges and middle repeated. Option `:border`,
       the corners' size in pixels (default a third of the art's smaller side)
     * `{:bar, art, {x, y}, fraction, opts}` — an art shown up to `fraction` (`0.0..1.0`)
       of its width, or of its height with `direction: :up`
-    * `{:fill, {x, y}, {width, height} | :pane, {r, g, b, a}}` — a rectangle of colour
+    * `{:fill, {x, y}, {width, height} | :pane, {r, g, b, a}, opts}` — a rectangle of color;
+      one with no width or no height draws nothing
     * `{:box, {x, y}, {width, height}, {r, g, b, a}, opts}` — a rectangle's edges only,
       `:thickness` pixels wide (default `1`): an outline, such as a hit box drawn to check
       it (a scene's `:outlines` become these)
 
   The trailing `opts` may be left off. Every item takes `:anchor` — which point of the
   pane `{x, y}` is measured from, and which point of the item lands there: `:top_left`
-  (default), `:top`, `:top_right`, `:left`, `:centre`, `:right`, `:bottom_left`,
+  (default), `:top`, `:top_right`, `:left`, `:center`, `:right`, `:bottom_left`,
   `:bottom`, `:bottom_right` — `:pivot`, the point of the item that lands there when it
-  is not the anchor's (a row of a box anchored at the pane's centre places its own
+  is not the anchor's (a row of a box anchored at the pane's center places its own
   top-left corner), and `:alpha` (`0.0..1.0`). `:art`, `:panel` and `:bar`
-  take `:tint`, an `{r, g, b}` multiplied into their colours. `:art`, `:panel`, `:bar`
+  take `:tint`, an `{r, g, b}` multiplied into their colors. `:art`, `:panel`, `:bar`
   and `:text` take `:scale`, a whole number of pixels for each of the picture's, a
   text's outline and shadow growing with it.
 
@@ -51,7 +52,7 @@ defmodule Cauldron2D.Screen do
           | :top
           | :top_right
           | :left
-          | :centre
+          | :center
           | :right
           | :bottom_left
           | :bottom
@@ -67,6 +68,7 @@ defmodule Cauldron2D.Screen do
           | {:bar, Atlas.art(), point(), number()}
           | {:bar, Atlas.art(), point(), number(), keyword()}
           | {:fill, point(), {pos_integer(), pos_integer()} | :pane, Atlas.rgba()}
+          | {:fill, point(), {pos_integer(), pos_integer()} | :pane, Atlas.rgba(), keyword()}
           | {:box, point(), {number(), number()}, Atlas.rgba()}
           | {:box, point(), {number(), number()}, Atlas.rgba(), keyword()}
 
@@ -104,7 +106,7 @@ defmodule Cauldron2D.Screen do
   def fractions(:top), do: {0.5, 0.0}
   def fractions(:top_right), do: {1.0, 0.0}
   def fractions(:left), do: {0.0, 0.5}
-  def fractions(:centre), do: {0.5, 0.5}
+  def fractions(:center), do: {0.5, 0.5}
   def fractions(:right), do: {1.0, 0.5}
   def fractions(:bottom_left), do: {0.0, 1.0}
   def fractions(:bottom), do: {0.5, 1.0}
@@ -134,13 +136,15 @@ defmodule Cauldron2D.Screen do
   defp normal({:bar, art, at, fraction, opts}),
     do: {:bar, %{art: art, at: at, fraction: fraction |> max(0.0) |> min(1.0), opts: opts}}
 
-  defp normal({:fill, at, size, colour}),
-    do: {:fill, %{at: at, size: size, colour: colour, opts: []}}
+  defp normal({:fill, at, size, color}), do: normal({:fill, at, size, color, []})
 
-  defp normal({:box, at, size, colour}), do: normal({:box, at, size, colour, []})
+  defp normal({:fill, at, size, color, opts}),
+    do: {:fill, %{at: at, size: size, color: color, opts: opts}}
 
-  defp normal({:box, at, {width, height}, colour, opts}),
-    do: {:box, %{at: at, size: {round(width), round(height)}, colour: colour, opts: opts}}
+  defp normal({:box, at, size, color}), do: normal({:box, at, size, color, []})
+
+  defp normal({:box, at, {width, height}, color, opts}),
+    do: {:box, %{at: at, size: {round(width), round(height)}, color: color, opts: opts}}
 
   defp measure(atlas, {:art, %{art: art}}, _pane), do: Atlas.entry(atlas, art).size
   defp measure(_atlas, {:panel, %{size: size}}, _pane), do: size
@@ -202,13 +206,24 @@ defmodule Cauldron2D.Screen do
     |> then(&[picture(&1, origin, opts)])
   end
 
-  defp pieces(_atlas, :fill, %{colour: {r, g, b, a}, extent: extent}, origin, _at),
-    do: [%{picture: Raster.from_rgba(1, 1, <<r, g, b, a>>), position: origin, scale: extent}]
+  defp pieces(_atlas, kind, %{extent: {width, height}}, _origin, _at)
+       when kind in [:fill, :box] and (width <= 0 or height <= 0),
+       do: []
+
+  defp pieces(_atlas, :fill, %{color: {r, g, b, a}, extent: extent, opts: opts}, origin, _at),
+    do: [
+      %{
+        picture: Raster.from_rgba(1, 1, <<r, g, b, a>>),
+        position: origin,
+        scale: extent,
+        alpha: Keyword.get(opts, :alpha, 1.0)
+      }
+    ]
 
   defp pieces(
          _atlas,
          :box,
-         %{colour: {r, g, b, a}, extent: {width, height}, opts: opts},
+         %{color: {r, g, b, a}, extent: {width, height}, opts: opts},
          {x, y},
          _at
        ) do
@@ -235,14 +250,14 @@ defmodule Cauldron2D.Screen do
 
     ring(white, placements, opts[:outline], {x, y}, look) ++
       glyphs(white, placements, opts[:shadow], {x + look.scale, y + look.scale}, look) ++
-      lettered(font, white, placements, opts[:colour], {x, y}, look)
+      lettered(font, white, placements, opts[:color], {x, y}, look)
   end
 
   defp ring(_font, _placements, nil, _origin, _look), do: []
 
-  defp ring(font, placements, colour, {left, top}, look) do
+  defp ring(font, placements, color, {left, top}, look) do
     for dx <- -1..1, dy <- -1..1, {dx, dy} != {0, 0} do
-      glyphs(font, placements, colour, {left + dx * look.scale, top + dy * look.scale}, look)
+      glyphs(font, placements, color, {left + dx * look.scale, top + dy * look.scale}, look)
     end
     |> List.flatten()
   end
@@ -250,12 +265,12 @@ defmodule Cauldron2D.Screen do
   defp lettered(font, _white, placements, nil, origin, look),
     do: glyphs(font, placements, :own, origin, look)
 
-  defp lettered(_font, white, placements, colour, origin, look),
-    do: glyphs(white, placements, colour, origin, look)
+  defp lettered(_font, white, placements, color, origin, look),
+    do: glyphs(white, placements, color, origin, look)
 
   defp glyphs(_font, _placements, nil, _origin, _look), do: []
 
-  defp glyphs(font, placements, colour, {left, top}, %{alpha: alpha, scale: scale}) do
+  defp glyphs(font, placements, color, {left, top}, %{alpha: alpha, scale: scale}) do
     for {char, {x, y}} <- placements do
       %{
         picture: Font.glyph(font, char).raster,
@@ -263,7 +278,7 @@ defmodule Cauldron2D.Screen do
         scale: {scale, scale},
         alpha: alpha
       }
-      |> blend(colour)
+      |> blend(color)
     end
   end
 

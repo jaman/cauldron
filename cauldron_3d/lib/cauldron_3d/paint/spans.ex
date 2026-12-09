@@ -3,12 +3,12 @@ defmodule Cauldron3D.Paint.Spans do
   The RGBA pixels of one row's run of a textured polygon, for `Cauldron3D.Paint.Rgba`.
 
       planes = {w0, wx, uw0, uwx, vw0, vwx}
-      Cauldron3D.Paint.Spans.texture({pixels, 64, 64, colours}, nil, nil, planes, {10, 90})
+      Cauldron3D.Paint.Spans.texture({pixels, 64, 64, colors}, nil, nil, planes, {10, 90})
 
-  A texture is `{pixels, width, height, colours}`, and a run `{first, stop}`, the pixels
+  A texture is `{pixels, width, height, colors}`, and a run `{first, stop}`, the pixels
   from `first` up to `stop`. `planes` is a row's `{w, uw, vw}` planes as `{at_x_zero, per_x}` pairs, flattened; the
   texel at pixel `x` is at `floor(uw / w)`, `floor(vw / w)` taken at `x + 0.5`.
-  `colours` is the texture's `Cauldron3D.Texture.colours/1` table for an indexed texture,
+  `colors` is the texture's `Cauldron3D.Texture.colors/1` table for an indexed texture,
   or `nil` for an RGBA one.
 
   `available?/0` says whether the C library loaded. Where it did not the same bytes are
@@ -45,22 +45,22 @@ defmodule Cauldron3D.Paint.Spans do
   `(origin + per_x * (x + 0.5)) / 128` at pixel `x`, or `nil` for none.
   """
   @spec texture(source(), byte() | nil, light(), planes(), run()) :: binary()
-  def texture({pixels, width, height, colours}, clear, light, planes, {first, stop}) do
+  def texture({pixels, width, height, colors}, clear, light, planes, {first, stop}) do
     for x <- first..(stop - 1)//1, into: <<>> do
       {u, v} = uv(planes, x)
       at = Integer.mod(v, height) * width + Integer.mod(u, width)
-      texel(pixels, colours, at, clear) |> lit(light, x)
+      texel(pixels, colors, at, clear) |> lit(light, x)
     end
   end
 
   @doc "Pixels `first` up to `stop` of a texture whose edge pixels repeat beyond it."
   @spec surface(source(), planes(), run()) :: binary()
-  def surface({pixels, width, height, colours}, planes, {first, stop}) do
+  def surface({pixels, width, height, colors}, planes, {first, stop}) do
     for x <- first..(stop - 1)//1, into: <<>> do
       {u, v} = uv(planes, x)
       column = u |> max(0) |> min(width - 1)
       row = v |> max(0) |> min(height - 1)
-      texel(pixels, colours, row * width + column, nil)
+      texel(pixels, colors, row * width + column, nil)
     end
   end
 
@@ -91,15 +91,15 @@ defmodule Cauldron3D.Paint.Spans do
 
   defp texel(pixels, nil, at, _clear), do: binary_part(pixels, at * 4, 4)
 
-  defp texel(pixels, colours, at, clear) do
+  defp texel(pixels, colors, at, clear) do
     case :binary.at(pixels, at) do
       ^clear -> @clear
-      index -> Texture.colour(colours, index)
+      index -> Texture.color(colors, index)
     end
   end
 
   defp lit(@clear, _light, _x), do: @clear
-  defp lit(colour, nil, _x), do: colour
+  defp lit(color, nil, _x), do: color
 
   defp lit(<<r, g, b, a>>, {:plane, origin, per_x}, x) do
     scale = (origin + per_x * (x + 0.5)) / 128

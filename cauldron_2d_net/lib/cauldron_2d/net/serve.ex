@@ -21,7 +21,8 @@ defmodule Cauldron2D.Net.Serve do
 
     * `--port PORT` — the port to listen on
     * `--drawing server|client|split` — who draws, over the config
-      (`Cauldron2D.Net.Drawing`)
+      (`Cauldron2D.Net.Drawing`); a page opened with `?drawing=server` (or `client`, or
+      `split`) draws that way for that player
 
   ## Options
 
@@ -64,7 +65,8 @@ defmodule Cauldron2D.Net.Serve do
 
   @doc """
   Starts the endpoint serving `game` under this process. Options: `:port` (default
-  `4300`), `:drawing`, `:secret_key_base`, `:drawer`.
+  `4300`), `:ip` (the address to listen on, default every interface; `{127, 0, 0, 1}`
+  for this machine alone), `:drawing`, `:secret_key_base`, `:drawer`.
   """
   @spec start(module(), keyword()) :: {:ok, pid()} | {:error, term()}
   def start(game, opts \\ []) do
@@ -75,7 +77,7 @@ defmodule Cauldron2D.Net.Serve do
 
     with {:ok, _pubsub} <- pubsub() do
       __MODULE__.Endpoint.start_link(
-        http: [port: Keyword.get(opts, :port, 4300)],
+        http: [port: Keyword.get(opts, :port, 4300)] ++ Keyword.take(opts, [:ip]),
         server: true,
         adapter: Bandit.PhoenixAdapter,
         secret_key_base: Keyword.get(opts, :secret_key_base) || secret(),
@@ -83,6 +85,10 @@ defmodule Cauldron2D.Net.Serve do
       )
     end
   end
+
+  @doc "Stops the endpoint `start/2` started; its players' sockets close and reconnect to a new one."
+  @spec stop() :: :ok
+  def stop, do: Supervisor.stop(__MODULE__.Endpoint)
 
   @doc false
   def game, do: :persistent_term.get({__MODULE__, :game})
@@ -95,6 +101,23 @@ defmodule Cauldron2D.Net.Serve do
     do:
       :persistent_term.get({__MODULE__, :drawer}, nil) ||
         {Cauldron2D.Net.Drawer, drawing: drawing(), sheet_url: "/play/atlas.png"}
+
+  @doc """
+  The drawer for a join whose params ask for a `"drawing"` (`server`, `client` or
+  `split`): the default drawer drawing that way, or a game's own `:drawer` given that
+  `:drawing` among its options. A join that asks for none gets `drawer/0`'s.
+  """
+  @spec drawer(map()) :: module() | {module(), keyword()}
+  def drawer(%{"drawing" => text}) when is_binary(text) do
+    case {Drawing.parse(text), :persistent_term.get({__MODULE__, :drawer}, nil)} do
+      {nil, _configured} -> drawer()
+      {drawing, nil} -> {Cauldron2D.Net.Drawer, drawing: drawing, sheet_url: "/play/atlas.png"}
+      {drawing, {module, opts}} -> {module, Keyword.put(opts, :drawing, drawing)}
+      {drawing, module} -> {module, drawing: drawing, sheet_url: "/play/atlas.png"}
+    end
+  end
+
+  def drawer(_params), do: drawer()
 
   @doc false
   def username(conn),
@@ -136,7 +159,7 @@ defmodule Cauldron2D.Net.Serve do
           Serve.game(),
           [
             audio: %{rate: 44_100, channels: 2},
-            drawer: Serve.drawer()
+            drawer: Serve.drawer(params)
           ],
           id,
           params,

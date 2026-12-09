@@ -12,7 +12,7 @@ defmodule Cauldron2D.Sectors.Move do
 
   `world` is `%{map: map, blockmap: blockmap, sectors: sectors}` — the sectors as they are
   now, since floors and ceilings move. A body is `%{x:, y:, z:, radius:, height:}` with
-  `z` its feet; its box, `radius` each way from its centre, is what collides.
+  `z` its feet; its box, `radius` each way from its center, is what collides.
 
   A body fits at a point when no line it may not pass crosses its box, no body it may not
   pass overlaps it, the opening there is as tall as it is, its head is below the lowest
@@ -148,7 +148,7 @@ defmodule Cauldron2D.Sectors.Move do
   @doc """
   Move the body to `point` if it fits there: `{:ok, %{x:, y:, floor:, ceiling:, dropoff:,
   sector:, crossed:, lines:, bodies:}}`, where `crossed` lists the lines whose side the
-  body's centre changed, `lines` the two-sided lines its box touches and `bodies` the bodies
+  body's center changed, `lines` the two-sided lines its box touches and `bodies` the bodies
   it overlaps without being stopped, or
   `{:blocked, %{reason:, place:}}` with `reason` one of `:line`, `:body`, `:tight`,
   `:ceiling`, `:step` and `:dropoff`.

@@ -32,7 +32,7 @@ defmodule Catalog.App do
       volume: 0.4,
       guests: 2,
       size: :m,
-      flavour: :vanilla,
+      flavor: :vanilla,
       transport: :bike,
       day: ~D[2026-10-23],
       time: ~T[09:30:00],
@@ -45,7 +45,7 @@ defmodule Catalog.App do
       query: "",
       fruits: ["Apple", "Banana", "Cherry", "Grape", "Lemon", "Mango", "Peach", "Pear"],
       chips: MapSet.new([:coffee]),
-      favourite: false,
+      favorite: false,
       meter: 0.6,
       settings: false,
       picked: [],
@@ -102,7 +102,7 @@ defmodule Catalog.App do
   end
 
   def handle_event(:submit, text, state), do: %{state | submitted: text}
-  def handle_event(:favourite, _value, state), do: %{state | favourite: not state.favourite}
+  def handle_event(:favorite, _value, state), do: %{state | favorite: not state.favorite}
 
   def handle_event({:remove, fruit}, _value, state),
     do: %{state | fruits: List.delete(state.fruits, fruit)}

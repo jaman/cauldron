@@ -95,7 +95,7 @@ raster = Cauldron2D.DrawList.render(items, {320, 200}, &Map.get(table, &1),
 
 | Module | What it does |
 | --- | --- |
-| `Code` | Defines the behaviour for a game's code module. |
+| `Code` | Defines the behavior for a game's code module. |
 | `World` | Holds the running game. It creates and destroys instances, keeps them in creation order, and runs events with inheritance (`perform/5`, `inherited/6`). It also holds globals and room changes. A step puts sounds and other messages in the outbox; `take_outbox/1` empties it. `new/3` takes `:room`, `:pictures`, `:seed` and `:object_depths`. |
 | `Step` | Runs one step in GameMaker's order: begin step, alarms, keyboard and mouse, step, motion, collisions, end step, animation, room change. |
 | `Rooms` | Leaves and enters rooms. It places instances and runs creation code and the game start, room start and room end events. |
@@ -105,7 +105,7 @@ raster = Cauldron2D.DrawList.render(items, {320, 200}, &Map.get(table, &1),
 | `Text`, `Shapes`, `TileLayers` | Lay out text in a game's fonts and draw ellipses. `TileLayers.raster/3` draws a room's tile layer as one picture. |
 | `Surfaces` | Runs the `surface_*` functions. Code draws onto rasters kept by id: `create/3`, `draw/4`, `rasters/1`, `lookup/2`. |
 | `Particles`, `PartSystems` | Run `part_particles_create` and the `part_system_*`, `part_type_*` and `part_emitter_*` functions. |
-| `Random`, `Colour` | Give GameMaker's random numbers, seeded as `random_set_seed` seeds them, and its colour functions. |
+| `Random`, `Color` | Give GameMaker's random numbers, seeded as `random_set_seed` seeds them, and its color functions. |
 | `Wave` | Reads a stored WAVE sound as `%{rate, channels, pcm}` with `read/1`. |
 | `Instance` | Holds GameMaker's built-in instance variables. Motion is kept both as speed and direction and as horizontal and vertical speed. |
 

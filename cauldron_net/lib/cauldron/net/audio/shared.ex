@@ -1,6 +1,6 @@
 defmodule Cauldron.Net.Audio.Shared do
   @moduledoc """
-  One world's music, synthesised once for every session in it: a `Cauldron.Audio`
+  One world's music, synthesized once for every session in it: a `Cauldron.Audio`
   cued from the world's own state, its PCM sent to every subscriber as
   `{:cauldron_shared_pcm, chunk}`.
 

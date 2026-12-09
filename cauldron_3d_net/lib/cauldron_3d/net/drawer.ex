@@ -6,8 +6,9 @@ defmodule Cauldron3D.Net.Drawer do
       use Cauldron.Net.Channel, game: MyGame.Client, drawer: Cauldron3D.Net.Drawer
 
   A game's scene gives the drawer a `:gpu` closure, `fn target, cache, {width, height},
-  aspect -> {changes, cache} end`, and optionally `:gpu_size`. For each client the drawer
-  keeps an outbox (`Cauldron3D.Net.Outbox`) the closure uploads to, so a client joining
+  aspect -> {changes, cache} end`, and optionally `:gpu_size`. `aspect` is `1.0`, since a
+  client's pixels are square: a camera with `aspect: nil` fits the client's own picture
+  (`Cauldron3D.Scene.Camera`). For each client the drawer keeps an outbox (`Cauldron3D.Net.Outbox`) the closure uploads to, so a client joining
   later is given the whole scene, and uploads the game makes from another process reach
   the client as they finish.
 
@@ -22,7 +23,7 @@ defmodule Cauldron3D.Net.Drawer do
 
   A client's pane (`c:Cauldron.Net.Drawer.pane/2`) is its picture's size in pixels; the
   scene's `:gpu_size` stands in until the client gives one. There is no world point under
-  the pointer (`world_at/3` is `nil`); hud colours are `Cauldron.Palette`'s.
+  the pointer (`world_at/3` is `nil`); hud colors are `Cauldron.Palette`'s.
   """
 
   @behaviour Cauldron.Net.Drawer
@@ -41,6 +42,7 @@ defmodule Cauldron3D.Net.Drawer do
         }
 
   @default_size {1280, 720}
+  @square 1.0
 
   @impl Cauldron.Net.Drawer
   def open(_game, opts) do
@@ -73,7 +75,7 @@ defmodule Cauldron3D.Net.Drawer do
   def close(drawer, _game), do: Outbox.stop(drawer.outbox)
 
   @impl Cauldron.Net.Drawer
-  def colour(name), do: Cauldron.Palette.rgb(name)
+  def color(name), do: Cauldron.Palette.rgb(name)
 
   @impl Cauldron.Net.Drawer
   def local(_game, {"changes", changes}) when is_list(changes), do: [{:changes, changes}]
@@ -125,8 +127,8 @@ defmodule Cauldron3D.Net.Drawer do
   defp drawn(drawer, nil, _gpu_size), do: {drawer, []}
 
   defp drawn(drawer, gpu, gpu_size) do
-    {width, height} = size = drawer.size || gpu_size || @default_size
-    {changes, cache} = gpu.(drawer.outbox, drawer.cache, size, width / height)
+    size = drawer.size || gpu_size || @default_size
+    {changes, cache} = gpu.(drawer.outbox, drawer.cache, size, @square)
     Target.submit(drawer.outbox, changes)
     drawer = %{drawer | cache: cache}
     {drawer, taken(drawer)}

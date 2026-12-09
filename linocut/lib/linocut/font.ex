@@ -97,10 +97,10 @@ defmodule Linocut.Font do
   @spec width(String.t()) :: non_neg_integer()
   def width(text), do: max(0, String.length(text) * @advance - 1)
 
-  @doc "The text as a raster in `colour`; option `:scale`, a whole factor (default `1`)."
+  @doc "The text as a raster in `color`; option `:scale`, a whole factor (default `1`)."
   @spec render(String.t(), Palette.spec(), keyword()) :: Raster.t()
-  def render(text, colour, opts \\ []) do
-    rgba = Palette.color(colour)
+  def render(text, color, opts \\ []) do
+    rgba = Palette.color(color)
     chars = String.graphemes(text)
     raster = Raster.new(max(1, width(text)), @height)
 

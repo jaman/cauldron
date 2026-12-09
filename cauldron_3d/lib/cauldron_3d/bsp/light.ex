@@ -8,7 +8,7 @@ defmodule Cauldron3D.Bsp.Light do
       #=> {r, g, b}
 
   `styles` is a tuple or map from style number to scale, 256 normal. The result is per
-  channel, 0 and up (a world with grey lightmaps gives three equal values); `nil` when
+  channel, 0 and up (a world with gray lightmaps gives three equal values); `nil` when
   no face is below.
 
   `point/4` finds the light the way the world's own tree finds it: down from the point
@@ -42,7 +42,7 @@ defmodule Cauldron3D.Bsp.Light do
   the world's nodes front side first, the first node whose plane the line crosses whose
   faces include one, not sky or liquid, whose texture area holds the crossing point.
   Its lightmap sample there, each style's sample times the style's scale over 255 and
-  its colour, is the light, from `{1, 0, 1}` (of length one); a face with no lightmap
+  its color, is the light, from `{1, 0, 1}` (of length one); a face with no lightmap
   gives black from `{0, 1, -1}`, and no face at all black from `{0, 1, 1}`.
 
   `styles` maps a style number to its scale (256 normal) or to `{scale, {r, g, b}}`; a
@@ -56,7 +56,7 @@ defmodule Cauldron3D.Bsp.Light do
     case recurse(bsp, head, start, stop, styles) do
       nil -> {{0.0, 0.0, 0.0}, Vec.normalize({0.0, 1.0, 1.0})}
       :unlit -> {{0.0, 0.0, 0.0}, Vec.normalize({0.0, 1.0, -1.0})}
-      colour -> {colour, Vec.normalize({1.0, 0.0, 1.0})}
+      color -> {color, Vec.normalize({1.0, 0.0, 1.0})}
     end
   end
 

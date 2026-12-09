@@ -253,6 +253,8 @@ private fun NodeContent(node: UiNode, modifier: Modifier) {
         "divider" -> HorizontalDivider(modifier = modifier)
         "scroll" -> if (node.string("axis") == "horizontal") {
             Row(modifier = modifier.horizontalScroll(rememberScrollState())) { RowChildren(node) }
+        } else if (node.bool("follow")) {
+            NodeFollowingScroll(node, modifier)
         } else {
             Column(modifier = modifier.verticalScroll(rememberScrollState())) { ColumnChildren(node) }
         }
@@ -285,11 +287,21 @@ private fun NodeContent(node: UiNode, modifier: Modifier) {
         "split" -> NodeSplit(node, modifier)
         "table" -> NodeTable(node, modifier)
         "theme" -> NodeTheme(node, modifier)
+        "inspector" -> NodeInspector(node, modifier)
+        "markdown" -> NodeMarkdown(node, modifier)
+        "code_block" -> NodeCodeBlock(node, modifier)
+        "image_viewer" -> NodeImageViewer(node, modifier)
+        "compare_view" -> NodeCompareView(node, modifier)
+        "audio_player" -> NodeAudioPlayer(node, modifier)
+        "composer" -> NodeComposer(node, modifier)
+        "shortcuts" -> NodeShortcuts(node, modifier)
+        "file_button" -> NodeFileButton(node, modifier)
+        "copy_button" -> NodeCopyButton(node, modifier)
     }
 }
 
 @Composable
-private fun ColumnScope.ColumnChildren(node: UiNode) {
+internal fun ColumnScope.ColumnChildren(node: UiNode) {
     shownChildren(node).forEach { id ->
         if (CauldronUi.node(id)?.type == "spacer") Spacer(Modifier.weight(1f)) else NodeView(id)
     }
@@ -687,7 +699,7 @@ private fun color(value: Any?): Color {
         "secondary_background" -> scheme.surfaceContainer
         "destructive" -> scheme.error
         is String -> hexColor(value) ?: scheme.onSurface
-        is List<*> -> if (value.getOrNull(0) == "asset") cauldronAssetColour(value.getOrNull(1).toString()) else scheme.onSurface
+        is List<*> -> if (value.getOrNull(0) == "asset") cauldronAssetColor(value.getOrNull(1).toString()) else scheme.onSurface
         else -> scheme.onSurface
     }
 }

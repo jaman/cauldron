@@ -5,7 +5,7 @@ defmodule Cauldron2D.Native.Screen do
   a picture pixel takes, default `0.75`), rounded, at least `1`. A picture pixel is so
   about the same size under the eye on a phone and a tablet, and a tablet's larger
   screen shows more of the world. The pane is the tiles that picture holds at zoom 1.
-  The app shows it centred, scaled to fit by whole pixels (`CauldronNative.present/3`),
+  The app shows it centered, scaled to fit by whole pixels (`CauldronNative.present/3`),
   and `fraction/3` maps a touch back to fractions of it, as a mouse's `:at` is given.
   """
 

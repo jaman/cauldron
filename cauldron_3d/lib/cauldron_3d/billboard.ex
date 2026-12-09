@@ -4,7 +4,7 @@ defmodule Cauldron3D.Billboard do
 
       Cauldron3D.Billboard.polygon(view, {128.0, 0.0, 32.0}, texture, origin: {16, 32})
 
-  The picture's pixel `origin` (default its centre) sits at `position`; one pixel is one
+  The picture's pixel `origin` (default its center) sits at `position`; one pixel is one
   world unit times `:scale`. `:upright` (default false) keeps it standing straight up
   and only turned about `z`, as a tree or a torch flame is.
   """

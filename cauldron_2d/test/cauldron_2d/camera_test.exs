@@ -16,14 +16,14 @@ defmodule Cauldron2D.CameraTest do
     assert Enum.all?(camera.cells, &(length(&1) == 13))
   end
 
-  test "centres on the focus when the world has no edges" do
+  test "centers on the focus when the world has no edges" do
     camera = view(focus: {100, 100}, size: {4, 3})
 
     assert camera.origin == {98, 99}
     assert camera.cells |> hd() |> hd() == {:tile, [], {98, 99}}
   end
 
-  test "stays centred on the focus at a world's edge and beyond it, the world's cells asked for as any other" do
+  test "stays centered on the focus at a world's edge and beyond it, the world's cells asked for as any other" do
     assert view(focus: {0, 0}).origin == {-2, -1}
     assert view(focus: {19, 19}).origin == {17, 18}
     assert view(focus: {1, 1}, size: {10, 6}).origin == {-4, -2}
@@ -55,7 +55,7 @@ defmodule Cauldron2D.CameraTest do
       assert Camera.origin({19, 19}, {4, 3}) == camera.origin
     end
 
-    test "a cell resolves to the tile it is in, at that cell's centre" do
+    test "a cell resolves to the tile it is in, at that cell's center" do
       assert Camera.tile_at({0, 0}, {0, 0}) == {0.25, 0.5}
       assert Camera.tile_at({0, 0}, {1, 0}) == {0.75, 0.5}
       assert Camera.tile_at({0, 0}, {2, 0}) == {1.25, 0.5}
@@ -85,7 +85,7 @@ defmodule Cauldron2D.CameraTest do
   end
 
   describe "scrolling by fractions of a tile" do
-    test "the exact origin puts the focus at the centre of the viewport" do
+    test "the exact origin puts the focus at the center of the viewport" do
       assert Camera.exact_origin({100.0, 100.0}, {4, 3}) == {98.0, 98.5}
       assert Camera.exact_origin({0.25, 0.0}, {4, 3}) == {-1.75, -1.5}
       assert Camera.exact_origin({19.9, 19.0}, {4, 3}) == {17.9, 17.5}
@@ -116,7 +116,7 @@ defmodule Cauldron2D.CameraTest do
       assert Camera.zoomed({40, 30}, 0.25) == {160.0, 120.0}
     end
 
-    test "a fractional size centres the focus exactly and reads whole tiles to cover it" do
+    test "a fractional size centers the focus exactly and reads whole tiles to cover it" do
       camera = view(focus: {100.0, 100.0}, size: {20.5, 15.0}, scroll: true)
       assert camera.origin == {89, 92}
       assert camera.scroll == {0.75, 0.5}

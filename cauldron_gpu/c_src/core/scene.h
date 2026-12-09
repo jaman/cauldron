@@ -169,7 +169,7 @@ struct Sprite {
   float origin[2];
   float scale[2];
   float turn[2];
-  float colour[4];
+  float color[4];
 };
 
 static_assert(sizeof(Sprite) == 72);
@@ -191,7 +191,7 @@ struct Layer {
   LayerKind kind = LayerKind::Sprites;
   uint32_t target = 0;
   bool clear = false;
-  float clear_colour[4] = {0, 0, 0, 0};
+  float clear_color[4] = {0, 0, 0, 0};
   float port[4] = {0, 0, 0, 0};
   float view[4] = {0, 0, 0, 0};
   uint32_t source = 0;
@@ -207,7 +207,7 @@ struct Layer {
 
 struct ScatterData {
   uint32_t count = 0;
-  float centre[3] = {0, 0, 0};
+  float center[3] = {0, 0, 0};
   float radius = 0;
   float largest = 1;
   std::vector<uint8_t> placements;
@@ -246,9 +246,11 @@ struct Scene {
 
   void begin_tick(double now);
   float tick_progress(double now) const;
+  bool has_motion() const;
+  bool has_continuous_animation() const;
   void collect_released(Changes &changes);
 };
 
-bool apply_stream(Scene &scene, Changes &changes, const uint8_t *data, size_t size, double now, std::string &error);
+bool apply_stream(Scene &scene, Changes &changes, const uint8_t *data, size_t size, double now, std::string &error, bool &changed);
 
 }

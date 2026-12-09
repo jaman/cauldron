@@ -96,7 +96,7 @@ struct RootView: View {
             if let root = UIStore.shared.root {
                 NodeView(id: root)
             } else {
-                backgroundColour.ignoresSafeArea()
+                backgroundColor.ignoresSafeArea()
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { WindowReport.send($0, compact: compact) }
@@ -148,7 +148,13 @@ struct NodeContent: View {
 
     var body: some View {
         switch node.type {
-        case "text": Text(node.string("content") ?? "")
+        case "text":
+            if node.events.contains("tap") {
+                Text(node.string("content") ?? "")
+            } else {
+                Text(node.string("content") ?? "")
+                    .textSelection(.enabled)
+            }
         case "button": NodeButton(node: node)
         case "text_field", "secure_field": NodeTextField(node: node)
         case "toggle": NodeToggle(node: node)
@@ -160,6 +166,8 @@ struct NodeContent: View {
         case "zstack": ZStack(alignment: alignment(node.string("alignment"))) { Children(node: node) }
         case "spacer": Spacer()
         case "divider": Divider()
+        case "scroll" where node.bool("follow") && node.string("axis") != "horizontal":
+            NodeFollowingScroll(node: node)
         case "scroll":
             ScrollView(node.string("axis") == "horizontal" ? .horizontal : .vertical) {
                 if node.string("axis") == "horizontal" {
@@ -198,6 +206,16 @@ struct NodeContent: View {
         case "split": NodeSplit(node: node)
         case "table": NodeTable(node: node)
         case "theme": NodeTheme(node: node)
+        case "inspector": NodeInspector(node: node)
+        case "markdown": NodeMarkdown(node: node)
+        case "code_block": NodeCodeBlock(node: node)
+        case "image_viewer": NodeImageViewer(node: node)
+        case "compare_view": NodeCompareView(node: node)
+        case "audio_player": NodeAudioPlayer(node: node)
+        case "composer": NodeComposer(node: node)
+        case "shortcuts": NodeShortcuts(node: node)
+        case "file_button": NodeFileButton(node: node)
+        case "copy_button": NodeCopyButton(node: node)
         default: EmptyView()
         }
     }
@@ -486,15 +504,15 @@ private func color(_ value: Any) -> Color {
     case "primary": .primary
     case "secondary": .secondary
     case "accent": .accentColor
-    case "background": backgroundColour
-    case "secondary_background": secondaryBackgroundColour
+    case "background": backgroundColor
+    case "secondary_background": secondaryBackgroundColor
     case "destructive": .red
-    case let hex?: hexColour(hex) ?? .primary
+    case let hex?: hexColor(hex) ?? .primary
     case nil: .primary
     }
 }
 
-func hexColour(_ value: Any?) -> Color? {
+func hexColor(_ value: Any?) -> Color? {
     guard let text = value as? String else { return nil }
     let digits = text.hasPrefix("#") ? String(text.dropFirst()) : text
     guard digits.count == 6, let rgb = UInt32(digits, radix: 16) else { return nil }

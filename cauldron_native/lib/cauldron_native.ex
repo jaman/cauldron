@@ -59,7 +59,7 @@ defmodule CauldronNative do
   ## Drawing
 
   `present/3` shows a picture scaled to fit the screen by whole pixels where it can,
-  centred, nearest-neighbour, the rest of the screen black. `overlay/1` replaces the
+  centered, nearest-neighbor, the rest of the screen black. `overlay/1` replaces the
   shapes drawn over it. Both may be called from any process.
 
   ## Files

@@ -104,7 +104,7 @@ defmodule Cauldron2D.Net.Atlas do
     with {:ok, art} <- Map.fetch(arts, art_name), true <- tint != nil do
       fun = Map.fetch!(atlas.tints, tint)
       entry = Atlas.entry(atlas, art)
-      pictures = for {key, raster} <- art_pictures(art, entry), do: {key, recoloured(raster, fun)}
+      pictures = for {key, raster} <- art_pictures(art, entry), do: {key, recolored(raster, fun)}
 
       {places, {width, height}} =
         pack(Enum.map(pictures, fn {key, raster} -> {key, Raster.dimensions(raster)} end))
@@ -190,7 +190,7 @@ defmodule Cauldron2D.Net.Atlas do
       Blend.over(beneath, Raster.to_rgba_binary(sprite.raster))
     end)
     |> then(&Raster.from_rgba(tile, tile, &1))
-    |> recoloured(fun)
+    |> recolored(fun)
   end
 
   defp pictures(atlas) do
@@ -304,7 +304,7 @@ defmodule Cauldron2D.Net.Atlas do
     Raster.from_rgba(width, height, IO.iodata_to_binary(:array.to_list(canvas)))
   end
 
-  defp recoloured(raster, fun) do
+  defp recolored(raster, fun) do
     rgba =
       for <<r, g, b, a <- Raster.to_rgba_binary(raster)>>, into: <<>> do
         {r, g, b, a} = fun.({r, g, b, a})

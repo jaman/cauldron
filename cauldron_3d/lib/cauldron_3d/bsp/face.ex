@@ -70,7 +70,7 @@ defmodule Cauldron3D.Bsp.Face do
     do: {div(s_extent, luxel) + 1, div(t_extent, luxel) + 1}
 
   @doc "The middle of the face's corners."
-  @spec centre(t()) :: Vec.t()
-  def centre(%__MODULE__{points: points}),
+  @spec center(t()) :: Vec.t()
+  def center(%__MODULE__{points: points}),
     do: points |> Enum.reduce(&Vec.add/2) |> Vec.scale(1 / length(points))
 end

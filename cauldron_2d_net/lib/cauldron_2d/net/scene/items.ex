@@ -10,12 +10,12 @@ defmodule Cauldron2D.Net.Scene.Items do
 
     * mover — `[art, x, y, heading, tint]`, `heading` and `tint` `null` when absent
     * label — `[text, x, y, [r, g, b], scale, [r, g, b] | null]`, the last the background
-    * volume — `%{at, shape, colour, strength, falloff}`: `at` `[x, y]` or `[x, y, z]`,
-      `shape` `[kind, ...]` (`:cells` as `["cells", [[x, y], ...], height]`), `colour`
+    * volume — `%{at, shape, color, strength, falloff}`: `at` `[x, y]` or `[x, y, z]`,
+      `shape` `[kind, ...]` (`:cells` as `["cells", [[x, y], ...], height]`), `color`
       `[r, g, b]`, `falloff` `"depth"`, `"flat"` or `"shell"`
     * screen item — `[kind, ...]` in the order `Cauldron2D.Screen` lists the item's
-      parts, points and sizes as pairs, colours as lists, the options last as an object
-      whose colours are lists and whose atoms are strings; `:pane` as `"pane"`
+      parts, points and sizes as pairs, colors as lists, the options last as an object
+      whose colors are lists and whose atoms are strings; `:pane` as `"pane"`
     * outline — `[left, top, right, bottom, [r, g, b, a]]`
 
   Only the shapes `Cauldron2D.Projection.Volume.Shapes` knows go over the wire;
@@ -25,9 +25,9 @@ defmodule Cauldron2D.Net.Scene.Items do
   alias Cauldron2D.Projection.Volume.Shapes
 
   @option_atoms ~w(anchor pivot align direction falloff)a
-  @option_colours ~w(colour shadow outline tint background)a
-  @anchors ~w(top_left top top_right left centre right bottom_left bottom bottom_right)a
-  @words @anchors ++ ~w(up down left right centre center depth flat shell)a
+  @option_colors ~w(color shadow outline tint background)a
+  @anchors ~w(top_left top top_right left center right bottom_left bottom bottom_right)a
+  @words @anchors ++ ~w(up down left right center depth flat shell)a
 
   @doc "An art's name on the wire."
   @spec art_name(term()) :: String.t()
@@ -66,25 +66,25 @@ defmodule Cauldron2D.Net.Scene.Items do
 
   @doc "A label on the wire."
   @spec label(tuple()) :: list()
-  def label({text, {x, y}, colour}), do: [text, x / 1, y / 1, rgb(colour), 1, nil]
+  def label({text, {x, y}, color}), do: [text, x / 1, y / 1, rgb(color), 1, nil]
 
-  def label({text, {x, y}, colour, opts}),
+  def label({text, {x, y}, color, opts}),
     do: [
       text,
       x / 1,
       y / 1,
-      rgb(colour),
+      rgb(color),
       Keyword.get(opts, :scale, 1),
       rgb(Keyword.get(opts, :background))
     ]
 
   @doc "A label read back."
   @spec read_label(list()) :: tuple()
-  def read_label([text, x, y, colour, 1, nil]), do: {text, {x, y}, tuple(colour)}
+  def read_label([text, x, y, color, 1, nil]), do: {text, {x, y}, tuple(color)}
 
-  def read_label([text, x, y, colour, scale, background]),
+  def read_label([text, x, y, color, scale, background]),
     do:
-      {text, {x, y}, tuple(colour),
+      {text, {x, y}, tuple(color),
        [scale: scale] ++ if(background, do: [background: tuple(background)], else: [])}
 
   @doc "A volume on the wire."
@@ -95,7 +95,7 @@ defmodule Cauldron2D.Net.Scene.Items do
     %{
       at: Tuple.to_list(volume.at),
       shape: shape(Map.get(volume, :shape, {:sphere, 1.0, 0.0})),
-      colour: rgb(Map.get(volume, :colour, {255, 255, 255})),
+      color: rgb(Map.get(volume, :color, {255, 255, 255})),
       strength: Map.get(volume, :strength, 0.5),
       falloff: Atom.to_string(Map.get(volume, :falloff, :depth))
     }
@@ -107,7 +107,7 @@ defmodule Cauldron2D.Net.Scene.Items do
     %{
       at: List.to_tuple(fetch(volume, :at)),
       shape: read_shape(fetch(volume, :shape)),
-      colour: tuple(fetch(volume, :colour)),
+      color: tuple(fetch(volume, :color)),
       strength: fetch(volume, :strength),
       falloff: word(fetch(volume, :falloff))
     }
@@ -133,13 +133,13 @@ defmodule Cauldron2D.Net.Scene.Items do
 
   @doc "An outline on the wire."
   @spec outline(tuple()) :: list()
-  def outline({{left, top, right, bottom}, colour}),
-    do: [left / 1, top / 1, right / 1, bottom / 1, Tuple.to_list(colour)]
+  def outline({{left, top, right, bottom}, color}),
+    do: [left / 1, top / 1, right / 1, bottom / 1, Tuple.to_list(color)]
 
   @doc "An outline read back."
   @spec read_outline(list()) :: tuple()
-  def read_outline([left, top, right, bottom, colour]),
-    do: {{left, top, right, bottom}, List.to_tuple(colour)}
+  def read_outline([left, top, right, bottom, color]),
+    do: {{left, top, right, bottom}, List.to_tuple(color)}
 
   @doc "A tint's name on the wire, `nil` for none."
   @spec tint_name(atom() | nil) :: String.t() | nil
@@ -187,7 +187,7 @@ defmodule Cauldron2D.Net.Scene.Items do
 
   defp options(opts) do
     Map.new(opts, fn
-      {key, value} when key in @option_colours -> {Atom.to_string(key), rgb_any(value)}
+      {key, value} when key in @option_colors -> {Atom.to_string(key), rgb_any(value)}
       {key, value} when key in @option_atoms -> {Atom.to_string(key), Atom.to_string(value)}
       {key, value} -> {Atom.to_string(key), value}
     end)
@@ -198,7 +198,7 @@ defmodule Cauldron2D.Net.Scene.Items do
       key = String.to_existing_atom(key)
 
       cond do
-        key in @option_colours and is_list(value) -> {key, List.to_tuple(value)}
+        key in @option_colors and is_list(value) -> {key, List.to_tuple(value)}
         key in @option_atoms -> {key, word(value)}
         true -> {key, value}
       end
@@ -227,8 +227,8 @@ defmodule Cauldron2D.Net.Scene.Items do
   defp number(value), do: value / 1
 
   defp rgb(nil), do: nil
-  defp rgb(colour) when is_tuple(colour), do: Tuple.to_list(colour)
-  defp rgb_any(colour) when is_tuple(colour), do: Tuple.to_list(colour)
+  defp rgb(color) when is_tuple(color), do: Tuple.to_list(color)
+  defp rgb_any(color) when is_tuple(color), do: Tuple.to_list(color)
   defp rgb_any(other), do: other
 
   defp tuple(list) when is_list(list), do: List.to_tuple(list)

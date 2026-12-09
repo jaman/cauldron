@@ -9,7 +9,7 @@
   assets: [
     jar: [prompt: "a round terracotta clay water jar with a dark rim, seen from the side", fit: {16, 16}, count: 4],
     squall: [
-      prompt: "a plump grey-violet storm cloud with a cheeky smiling face, two round eyes, rosy cheeks",
+      prompt: "a plump gray-violet storm cloud with a cheeky smiling face, two round eyes, rosy cheeks",
       size: {768, 512},
       fit: {48, 32},
       count: 4
@@ -17,7 +17,7 @@
     squall_grin: [
       from: :squall,
       prompt:
-        "the same cloud, now with a wide mischievous toothy grin and narrowed gleeful eyes; keep its shape, colours, pixel style and the flat magenta background",
+        "the same cloud, now with a wide mischievous toothy grin and narrowed gleeful eyes; keep its shape, colors, pixel style and the flat magenta background",
       fit: {48, 32},
       count: 4
     ],

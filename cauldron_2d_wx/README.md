@@ -122,7 +122,7 @@ size. It shows a picture the link sends, or draws a scene the link decodes with
 
 Options to `new/2`:
 
-* `:size`, `:scale`, `:hud`, `:hud_size`, `:hud_colours` and `:font` set the canvas and
+* `:size`, `:scale`, `:hud`, `:hud_size`, `:hud_colors` and `:font` set the canvas and
   the hud panel.
 * `:on_over`, `:on_closed` and `:on_refused` are called at the end of a round, when the
   link ends and when the join is refused.
@@ -158,7 +158,7 @@ The window takes a link and shows what arrives on it. The links come from
 (`Cauldron.Net.Session`), so the window gets the same picture or scene, the same
 menu, and the same reading of its input as a browser. That package also gives the speaker
 (`Cauldron.Net.Sound`). The worlds, the atlas, the renderer and the
-`Cauldron.Client.Game` behaviour come from `cauldron_2d`. Sound is the world's
+`Cauldron.Client.Game` behavior come from `cauldron_2d`. Sound is the world's
 `Cauldron.Audio`, played through `tuning_fork`.
 
 ## License

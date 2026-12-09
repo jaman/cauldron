@@ -11,7 +11,7 @@ input, sound, saving and testing, then the 2D engine, then the front ends, then 
 smaller tools.
 
 **Part two — Working on Cauldron** is for someone changing the engine. It explains the
-package boundaries, how a frame is made, the behaviours a new front end or renderer
+package boundaries, how a frame is made, the behaviors a new front end or renderer
 implements, and the commands and rules a change is held to.
 
 If you are new to the engine, read part one in order. If you are looking for one answer,

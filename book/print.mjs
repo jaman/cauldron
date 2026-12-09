@@ -8,7 +8,7 @@
 // prints it and puts the page number in the footer.
 
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -37,6 +37,11 @@ if (!chrome) {
   process.exit(2);
 }
 
+// A wedged renderer, a stalled printer or a dropped socket must not hang the
+// script forever; every wait below gives up after this long. See "Printing the
+// PDF" in book/contributing.md before changing the default.
+const CALL_TIMEOUT = Number(process.env.CDP_TIMEOUT_MS || 300_000);
+
 // Node's WebSocket does not keep the event loop alive by itself; this
 // interval does, so the awaits below can wait for the browser's answers.
 const keepalive = setInterval(() => {}, 1000);
@@ -56,8 +61,61 @@ const browser = spawn(
     "--remote-debugging-port=0",
     "about:blank",
   ],
-  { stdio: "ignore" },
+  // detached puts the browser in its own process group, so cleanup can signal
+  // everything it spawned. Killing only the direct child would orphan Chrome
+  // when CHROME_PATH points at a wrapper script instead of the binary.
+  { stdio: "ignore", detached: true },
 );
+
+// Everything this script waits on hangs off the browser: the DevTools port,
+// the WebSocket, a CDP call, the page load event. If the browser or its socket
+// goes away, all of them must be failed, or the finally block below — the only
+// thing that kills Chrome — never runs and a headless Chrome is orphaned.
+const waiters = new Set();
+
+function failWaiters(error) {
+  for (const fail of [...waiters]) fail(error);
+  waiters.clear();
+}
+
+browser.once("exit", (code, signal) => {
+  failWaiters(new Error(`Chrome exited before printing finished (${signal ?? `code ${code}`}).`));
+});
+browser.once("error", (error) => failWaiters(error));
+
+// Ctrl-C must not skip cleanup: a bare signal kills Node without running the
+// finally block, so turn it into the same rejection the other failures use.
+let interruptedBy = null;
+
+for (const [signal, code] of [
+  ["SIGINT", 130],
+  ["SIGTERM", 143],
+  ["SIGHUP", 129],
+]) {
+  process.once(signal, () => {
+    interruptedBy = code;
+    const waiting = waiters.size;
+
+    // Nothing is awaiting an answer, so no rejection will reach the finally
+    // block: clean up here and leave.
+    if (waiting === 0) {
+      signalBrowser(browser, "SIGKILL");
+      try {
+        rmSync(profile, { recursive: true, force: true });
+      } catch {
+        // best effort
+      }
+      process.exit(code);
+    }
+
+    failWaiters(new Error(`Interrupted (${signal}).`));
+  });
+}
+
+// Last-ditch guard: however this process ends, do not leave a browser behind.
+process.on("exit", () => {
+  if (browser.exitCode === null || browser.signalCode === null) signalBrowser(browser, "SIGKILL");
+});
 
 let socket;
 
@@ -130,10 +188,15 @@ try {
 
   await writeFile(resolve(pdfPath), Buffer.concat(parts));
   console.log(`Wrote ${resolve(pdfPath)}`);
+} catch (error) {
+  console.error(`print: ${error.message}`);
+  process.exitCode = interruptedBy ?? 1;
 } finally {
   if (socket && socket.readyState === WebSocket.OPEN) socket.close();
-  browser.kill("SIGTERM");
   clearInterval(keepalive);
+  // Chrome keeps writing to the profile while it shuts down, so the directory
+  // can only be removed once the process is really gone.
+  await stopBrowser(browser);
   await rm(profile, { recursive: true, force: true }).catch(() => {});
 }
 
@@ -146,6 +209,7 @@ async function waitForPort(file) {
     } catch {
       // not written yet
     }
+    if (browser.exitCode !== null || browser.signalCode !== null) break;
     await new Promise((done) => setTimeout(done, 100));
   }
   throw new Error("Chrome did not open its debugging port.");
@@ -153,27 +217,74 @@ async function waitForPort(file) {
 
 function once(target, name) {
   return new Promise((done, fail) => {
-    target.addEventListener(name, () => done(), { once: true });
-    target.addEventListener("error", (error) => fail(error), { once: true });
+    const settle = () => {
+      target.removeEventListener(name, onName);
+      target.removeEventListener("close", onClose);
+      target.removeEventListener("error", onError);
+      waiters.delete(abort);
+    };
+    const abort = (error) => {
+      settle();
+      fail(error);
+    };
+    const onName = () => {
+      settle();
+      done();
+    };
+    const onClose = () => abort(new Error("The connection to Chrome closed before it opened."));
+    const onError = () => abort(new Error("The connection to Chrome failed before it opened."));
+
+    target.addEventListener(name, onName);
+    target.addEventListener("close", onClose);
+    target.addEventListener("error", onError);
+    waiters.add(abort);
   });
 }
 
 function event(target, method, sessionId) {
-  return new Promise((done) => {
+  return new Promise((done, fail) => {
+    const settle = () => {
+      clearTimeout(timer);
+      target.removeEventListener("message", listener);
+      target.removeEventListener("close", onClose);
+      target.removeEventListener("error", onError);
+      waiters.delete(abort);
+    };
+    const abort = (error) => {
+      settle();
+      fail(error);
+    };
     const listener = (message) => {
       const decoded = JSON.parse(message.data);
       if (decoded.method === method && (decoded.sessionId || null) === (sessionId || null)) {
-        target.removeEventListener("message", listener);
+        settle();
         done(decoded.params);
       }
     };
+    const onClose = () => abort(new Error(`The connection to Chrome closed before ${method}.`));
+    const onError = () => abort(new Error(`The connection to Chrome failed before ${method}.`));
+    const timer = setTimeout(
+      () => abort(new Error(`${method} did not fire within ${CALL_TIMEOUT / 1000}s.`)),
+      CALL_TIMEOUT,
+    );
+
     target.addEventListener("message", listener);
+    target.addEventListener("close", onClose);
+    target.addEventListener("error", onError);
+    waiters.add(abort);
   });
 }
 
 function cdp(target) {
   let next = 0;
   const pending = new Map();
+
+  // Any call still awaiting an answer can never get one once the socket is
+  // gone, so reject them all instead of leaving the script asleep forever.
+  const drop = (error) => {
+    for (const { fail } of [...pending.values()]) fail(error);
+    pending.clear();
+  };
 
   target.addEventListener("message", (message) => {
     const decoded = JSON.parse(message.data);
@@ -185,10 +296,77 @@ function cdp(target) {
     else done(decoded.result);
   });
 
+  target.addEventListener("close", () => drop(new Error("The connection to Chrome closed.")));
+  target.addEventListener("error", () => drop(new Error("The connection to Chrome failed.")));
+  waiters.add(drop);
+
   return (method, params = {}, sessionId = null) =>
     new Promise((done, fail) => {
+      if (target.readyState !== WebSocket.OPEN) {
+        fail(new Error(`${method}: not connected to Chrome.`));
+        return;
+      }
+
       const id = (next += 1);
-      pending.set(id, { done, fail });
+      const timer = setTimeout(() => {
+        if (!pending.has(id)) return;
+        pending.delete(id);
+        fail(new Error(`${method} did not answer within ${CALL_TIMEOUT / 1000}s.`));
+      }, CALL_TIMEOUT);
+
+      pending.set(id, {
+        done: (value) => {
+          clearTimeout(timer);
+          done(value);
+        },
+        fail: (error) => {
+          clearTimeout(timer);
+          fail(error);
+        },
+      });
+
       target.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
     });
+}
+
+// Ends the browser: SIGTERM first so Chrome can flush its profile, a short
+// grace period, then SIGKILL for anything still standing.
+async function stopBrowser(browser) {
+  signalBrowser(browser, "SIGTERM");
+  if (!(await waitForExit(browser, 5000))) signalBrowser(browser, "SIGKILL");
+  // Helper processes can outlive the main one and keep the profile open.
+  signalBrowser(browser, "SIGKILL");
+  await new Promise((done) => setTimeout(done, 200));
+}
+
+// Chrome is its own process group leader (see spawn above); signal the whole
+// group so helpers and wrapper-launched children go too. Fall back to the
+// direct child if there is no group to signal.
+function signalBrowser(browser, signal) {
+  try {
+    process.kill(-browser.pid, signal);
+    return;
+  } catch {
+    // no such group: either it is gone or it was never detached
+  }
+  try {
+    browser.kill(signal);
+  } catch {
+    // already exited
+  }
+}
+
+function waitForExit(browser, ms) {
+  if (browser.exitCode !== null || browser.signalCode !== null) return Promise.resolve(true);
+  return new Promise((done) => {
+    const onExit = () => {
+      clearTimeout(timer);
+      done(true);
+    };
+    const timer = setTimeout(() => {
+      browser.removeListener("exit", onExit);
+      done(false);
+    }, ms);
+    browser.once("exit", onExit);
+  });
 }

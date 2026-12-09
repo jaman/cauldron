@@ -34,7 +34,7 @@ defmodule CauldronNative.Location do
 
   @doc """
   Positions as the phone moves, each answered `{:ok, reading}` to `tag`, until `stop/0`.
-  A second `watch/2` replaces the first. Option `distance`: metres moved between readings
+  A second `watch/2` replaces the first. Option `distance`: meters moved between readings
   (default `10`). On tvOS, where the device stays put, it answers one reading.
   """
   @spec watch(term(), keyword()) :: :ok

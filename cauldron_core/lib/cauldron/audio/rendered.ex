@@ -7,7 +7,7 @@ defmodule Cauldron.Audio.Rendered do
       pcm = Cauldron.Audio.Rendered.fetch(voice, 44_100)
 
   Voices are deterministic, so a rendering is the sound; a stage replays it in place of
-  synthesising it again.
+  synthesizing it again.
   """
 
   use GenServer
@@ -19,7 +19,7 @@ defmodule Cauldron.Audio.Rendered do
   @doc false
   def start_link(opts \\ []), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
-  @doc "The mono rendering of `voice` at `rate`, at unit gain and centred, rendered now if it was not before."
+  @doc "The mono rendering of `voice` at `rate`, at unit gain and centered, rendered now if it was not before."
   @spec fetch(Voice.t(), pos_integer()) :: binary()
   def fetch(%TuningFork.Voice{} = voice, rate) do
     plain = %{voice | gain: 1.0, pan: 0.0}

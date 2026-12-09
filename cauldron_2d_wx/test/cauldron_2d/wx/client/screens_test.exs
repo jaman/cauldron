@@ -42,6 +42,7 @@ defmodule Cauldron2D.Wx.Client.ScreensTest do
         settings: %{preset: :arrows, sfx: 0.85, music: 0.35, pointer: true},
         setting: 0,
         summary: nil,
+        flow: {:play, :first, title: true},
         guide_offset: 0,
         pages: [
           %{key: :n, hint: "No sound?", title: "Sound", render: fn -> [["run the player"]] end}

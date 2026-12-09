@@ -27,7 +27,7 @@ defmodule Cauldron2D.Easel.Web.EditorLiveTest do
     assert get(conn, "/easel/assets/easel.css").status == 200
   end
 
-  test "painting, tools, colours, frames, undo, save and install, over the wire", %{
+  test "painting, tools, colors, frames, undo, save and install, over the wire", %{
     conn: conn,
     dir: dir
   } do
@@ -57,11 +57,11 @@ defmodule Cauldron2D.Easel.Web.EditorLiveTest do
     render_hook(view, "key", %{"key" => ","})
     assert render(view) =~ "frame 1/2"
 
-    render_submit(view, "add_colour", %{"key" => "R", "colour" => "#ff0000"})
-    assert Easel.colour(easel(view), "R") == {255, 0, 0, 255}
+    render_submit(view, "add_color", %{"key" => "R", "color" => "#ff0000"})
+    assert Easel.color(easel(view), "R") == {255, 0, 0, 255}
     assert :sys.get_state(view.pid).socket.assigns.key == "R"
 
-    render_submit(view, "glyph", %{"glyph" => "*", "colour" => "#00ff00"})
+    render_submit(view, "glyph", %{"glyph" => "*", "color" => "#00ff00"})
     assert File.read!(Path.join(dir, "atlas.txt")) =~ "gem\t* \t#00ff00"
 
     Cauldron2D.Atlas.subscribe(:easel_web_test)
@@ -113,12 +113,12 @@ defmodule Cauldron2D.Easel.Web.EditorLiveDeriveTest do
       view
       |> form("form[phx-submit=derive]", %{
         "name" => "ruby",
-        "line" => "from gem; colour G #ff0000; flip h"
+        "line" => "from gem; color G #ff0000; flip h"
       })
       |> render_submit()
 
     assert html =~ "ruby"
-    assert html =~ "from gem; colour G #ff0000; flip h"
+    assert html =~ "from gem; color G #ff0000; flip h"
     assert File.read!(Path.join(dir, "atlas.txt")) =~ "ruby\t\t\t\tfrom gem"
 
     html =

@@ -21,7 +21,7 @@ object CauldronAssets {
         context.resources.getIdentifier(resourceName(name), "drawable", context.packageName)
 
     @SuppressLint("DiscouragedApi")
-    fun colour(context: Context, name: String): Int =
+    fun color(context: Context, name: String): Int =
         context.resources.getIdentifier(resourceName(name), "color", context.packageName)
 
     fun vector(context: Context, id: Int): Boolean {
@@ -35,8 +35,8 @@ object CauldronAssets {
 fun cauldronAsset(name: String): Int = CauldronAssets.drawable(LocalContext.current, name)
 
 @Composable
-fun cauldronAssetColour(name: String): Color {
-    val id = CauldronAssets.colour(LocalContext.current, name)
+fun cauldronAssetColor(name: String): Color {
+    val id = CauldronAssets.color(LocalContext.current, name)
     return if (id == 0) Color.Unspecified else colorResource(id)
 }
 

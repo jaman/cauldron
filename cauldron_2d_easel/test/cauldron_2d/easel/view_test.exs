@@ -4,7 +4,7 @@ defmodule Cauldron2D.Easel.ViewTest do
   alias Cauldron2D.Easel
   alias Cauldron2D.Easel.View
 
-  test "the payload carries the frame as colours, the ghost, the palette and the counts" do
+  test "the payload carries the frame as colors, the ghost, the palette and the counts" do
     easel =
       Easel.new(2, 1, palette: [{"R", :red}, {"T", "#00ff0080"}])
       |> Easel.paint({0, 0}, "R")

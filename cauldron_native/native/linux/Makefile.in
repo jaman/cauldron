@@ -1,0 +1,28 @@
+CC ?= {{cc}}
+PKG_CONFIG ?= pkg-config
+PKG_CFLAGS := $(shell $(PKG_CONFIG) --cflags {{pkg_config_packages}})
+PKG_LIBS := $(shell $(PKG_CONFIG) --libs {{pkg_config_packages}})
+
+CFLAGS := {{cflags}} $(PKG_CFLAGS)
+LDFLAGS := {{ldflags}} $(PKG_LIBS)
+
+SOURCES := {{sources}}
+LINKED := {{linked}}
+DIST_DIR := dist/{{slug}}
+TARGET := $(DIST_DIR)/{{slug}}
+
+.PHONY: all clean
+
+all: $(TARGET)
+
+$(TARGET): $(SOURCES)
+	mkdir -p $(DIST_DIR) $(DIST_DIR)/lib $(DIST_DIR)/share/applications
+	$(CC) $(CFLAGS) -o $(TARGET) $(SOURCES) $(LINKED) $(LDFLAGS)
+	rm -rf $(DIST_DIR)/otp
+	cp -R otp $(DIST_DIR)/otp
+	if [ -d lib ] && [ -n "$$(ls -A lib 2>/dev/null)" ]; then cp -R lib/. $(DIST_DIR)/lib/; fi
+	cp share/applications/{{app_id}}.desktop $(DIST_DIR)/share/applications/
+	if [ -d share/icons ]; then cp -R share/icons $(DIST_DIR)/share/; fi
+
+clean:
+	rm -rf dist

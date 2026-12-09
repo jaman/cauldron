@@ -185,19 +185,21 @@ type lists every key.
 
 | Module | What it does |
 | --- | --- |
-| `Cauldron2D.Atlas` | Holds the tiles. Each has a sprite or frames, a glyph and a colour. Build one in code or load it from a directory of `.png` and `.pic` files. `subscribe/1` reports changes. |
+| `Cauldron2D.Atlas` | Holds the tiles. Each has a sprite or frames, a glyph and a color. Build one in code or load it from a directory of `.png` and `.pic` files. `subscribe/1` reports changes. |
 | `Cauldron2D.Picture` | Makes pictures for art: sprites written as text, outlines turned to every heading, `.png` and `.pic` files read, and flips, turns, tints, scaling and frames cut from a strip. |
 | `Cauldron2D.Shapes` | Draws lines, rectangles, circles and polygons onto a picture. |
 | `Cauldron2D.Raster` | A picture's pixels: make one, read and set pixels, crop, convert to and from RGBA bytes. |
 | `Cauldron2D.Font` | An atlas's pixel font: how wide and tall text is, where each glyph goes, and the text drawn. |
-| `Cauldron2D.Palette` | The colour names pictures and huds use, as RGB. |
+| `Cauldron2D.Palette` | The color names pictures and huds use, as RGB. |
 | `Cauldron2D.Draw` | Draws a scene as one picture: the world from the atlas in its projection, its parallax layers, movers, labels and volumes, and over them its `:screen` and `:outlines`. Every front end shows this picture. |
 | `Cauldron2D.Sheet` | Packs an atlas onto one raster with an index of where each art sits. |
 | `Cauldron2D.Surface` | Composites a grid of cells, movers and labels into one raster. |
 | `Cauldron2D.Camera` | Picks the part of the world on screen and keeps it inside a level's edges. `Camera.Follow` trails a target, with a deadzone, and shakes. |
 | `Cauldron2D.Renderer` | Detects whether the terminal shows pixels or only glyphs. |
 | `Cauldron2D.Projection.Oblique`, `Projection.Iso`, `Projection.Mode7`, `Projection.FirstPerson` | Draw the same world from above and in front, as an isometric picture, as a ground plane in perspective, or from inside it. |
-| `Cauldron2D.Projection.Volume` | Tints what is seen through coloured regions of space, in every projection. |
+| `Cauldron2D.Projection.Volume` | Tints what is seen through colored regions of space, in every projection. |
+| `Cauldron2D.Projection.Reveal` | Keeps a mover in sight behind walls in the isometric and oblique views: a silhouette, a ghost, the walls fading or cut away. |
+| `Cauldron2D.Projection.Lighting`, `Projection.Light` | Light the world in every projection: an ambient light, lamps baked per tile, and lights that move worked out per pixel in C, with shadows from standing arts. |
 | `Cauldron2D.Parallax` | Draws background layers that each move at their own share of the camera's motion. |
 | `Cauldron2D.Render`, `Cauldron2D.DrawList`, `Cauldron2D.Blend`, `Cauldron2D.Fit` | Draw a frame from placed pictures, blend RGBA, and fit a fixed-shape frame into a pane. |
 | `Cauldron2D.Minimap` | Draws the whole map in a few rows of braille. |
@@ -221,7 +223,7 @@ type lists every key.
 | `Cauldron2D.Route`, `Cauldron2D.Steer` | Walk a found route a step at a time, and chase a target round corners. |
 | `Cauldron2D.Grid.Ray` | Cast a line across tiles for line of sight and shots that hit at once, every tile it crosses in order. |
 | `Cauldron2D.Steering` | Steer things that move freely: seek, flee, arrive, pursue, evade, wander and separation, blended, turned at a limited force. |
-| `Cauldron.Ease`, `Cauldron.Tween` | Ease a change along the usual curves, and run a number, point or colour from one value to another over a time. |
+| `Cauldron.Ease`, `Cauldron.Tween` | Ease a change along the usual curves, and run a number, point or color from one value to another over a time. |
 | `Cauldron.States`, `Cauldron.Thinkers` | Run state tables for actors, counted in ticks or in seconds with the time spent in each state kept, and things that change by themselves each tick, in a fixed order. |
 | `Cauldron2D.Sectors.*` | Run levels made of sectors with their own floor and ceiling heights. They cover the map, BSP, movement, sight, lighting, the automap and the view. |
 
@@ -327,8 +329,8 @@ arrives late runs frames again, and how the two worlds keep pace.
 ### The atlas manifest
 
 `atlas.txt` beside an art directory's pictures gives each art, one a line and
-tab-separated: its name, glyph (two columns), colour (`#rrggbb`), frames a second, a
-derivation from another art, its height in storeys, its faces
+tab-separated: its name, glyph (two columns), color (`#rrggbb`), frames a second, a
+derivation from another art, its height in stories, its faces
 (`top=ART side=ART south=ART`), its poses (`front=ART back=ART side=ART`) and how tall
 it stands in tiles as a billboard. An empty field leaves that setting to the picture.
 `Cauldron2D.Atlas.Manifest` has the details and examples.
@@ -371,7 +373,7 @@ it is wide, so the tile stays square on screen.
 
 ### Text mode
 
-On a terminal without a pixel protocol, the same cells are drawn as two-cell coloured
+On a terminal without a pixel protocol, the same cells are drawn as two-cell colored
 glyphs. `Cauldron2D.Drafter.Surface` can also draw the frame as braille or as block
 characters. A mover in text mode lands in the nearest cell, so you need pixels to see
 sub-tile positions.

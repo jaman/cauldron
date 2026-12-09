@@ -76,10 +76,25 @@ defmodule Cauldron.Audio.Music do
           optional(:fingerprint) => String.t(),
           optional(:render) => :ahead | :on_cue | :ready
         }
+  @type stinger :: %{
+          required(:name) => term(),
+          required(:piece) => String.t(),
+          required(:section) => term(),
+          required(:at) => number(),
+          optional(:duck_db) => number()
+        }
   @type cue :: %{
           required(:piece) => String.t(),
           required(:section) => atom(),
-          optional(:layers) => %{atom() => number()}
+          optional(:layers) => %{atom() => number()},
+          optional(:at) => :now | :next_bar,
+          optional(:fade) => number(),
+          optional(:from) => number(),
+          optional(:change) => term(),
+          optional(:cutoffs) => %{term() => number()},
+          optional(:scale) => number(),
+          optional(:stingers) => [stinger()],
+          optional(:time) => number()
         }
   @type t :: %{
           pieces: map(),
@@ -93,7 +108,7 @@ defmodule Cauldron.Audio.Music do
 
   @doc """
   Fetch every recording and soundfont `pieces` play, in the background, so that their
-  first bars are not synthesised while the files arrive. Walks the first 64
+  first bars are not synthesized while the files arrive. Walks the first 64
   cycles of every chain; a chain that does not read is skipped. Returns at once.
   """
   @spec prefetch([{String.t(), spec()}]) :: :ok
@@ -182,7 +197,14 @@ defmodule Cauldron.Audio.Music do
       requested: MapSet.new(),
       rendering: 0,
       live: false,
-      static: Keyword.get(opts, :static, false)
+      static: Keyword.get(opts, :static, false),
+      change: nil,
+      duck: 1.0,
+      duck_token: nil,
+      seen: MapSet.new(),
+      filtered: %{},
+      filtering: MapSet.new(),
+      cap: nil
     }
 
   @doc false
@@ -201,7 +223,7 @@ defmodule Cauldron.Audio.Music do
           %{director | queue: director.queue ++ stems(name, spec, Map.keys(spec.sections))}
       end
 
-    {:ok, director |> prioritise() |> start_renders(owner, state)}
+    {:ok, director |> prioritize() |> start_renders(owner, state)}
   end
 
   def handle({:cue, _cue}, %{static: true, playing: playing} = director, _owner, _state)
@@ -219,9 +241,15 @@ defmodule Cauldron.Audio.Music do
 
   def handle({:cue, cue}, director, owner, state) do
     director =
-      %{director | wanted: cue} |> request(cue) |> prioritise() |> start_renders(owner, state)
+      %{director | wanted: cue} |> request(cue) |> prioritize() |> start_renders(owner, state)
 
-    {:ok, apply_cue(director, state)}
+    director = director |> filter_wanted(owner, state) |> apply_cue(state)
+    {:ok, stingers(director, cue, owner, state)}
+  end
+
+  def handle({:cap, hz}, director, owner, state) do
+    director = %{director | cap: hz} |> filter_wanted(owner, state) |> apply_cue(state)
+    {:ok, director}
   end
 
   def handle({:level, _music}, %{live: false} = director, _owner, _state), do: {:ok, director}
@@ -243,6 +271,31 @@ defmodule Cauldron.Audio.Music do
   def handle(:current, director, _owner, _state), do: {director.playing, director}
 
   @doc false
+  def handle_info({:unduck, token}, %{duck_token: token} = director, _owner, state) do
+    director = %{director | duck: 1.0, duck_token: nil}
+    regain(director, state)
+    director
+  end
+
+  def handle_info({:unduck, _old}, director, _owner, _state), do: director
+
+  def handle_info({:filtered, key, layer, hz, pcm}, director, _owner, state) do
+    director = %{
+      director
+      | filtered: Map.put(director.filtered, {key, layer, hz}, pcm),
+        filtering: MapSet.delete(director.filtering, {key, layer, hz})
+    }
+
+    if director.playing == key and wanted_cutoff(director, layer) == hz and state.stage,
+      do:
+        Stage.layers(state.stage, %{layer => pcm},
+          keep: true,
+          gains: %{layer => gain_of(director, layer)}
+        )
+
+    director
+  end
+
   def handle_info({:stem, piece, section, layer, pcm}, director, owner, state) do
     key = {piece, section}
     stems = director.rendered |> Map.get(key, %{}) |> Map.put(layer, pcm)
@@ -333,9 +386,9 @@ defmodule Cauldron.Audio.Music do
     }
   end
 
-  defp prioritise(%{wanted: nil} = director), do: director
+  defp prioritize(%{wanted: nil} = director), do: director
 
-  defp prioritise(%{wanted: %{piece: piece, section: section}, queue: queue} = director) do
+  defp prioritize(%{wanted: %{piece: piece, section: section}, queue: queue} = director) do
     {first, rest} = Enum.split_with(queue, fn {p, s, _, _, _} -> p == piece and s == section end)
     %{director | queue: first ++ rest}
   end
@@ -442,7 +495,7 @@ defmodule Cauldron.Audio.Music do
 
     case Map.get(director.rendered, key) do
       %{static: _} = stems ->
-        play(director, Map.get(director.pieces, cue.piece), key, stems, %{}, state)
+        play(director, key, stems, state)
 
       _not_ready ->
         director
@@ -456,16 +509,16 @@ defmodule Cauldron.Audio.Music do
          {:ok, wanted} <- Map.fetch(spec.sections, cue.section) do
       if live?(wanted),
         do: perform(director, spec, key, cue, state),
-        else: play_rendered(director, spec, key, wanted, cue, state)
+        else: play_rendered(director, key, wanted, state)
     else
       _unknown -> director
     end
   end
 
-  defp play_rendered(director, spec, key, wanted, cue, state) do
+  defp play_rendered(director, key, wanted, state) do
     case Map.get(director.rendered, key) do
       stems when is_map(stems) and map_size(stems) == map_size(wanted) ->
-        play(director, spec, key, stems, Map.get(cue, :layers, %{}), state)
+        play(director, key, stems, state)
 
       _not_ready ->
         director
@@ -511,16 +564,166 @@ defmodule Cauldron.Audio.Music do
     pattern
   end
 
-  defp play(%{playing: key} = director, _spec, key, _stems, gains, state) do
-    Stage.layer_gains(state.stage, gains)
-    director
+  defp play(%{playing: key, wanted: cue} = director, key, stems, state) do
+    if Map.has_key?(cue, :change) and cue.change != director.change,
+      do: start(director, key, stems, cue, state),
+      else: regain(director, state)
+
+    if Map.has_key?(cue, :change), do: %{director | change: cue.change}, else: director
   end
 
-  defp play(director, _spec, key, stems, gains, state) do
+  defp play(%{wanted: cue} = director, key, stems, state) do
     if director.live, do: Stage.stop_pattern(state.stage)
-    opts = [gains: gains, fade_ms: @fade_ms] ++ bar_opt(director, state.rate)
+    start(director, key, stems, cue, state)
+    forget_others(%{director | playing: key, live: false, change: Map.get(cue, :change)}, key)
+  end
+
+  defp start(director, key, stems, cue, state) do
+    stems = stems |> with_filters(director, key) |> from(Map.get(cue, :from), state)
+    fade_ms = cue |> Map.get(:fade, @fade_ms / 1000) |> Kernel.*(1000) |> round()
+
+    opts =
+      [gains: layer_gains(director, cue), fade_ms: fade_ms, from_start: Map.has_key?(cue, :from)] ++
+        if(Map.get(cue, :at) == :now, do: [], else: bar_opt(director, state.rate))
+
     Stage.layers(state.stage, stems, opts)
-    forget_others(%{director | playing: key, live: false}, key)
+  end
+
+  defp regain(%{wanted: nil}, _state), do: :ok
+  defp regain(_director, %{stage: nil}), do: :ok
+
+  defp regain(director, state),
+    do: Stage.layer_gains(state.stage, layer_gains(director, director.wanted))
+
+  defp layer_gains(%{static: true}, _cue), do: %{}
+  defp layer_gains(director, cue), do: gains(director, cue)
+
+  defp gains(director, cue) do
+    scale = Map.get(cue, :scale, 1.0) * director.duck
+    cue |> Map.get(:layers, %{}) |> Map.new(fn {layer, gain} -> {layer, gain * scale} end)
+  end
+
+  defp gain_of(director, layer),
+    do: director |> gains(director.wanted) |> Map.get(layer, director.duck)
+
+  defp from(stems, nil, _state), do: stems
+
+  defp from(stems, seconds, state) do
+    frame = state.channels * 2
+
+    Map.new(stems, fn {layer, pcm} ->
+      size = byte_size(pcm)
+      offset = if size == 0, do: 0, else: rem(round(seconds * state.rate) * frame, size)
+      {layer, binary_part(pcm, offset, size - offset) <> binary_part(pcm, 0, offset)}
+    end)
+  end
+
+  defp with_filters(stems, director, key) do
+    Map.new(stems, fn {layer, pcm} ->
+      case wanted_cutoff(director, layer) do
+        nil -> {layer, pcm}
+        hz -> {layer, Map.get(director.filtered, {key, layer, hz}, pcm)}
+      end
+    end)
+  end
+
+  defp wanted_cutoff(%{wanted: nil}, _layer), do: nil
+
+  defp wanted_cutoff(%{wanted: cue, cap: cap}, layer) do
+    case Enum.reject([cue |> Map.get(:cutoffs, %{}) |> Map.get(layer), cap], &is_nil/1) do
+      [] -> nil
+      cutoffs -> cutoffs |> Enum.min() |> step()
+    end
+  end
+
+  defp step(hz) do
+    places = hz |> :math.log10() |> floor()
+    unit = :math.pow(10, places - 1)
+    round(Float.round(hz / unit) * unit)
+  end
+
+  defp filter_wanted(%{wanted: %{} = cue} = director, owner, state) do
+    key = {cue.piece, cue.section}
+
+    case Map.get(director.rendered, key) do
+      stems when is_map(stems) ->
+        Enum.reduce(stems, director, &filter_stem(&2, key, &1, owner, state))
+
+      _not_ready ->
+        director
+    end
+  end
+
+  defp filter_wanted(director, _owner, _state), do: director
+
+  defp filter_stem(director, key, {layer, pcm}, owner, state) do
+    hz = wanted_cutoff(director, layer)
+    job = {key, layer, hz}
+
+    if hz == nil or Map.has_key?(director.filtered, job) or
+         MapSet.member?(director.filtering, job) do
+      director
+    else
+      {rate, channels} = {state.rate, state.channels}
+
+      Task.start(fn ->
+        send(owner, {:music, {:filtered, key, layer, hz, lowpass(pcm, hz, rate, channels)}})
+      end)
+
+      %{director | filtering: MapSet.put(director.filtering, job)}
+    end
+  end
+
+  @doc false
+  @spec lowpass(binary(), number(), pos_integer(), 1 | 2) :: binary()
+  def lowpass(pcm, hz, rate, channels) do
+    filter = TuningFork.Filter.new(hz: hz, q: 0.8, poles: 2)
+    states = List.duplicate(TuningFork.Filter.start(filter), channels)
+
+    {out, _states} =
+      for <<sample::signed-little-16 <- pcm>>, reduce: {[], {states, 0}} do
+        {acc, {[state | rest], index}} ->
+          {value, state} = TuningFork.Filter.step(filter, sample / 32_768, state, 0.0, rate)
+          clipped = value |> max(-1.0) |> min(1.0) |> Kernel.*(32_767) |> round()
+          {[<<clipped::signed-little-16>> | acc], {rest ++ [state], index + 1}}
+      end
+
+    out |> Enum.reverse() |> IO.iodata_to_binary()
+  end
+
+  defp stingers(director, cue, owner, state) do
+    due =
+      for stinger <- Map.get(cue, :stingers, []),
+          not MapSet.member?(director.seen, {stinger.name, stinger.at}),
+          stinger.at <= Map.get(cue, :time, stinger.at),
+          do: stinger
+
+    Enum.reduce(due, director, &sting(&2, &1, owner, state))
+  end
+
+  defp sting(director, stinger, owner, state) do
+    director = %{director | seen: MapSet.put(director.seen, {stinger.name, stinger.at})}
+
+    case Map.get(director.rendered, {stinger.piece, stinger.section}) do
+      stems when is_map(stems) and map_size(stems) > 0 and state.stage != nil ->
+        mixed = stems |> Map.values() |> TuningFork.Mixer.mix()
+        Stage.play_pcm(state.stage, mixed)
+        token = make_ref()
+        length_ms = div(byte_size(mixed) * 1000, state.rate * state.channels * 2)
+        Process.send_after(owner, {:music, {:unduck, token}}, length_ms)
+
+        director = %{
+          director
+          | duck: :math.pow(10, Map.get(stinger, :duck_db, -6.0) / 20),
+            duck_token: token
+        }
+
+        regain(director, state)
+        director
+
+      _not_ready ->
+        director
+    end
   end
 
   defp bar_opt(%{playing: nil}, _rate), do: []

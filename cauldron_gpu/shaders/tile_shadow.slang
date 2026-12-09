@@ -38,8 +38,8 @@ float4 fragment_main(Varyings input) : SV_Target {
   if (layer.counts.w != 0) under = srgb_encode(under);
   float3 result = under;
   for (uint index = 0; index < layer.counts.x; index++) {
-    float3 colour = layer.palette.Load(int3(int(index), 0, 0)).rgb;
-    if (all(abs(colour - under) < 0.6 / 255.0)) {
+    float3 color = layer.palette.Load(int3(int(index), 0, 0)).rgb;
+    if (all(abs(color - under) < 0.6 / 255.0)) {
       result = layer.palette.Load(int3(int(index), 1, 0)).rgb;
       break;
     }

@@ -3,7 +3,7 @@ defmodule Cauldron2D.Atlas.ManifestTest do
 
   alias Cauldron2D.Atlas.Manifest
 
-  test "lines are name, glyph, colour and rate, any of the last three empty" do
+  test "lines are name, glyph, color and rate, any of the last three empty" do
     manifest = Manifest.parse("wall\t# \t#5a7cf0\t\nflame\tf \t\t12\nbare\n\n")
 
     assert manifest == %{
@@ -33,18 +33,18 @@ defmodule Cauldron2D.Atlas.ManifestDeriveTest do
   alias Cauldron2D.Atlas.Manifest
 
   test "a fifth field is a derivation, kept as written and rendered back" do
-    text = "knight\tK \t#2040c0\t\nknight_red\tK \t#c02020\t\tfrom knight; colour C #c02020\n"
+    text = "knight\tK \t#2040c0\t\nknight_red\tK \t#c02020\t\tfrom knight; color C #c02020\n"
     manifest = Manifest.parse(text)
 
     assert manifest.knight_red == %{
              glyph: "K ",
              color: {192, 32, 32},
-             derive: "from knight; colour C #c02020"
+             derive: "from knight; color C #c02020"
            }
 
     refute Map.has_key?(manifest.knight, :derive)
     assert Manifest.render(manifest) == text
-    assert Manifest.derived(manifest) == [knight_red: "from knight; colour C #c02020"]
+    assert Manifest.derived(manifest) == [knight_red: "from knight; color C #c02020"]
   end
 end
 

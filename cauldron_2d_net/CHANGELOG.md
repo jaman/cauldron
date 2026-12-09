@@ -1,5 +1,23 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron2D.Net.Drawer.colour/1` is `color/1`.
+  - A scene item's `:colour` option is `:color`, and the `centre` anchor word is `center`. The browser client reads the new names.
+  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- The pages offer worlds, a lobby and a way back to it only for a game whose flow has a lobby; elsewhere the title's play button goes to the game's world, the end of a round offers the title, and `/lobby` returns to the title.
+- `Cauldron2D.Net.Scene.drawable?/1` answers false for a lit scene, and for an isometric or oblique scene keeping movers in sight, so the browser is sent those as pictures.
+
+### Added
+
+- A drawer whose browser side sets `flat: true` leaves the page drawing its own canvas. A `"see_through"` push clears the page's canvas where a picture behind it shows and draws only the screen there (`Cauldron2D.Net.Drawer.screen/2`), for `Cauldron3D.Net.Mixed`.
+- The settings page and the world page's settings offer the game's options (`options_offered/0`), and the world page takes options sent to it as a window message `{cauldron: "options", options}`. Settings changed while playing are kept for the channel's rejoin. `Cauldron2D.Net.Serve.stop/0`.
+- A page opened with `?drawing=server`, `client` or `split` draws that way for that player (`Cauldron2D.Net.Serve.drawer/1`); `Cauldron2D.Net.Serve.start/2` takes `:ip`.
+- The world page's settings open over the running game and change it as they are changed, through the browser game's `configure/1`; voice and ambience levels.
+
 ## [0.4.0]
 
 ### Added
@@ -54,8 +72,8 @@
   game's keymap and padmap. `Keys` has `input_key/1`, `input_mods/1` and `browser_key/1`.
 - The `input` channel event and `Cauldron.Net.Session.input/4` are removed. The browser
   sends `key` (down and up), `mouse`, `padline`, `hold`, `aim`, `pane`, `pan`,
-  `recentre` and `configure`; `Session` has `key/4`, `mouse/2`, `pad_event/2`, `hold/4`,
-  `aim/2`, `pane/2`, `pan/2`, `recentre/1` and `configure/2`.
+  `recenter` and `configure`; `Session` has `key/4`, `mouse/2`, `pad_event/2`, `hold/4`,
+  `aim/2`, `pane/2`, `pan/2`, `recenter/1` and `configure/2`.
 - `Cauldron.Net.Link.Local.input/2` and `Cauldron.Net.Link.Socket.input/2` are
   removed. Use `key/4`, `mouse/2`, `pad_event/2`, `hold/4`, `pane/2`, `pan/2`,
   `configure/2` and `say/2`, and `Link.Socket.aim/2`. A link draws nothing until its
@@ -67,14 +85,14 @@
 - `cauldron.js`'s mount options `keymap`, `padmap`, `steering`, `pause` and `zoom` are
   removed, and with them the handle's `zoom` and `zoomBy`. The server holds the keymap,
   the padmap and the zoom. The handle has `zoomIn()`, `zoomOut()`, `panBy(fx, fy)` (in
-  fractions of the pane), `recentre()` and `say(text)`.
+  fractions of the pane), `recenter()` and `say(text)`.
 
 ### Added
 
 - `Cauldron2D.Net.Drawing`: who draws a served world, `:server` (the default),
   `:client`, `:split` or `[world: part, screen: part]`, from the `:drawing` option, the
   `CAULDRON_DRAWING` environment variable or `config :cauldron_2d_net, drawing: ...`.
-- `Cauldron2D.Net.Picture` (a server-drawn frame as a truecolour PNG),
+- `Cauldron2D.Net.Picture` (a server-drawn frame as a truecolor PNG),
   `Cauldron2D.Net.Drawn` (a scene as the pushes for one client), `Cauldron2D.Net.Scene`
   and `Scene.Items` (a scene as data a client draws, each cell kind sent once) and
   `Cauldron2D.Net.Atlas` (the atlas packed for a client that draws, with tinted arts and
@@ -165,12 +183,12 @@
   `buttons`, `axes`, `aim` and `push`.
 * A padmap's `aim: [{:stick, :left | :right}]` makes that stick aim eight tiles from the
   focus the way it points (`cauldron.js` `pad: {distance}`), following the focus while
-  held and letting go when it centres. `aim: [{:stick, side, push: [action:, beyond:,
+  held and letting go when it centers. `aim: [{:stick, side, push: [action:, beyond:,
   least:, gain:]}]` also holds an action past `beyond` at a strength that grows with the
   push.
 * `cauldron.js` `touch: {tilt: {range, deadzone, distance, smoothing, invert}}`: the
   device's tilt aims, `range` degrees from the pose it was first read in being full
-  deflection, levelled again when the screen turns or the page comes back. A stick zone
+  deflection, leveled again when the screen turns or the page comes back. A stick zone
   takes the aim from tilt only past its `push.beyond`, and holds its push action from
   the lightest touch while tilt aims.
 * `cauldron.js` handle: `aim(point)`, `hold(action, down, strength)`, `focus()` and
@@ -191,7 +209,7 @@
 
 ## 0.1.0
 
-* `Cauldron2D.Net.Game` behaviour (it became `Cauldron2D.Client.Game`), `Sheet`, `Frame`, `Session`, `Channel` and
+* `Cauldron2D.Net.Game` behavior (it became `Cauldron2D.Client.Game`), `Sheet`, `Frame`, `Session`, `Channel` and
   `priv/static/cauldron.js`: a `cauldron_2d` world on a canvas over a Phoenix channel, with
   the player's sound as binary PCM on the same socket.
 * `Cauldron2D.Net.Wire`, `Link.Socket`, `Link.Local` and `Sound` — the wire's Elixir

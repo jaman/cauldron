@@ -2,7 +2,7 @@ defmodule Megablast.Sound do
   @moduledoc """
   What the lane's events sound like, and its music.
 
-  `voice/1` is the `sounds/0` table: the guns, kills and blasts, armour ringing, hits and
+  `voice/1` is the `sounds/0` table: the guns, kills and blasts, armor ringing, hits and
   lost ships, credits gathered, bombs, a boss's warning, the shop's clicks, and the menu.
 
   `pieces/0` is one piece, `"lane"`, of whole songs made with ACE-Step and kept in

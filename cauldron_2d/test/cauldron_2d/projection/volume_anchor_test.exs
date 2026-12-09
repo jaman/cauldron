@@ -56,7 +56,7 @@ defmodule Cauldron2D.Projection.VolumeAnchorTest do
   end
 
   describe "new/1" do
-    test "keeps `:follows`, so a volume may be normalised before or after it is anchored" do
+    test "keeps `:follows`, so a volume may be normalized before or after it is anchored" do
       built = Volume.new(dome(follows: :knight))
 
       assert built.follows == :knight

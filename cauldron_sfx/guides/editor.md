@@ -125,7 +125,7 @@ is a whole event recipe, not a bare tone, so a new event lands on something fini
 ## Importing recordings
 
 `mix cauldron.sfx.import` turns a WAV into an event's variants. It cuts the recording at
-silence, or into equal parts, normalises each cut, writes the cuts beside the bank and
+silence, or into equal parts, normalizes each cut, writes the cuts beside the bank and
 lists them as sample variants of one event.
 
 ```console
@@ -141,7 +141,7 @@ $ mix cauldron.sfx.import thunder.wav --bank priv/sfx/thunder --event boom --sli
 | `--silence-db DB` | What counts as silence. Default `-50` |
 | `--gap-ms MS` | How long a silence cuts. Default `120` |
 | `--pad-ms MS` | How much silence either side of a cut to keep. Default `10` |
-| `--peak-db DB` | The level each cut is normalised to. Default `-1` |
+| `--peak-db DB` | The level each cut is normalized to. Default `-1` |
 | `--gain GAIN` | The variants' gain in the bank. Default `0.8` |
 
 The importer writes the cuts as `<event>-<n>.wav` in the bank's directory and lists them

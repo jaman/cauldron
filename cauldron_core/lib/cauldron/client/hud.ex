@@ -5,9 +5,9 @@ defmodule Cauldron.Client.Hud do
   A hud is rows of runs — `[row]` drawn under the world — or `%{left: [row], width:
   columns, bottom: [row]}`, a column of rows beside the world and rows under both. A
   row is `[run]` or `{tag, [run]}`, the tag naming the row for a front end that styles
-  or hides rows by name. A run is text, `{text, colour}` or `{text, style}`, `colour`
-  an `{r, g, b}` or `nil` and `style` a map with `:fg` (an `{r, g, b}` or a colour
-  name, an atom, which the front end turns into a colour) and `:bold`.
+  or hides rows by name. A run is text, `{text, color}` or `{text, style}`, `color`
+  an `{r, g, b}` or `nil` and `style` a map with `:fg` (an `{r, g, b}` or a color
+  name, an atom, which the front end turns into a color) and `:bold`.
   """
 
   @type rgb :: {byte(), byte(), byte()}
@@ -56,11 +56,11 @@ defmodule Cauldron.Client.Hud do
   def text(row), do: row |> runs() |> Enum.map_join(&elem(&1, 0))
 
   @doc """
-  A run's foreground as `{r, g, b}`, or `nil`; a colour name is given to `named`, the
+  A run's foreground as `{r, g, b}`, or `nil`; a color name is given to `named`, the
   front end's own table of names.
   """
-  @spec colour({String.t(), style()}, (atom() -> rgb())) :: rgb() | nil
-  def colour({_text, style}, named) do
+  @spec color({String.t(), style()}, (atom() -> rgb())) :: rgb() | nil
+  def color({_text, style}, named) do
     case Map.get(style, :fg) do
       nil ->
         nil

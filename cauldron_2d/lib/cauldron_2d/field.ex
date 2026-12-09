@@ -1,8 +1,8 @@
 defmodule Cauldron2D.Field do
   @moduledoc """
   A fixed play field: a rectangle of a top-down world that is always shown whole, scaled
-  to the largest size the pane allows with its shape kept, and centred between bars of
-  the atlas's void colour.
+  to the largest size the pane allows with its shape kept, and centered between bars of
+  the atlas's void color.
 
   A game chooses how its world meets the window. A scene without a `:field` is open: a
   larger pane shows more of the world around the focus. A scene with a `:field` is fixed:
@@ -19,7 +19,7 @@ defmodule Cauldron2D.Field do
   `scene/3` turns a fixed scene into a `:picture` scene the front ends already draw: its
   `:picture` composes the field at the atlas's own pixels and letterboxes it into the
   size it is asked for, its `:native` and `:frame` are the field's size in pixels, and
-  its `:focus` is the field's centre. The scene's `:screen` and `:outlines` are drawn
+  its `:focus` is the field's center. The scene's `:screen` and `:outlines` are drawn
   inside the field. `world_at/2` maps a point of the frame back to the world.
   """
 
@@ -33,9 +33,9 @@ defmodule Cauldron2D.Field do
   def rect({width, height}), do: {0, 0, width, height}
   def rect({_left, _top, _width, _height} = rect), do: rect
 
-  @doc "The centre of the field, in tiles."
-  @spec centre(t()) :: {float(), float()}
-  def centre(field) do
+  @doc "The center of the field, in tiles."
+  @spec center(t()) :: {float(), float()}
+  def center(field) do
     {left, top, width, height} = rect(field)
     {left + width / 2, top + height / 2}
   end
@@ -82,7 +82,7 @@ defmodule Cauldron2D.Field do
 
   @doc """
   `raster` scaled to the largest size that fits `{width, height}` pixels, each `aspect`
-  times as wide as tall, with its shape kept, centred on a raster of that size filled
+  times as wide as tall, with its shape kept, centered on a raster of that size filled
   with `void`. Scaling is nearest-pixel, and a whole-number scale repeats pixels exactly.
   """
   @spec letterbox(Raster.t(), {pos_integer(), pos_integer()}, number(), Atlas.rgb()) ::
@@ -122,7 +122,7 @@ defmodule Cauldron2D.Field do
     view =
       Draw.new(
         atlas: atlas,
-        focus: centre(field),
+        focus: center(field),
         cell: Map.get(scene, :cell),
         movers: Map.get(scene, :movers, []),
         labels: Map.get(scene, :labels, []),
@@ -139,7 +139,7 @@ defmodule Cauldron2D.Field do
     end
 
     Map.merge(scene, %{
-      focus: centre(field),
+      focus: center(field),
       picture: draw,
       native: native,
       frame: native,

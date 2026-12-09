@@ -6,10 +6,10 @@ defmodule Cauldron3D.Scene.Canvas do
 
   `filter` is how it is sampled where it is drawn: `:nearest` (the default) or `:linear`.
 
-  `srgb` (default `false`) makes the canvas hold sRGB colours as a picture does, so a material that
-  uses it as a texture shows the colours that were drawn. Only `Cauldron3D.Scene.TileLayer`s,
+  `srgb` (default `false`) makes the canvas hold sRGB colors as a picture does, so a material that
+  uses it as a texture shows the colors that were drawn. Only `Cauldron3D.Scene.TileLayer`s,
   `Cauldron3D.Scene.ShadowLayer`s and `Cauldron3D.Scene.PriorityLayer`s draw into such a canvas. On the native renderer a sprite layer that draws it into another target
-  takes its colours as linear light, so make a canvas that sprites or the overlay show with `srgb: false`.
+  takes its colors as linear light, so make a canvas that sprites or the overlay show with `srgb: false`.
 
       canvas = CauldronGPU.canvas(gpu, %Cauldron3D.Scene.Canvas{width: 320, height: 200})
   """

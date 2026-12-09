@@ -21,7 +21,7 @@ struct CauldronLiveActivity: Widget {
                         Spacer()
                         ActivityTimer(state: state)
                     }
-                    .tint(colour(state.tint) ?? .accentColor)
+                    .tint(color(state.tint) ?? .accentColor)
                     .dynamicIsland(verticalPlacement: .belowIfTooWide)
                 }
             } compactLeading: {
@@ -30,7 +30,7 @@ struct CauldronLiveActivity: Widget {
                 if let ends = state.ends {
                     Text(timerInterval: Date.now...max(ends, .now), countsDown: true)
                         .monospacedDigit()
-                        .foregroundStyle(colour(state.tint) ?? .accentColor)
+                        .foregroundStyle(color(state.tint) ?? .accentColor)
                         .frame(width: 40)
                 } else if let progress = state.progress {
                     ProgressView(value: progress).progressViewStyle(.circular).frame(width: 18, height: 18)
@@ -48,7 +48,7 @@ struct CauldronLiveActivity: Widget {
     }
 }
 
-private func colour(_ name: String?) -> Color? { name.map { Color($0) } }
+private func color(_ name: String?) -> Color? { name.map { Color($0) } }
 
 struct LockScreenActivity: View {
     let state: CauldronActivityAttributes.ContentState
@@ -65,7 +65,7 @@ struct LockScreenActivity: View {
         .tint(.primary)
         .padding([.leading, .top, .bottom])
         .padding(.trailing, state.ends == nil ? 16 : 32)
-        .activityBackgroundTint(colour(state.background))
+        .activityBackgroundTint(color(state.background))
     }
 }
 
@@ -89,7 +89,7 @@ struct CompactPicture: View {
         if state.compactImage ?? state.image != nil {
             ActivityPicture(state: state, compact: true)
                 .padding(4)
-                .background((colour(state.badge) ?? .accentColor).gradient, in: ContainerRelativeShape())
+                .background((color(state.badge) ?? .accentColor).gradient, in: ContainerRelativeShape())
         } else {
             Image(systemName: state.icon).foregroundStyle(.tint)
         }

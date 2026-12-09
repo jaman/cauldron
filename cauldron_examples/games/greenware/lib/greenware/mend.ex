@@ -250,8 +250,8 @@ defmodule Greenware.Mend do
       Enum.reduce(cells, state.heights, fn {cx, cy}, heights ->
         if area?(state, cx, cy) do
           index = cy * @width + cx
-          neighbours = Shape.disc(cx, cy, 1)
-          average = round(mean(%{state | heights: heights}, neighbours))
+          neighbors = Shape.disc(cx, cy, 1)
+          average = round(mean(%{state | heights: heights}, neighbors))
           put_elem(heights, index, round(elem(heights, index) * 0.4 + average * 0.6))
         else
           heights

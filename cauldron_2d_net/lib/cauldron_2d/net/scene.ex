@@ -72,12 +72,21 @@ defmodule Cauldron2D.Net.Scene do
   end
 
   @doc """
-  Whether a client can draw `view` from data: neither a `:picture` (drawn by the
-  game's function) nor a volume whose shape is a module of the game's own.
+  Whether a client can draw `view` from data: not a `:picture` (drawn by the game's
+  function), not a lit view (`Cauldron2D.Projection.Lighting` is worked out on the
+  server), not an isometric or oblique view keeping movers in sight
+  (`Cauldron2D.Projection.Reveal`), and no volume whose shape is a module of the game's
+  own.
   """
   @spec drawable?(Draw.t()) :: boolean()
   def drawable?(%Draw{projection: :picture}), do: false
   def drawable?(%Draw{focus: nil}), do: false
+  def drawable?(%Draw{lighting: lighting}) when lighting != nil, do: false
+
+  def drawable?(%Draw{reveal: reveal, projection: projection})
+      when reveal != nil and projection in [:iso, :oblique],
+      do: false
+
   def drawable?(%Draw{volumes: volumes}), do: Enum.all?(volumes, &Items.portable?/1)
 
   @doc """

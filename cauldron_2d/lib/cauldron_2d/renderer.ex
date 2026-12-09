@@ -78,8 +78,8 @@ defmodule Cauldron2D.Renderer do
   def parse(nil), do: nil
 
   def parse(value) when is_binary(value) do
-    normalised = value |> String.trim() |> String.downcase()
-    Enum.find(@modes, fn mode -> Atom.to_string(mode) == normalised end)
+    normalized = value |> String.trim() |> String.downcase()
+    Enum.find(@modes, fn mode -> Atom.to_string(mode) == normalized end)
   end
 
   defp resolve(override) do

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 330" width="840" height="330" role="img" aria-label="How a frame is made: input reaches the world, the world ticks and asks the game for a view, the view becomes a scene and a hud, the view behaviour supplies drawing props, and the front end draws">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 330" width="840" height="330" role="img" aria-label="How a frame is made: input reaches the world, the world ticks and asks the game for a view, the view becomes a scene and a hud, the view behavior supplies drawing props, and the front end draws">
   <title>How a frame is made</title>
   <defs>
     <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -48,7 +48,7 @@
   <path class="e" d="M648 104h14"/>
 
   <rect class="s" x="498" y="196" width="150" height="72"/>
-  <text class="t" x="573" y="222" text-anchor="middle">view behaviour</text>
+  <text class="t" x="573" y="222" text-anchor="middle">view behavior</text>
   <text class="m" x="573" y="242" text-anchor="middle">look, zoom, props</text>
   <text class="m" x="573" y="258" text-anchor="middle">Cauldron.Client.View</text>
 

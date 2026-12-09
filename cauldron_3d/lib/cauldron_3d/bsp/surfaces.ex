@@ -3,35 +3,35 @@ defmodule Cauldron3D.Bsp.Surfaces do
   Faces' textures with their light worked in, made once and kept until the light changes.
 
   A surface covers its face's lightmap area at one mip level: each pixel is the texture's
-  colour taken through the light table at the light there, blended between the four
+  color taken through the light table at the light there, blended between the four
   nearest lightmap samples. A face's light is the sum of its styles' samples, each scaled
   by the style's value over 256.
 
       cache = Cauldron3D.Bsp.Surfaces.new()
       Cauldron3D.Bsp.Surfaces.fetch(cache, bsp, face_index, mip, light)
 
-  `light` is a map: `:table` (rows of 256 colours, brightest first), `:rows` (how many),
+  `light` is a map: `:table` (rows of 256 colors, brightest first), `:rows` (how many),
   `:styles` (a map or tuple from style number to scale, 256 being normal; a missing style
   is 256) and `:unlit` (the light of a face with no lightmap, default 255).
 
-  For a picture in full colour the map has `:rgba` instead of `:table` and `:rows`: a
-  palette as `Cauldron3D.Texture.colours/1` makes it, for textures without their own.
-  The surface is then an RGBA texture lit from the world's grey or red-green-blue
+  For a picture in full color the map has `:rgba` instead of `:table` and `:rows`: a
+  palette as `Cauldron3D.Texture.colors/1` makes it, for textures without their own.
+  The surface is then an RGBA texture lit from the world's gray or red-green-blue
   lightmaps (`Cauldron3D.Bsp`'s `light_channels`):
 
     * each lightmap sample's channel is the sum over the face's styles of its sample
-      times `trunc(colour * scale)`, a style given in `:styles` as a scale or as
-      `{scale, {r, g, b}}` (a grey lightmap's one sample serving all three channels); a
+      times `trunc(color * scale)`, a style given in `:styles` as a scale or as
+      `{scale, {r, g, b}}` (a gray lightmap's one sample serving all three channels); a
       face with no lightmap has `:unlit` in every channel (default 32768), and with
       `:fixed` every face has that in every channel instead
     * `:store`, a function of a sample's `{r, g, b}`, gives the value kept for it
       (default the sums themselves)
     * the kept values are blended between the four nearest samples at each texel's
-      centre, and `:shade`, a function of the blended `{r, g, b}`, gives the three
+      center, and `:shade`, a function of the blended `{r, g, b}`, gives the three
       numbers the texture's channels are multiplied by (default each over 32768)
 
   A face whose texture is of kind `:masked` is `{0, 0, 0, 0}` where its texture is
-  colour 255. `:scroll` moves the texture (not its light) that many of its own pixels
+  color 255. `:scroll` moves the texture (not its light) that many of its own pixels
   along `s`.
 
   The cache is an ETS table owned by the process that made it, readable and writable by
@@ -125,7 +125,7 @@ defmodule Cauldron3D.Bsp.Surfaces do
   `samples` (every style's, in order; `nil` for an unlit face), its styles at `scales`.
   """
   @spec build(Face.t(), Texture.t(), binary() | nil, 0..3, [number()], map()) :: Texture.t()
-  def build(%Face{} = face, %Texture{} = texture, samples, mip, scales, %{rgba: colours} = light) do
+  def build(%Face{} = face, %Texture{} = texture, samples, mip, scales, %{rgba: colors} = light) do
     {s_extent, t_extent} = face.extents
     {s_min, t_min} = face.mins
     width = max(Bitwise.bsr(s_extent, mip), 1)
@@ -133,7 +133,7 @@ defmodule Cauldron3D.Bsp.Surfaces do
     {s_start, t_start} = {Bitwise.bsr(s_min, mip), Bitwise.bsr(t_min, mip)}
     grid = luxel_grid(face, samples, Enum.reject(scales, &match?({:scroll, _}, &1)), light)
     shade = Map.get(light, :shade, &default_shade/1)
-    colours = texture.colours || colours
+    colors = texture.colors || colors
     mask? = Map.get(light, :mask?, false)
     step = Bitwise.bsl(1, mip) / face.luxel
     across = texture.width
@@ -149,7 +149,7 @@ defmodule Cauldron3D.Bsp.Surfaces do
         for i <- 0..(width - 1), into: <<>> do
           index = :binary.at(texels, rem(first_column + i, across))
           multipliers = shade.(luxel_sample(row, (i + 0.5) * step))
-          rgba_texel(Texture.colour(colours, index), multipliers, mask? and index == 255)
+          rgba_texel(Texture.color(colors, index), multipliers, mask? and index == 255)
         end
       end
 
@@ -194,7 +194,7 @@ defmodule Cauldron3D.Bsp.Surfaces do
 
   defp default_shade({r, g, b}), do: {r / 32_768, g / 32_768, b / 32_768}
 
-  defp rgba_texel(_colour, _multipliers, true), do: <<0, 0, 0, 0>>
+  defp rgba_texel(_color, _multipliers, true), do: <<0, 0, 0, 0>>
 
   defp rgba_texel(<<r, g, b, a>>, {mr, mg, mb}, false),
     do: <<channel(r * mr), channel(g * mg), channel(b * mb), a>>

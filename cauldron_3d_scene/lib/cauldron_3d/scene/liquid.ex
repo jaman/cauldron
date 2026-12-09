@@ -5,11 +5,11 @@ defmodule Cauldron3D.Scene.Liquid do
   mirrors in it at glancing angles; foam lines its shore.
 
     * `shallow` — the tint of what lies just under the surface
-    * `deep` — the colour the water goes to with depth
+    * `deep` — the color the water goes to with depth
     * `clarity` — the depth, in scene units, by which about two thirds of the way to
       `deep` is covered
     * `gloss` — how strongly the sky and the sun mirror in it, 0 to 1
-    * `foam` — the foam's colour, and `foam_width` the depth of water it covers at the shore
+    * `foam` — the foam's color, and `foam_width` the depth of water it covers at the shore
     * `wave_size` — the length of the longest ripple, `wave_pace` how fast ripples
       travel, `wave_height` how steep they are (0 is flat)
     * `refraction` — how far ripples bend what is seen through the water

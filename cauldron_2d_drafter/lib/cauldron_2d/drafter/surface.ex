@@ -32,22 +32,30 @@ defmodule Cauldron2D.Drafter.Surface do
     * `:movers` — `[{art, {x, y}}]`, `[{art, {x, y}, heading}]` or `[{art, {x, y},
       heading, opts}]` in world tile coordinates, which may be fractional, `heading` in
       radians or `nil`, `opts` a map with `:tint`, the name of one of the atlas's tints
-      to shade the mover with (a hit's flash, a ghost's pallor), honoured in the
+      to shade the mover with (a hit's flash, a ghost's pallor), honored in the
       top-down view and in glyphs. Default `[]`. In pixel
       mode a mover the size of a tile is drawn at its exact pixel position and a larger one
-      stands in that cell, centred across it with its bottom edge on the cell's bottom, as
+      stands in that cell, centered across it with its bottom edge on the cell's bottom, as
       `Cauldron2D.Surface` stands a tall overlay; in text mode it replaces the
       glyph of the nearest whole cell; every projection but the plain glyph one poses it
       by its heading, showing the art's `:front`, `:back` or `:side` and mirroring it when
       it faces left
-    * `:volumes` — `[%{at: {x, y}, shape: shape, colour: {red, green, blue}, strength: s}]`
-      in world tile coordinates: coloured regions of space tinting what is seen through
+    * `:volumes` — `[%{at: {x, y}, shape: shape, color: {red, green, blue}, strength: s}]`
+      in world tile coordinates: colored regions of space tinting what is seen through
       them, as `Cauldron2D.Projection.Volume` describes them. Every projection draws
       them, and in text mode they tint the glyphs they cover. Default `[]`
+    * `:lighting` — the light the world is drawn in, as `Cauldron2D.Projection.Lighting`
+      describes it, the same in every projection and in text mode, where each glyph is
+      lit as the top of its tile. A lit pane is sent as a picture a frame, never as
+      stored tiles placed by the terminal, since every cell's light is its own.
+      Default `nil`, unlit
+    * `:reveal` — keeps movers in sight behind walls in the isometric and oblique views,
+      as `Cauldron2D.Projection.Reveal` describes it; a mover with `%{reveal: true}` in its
+      options is kept in sight. Default `nil`
     * `:outlines` — `[{{left, top, right, bottom}, {r, g, b, a}}]` in world tile coordinates:
       boxes drawn as their edges over everything, to see hit boxes and the like, as
       `Cauldron2D.Screen` `:box` items placed by the focus. Default `[]`
-    * `:labels` — `[{text, {x, y}, colour}]` or `[{text, {x, y}, colour, opts}]` in world
+    * `:labels` — `[{text, {x, y}, color}]` or `[{text, {x, y}, color, opts}]` in world
       tile coordinates, as `Cauldron2D.Surface.compose/4` takes them: names, numbers,
       notes drawn over everything. Default `[]`. In pixel mode a label is drawn in
       `Linocut.Font` at its exact pixel position, with placements as a stored image of its
@@ -56,16 +64,18 @@ defmodule Cauldron2D.Drafter.Surface do
       `0.5` half, so a pane shows half or twice the tiles. Default `1`. Levels a
       surface draws exactly are `zoom_levels/2`'s; another is drawn at the nearest of
       them. Zoomed in, a pixel terminal that can fit an image to cells is sent the
-      smaller picture to scale, sixels are scaled first; zoomed out, the frame is
+      smaller picture to scale, sixels are scaled first, and a sixel picture is then
+      resampled to the pixels of the cells it covers when the terminal tells its cell
+      size, since a sixel terminal draws pixels as they come; zoomed out, the frame is
       composed at the lower resolution. In text mode a tile zoomed in covers that many
       more cells; zoomed out, every that-manyeth tile is drawn. Movers are placed by
       the terminal (placements) only at native size
     * `:mode` — a `Cauldron2D.Renderer` mode to force instead of detecting one;
       `:braille`: the frame composed at four dots per tile side, pixels at or above a
-      luminance of 64 lit, drawn as braille text in the colour of each cell's lit pixels;
+      luminance of 64 lit, drawn as braille text in the color of each cell's lit pixels;
       or a `FrenchCurve.Backend.Cells` glyph set, `:half`, `:quad`, `:sextant` or
       `:octant`: the frame composed at twice the set's pixels per cell across a tile,
-      drawn as block characters in two colours per cell. Default `nil`
+      drawn as block characters in two colors per cell. Default `nil`
     * `:compress` — zlib the kitty transmit. Default `true`
     * `:placements` — `:auto` (default), `true` or `false`. Whether the pane is drawn
       from images the terminal stores between frames rather than one image composited
@@ -89,7 +99,7 @@ defmodule Cauldron2D.Drafter.Surface do
       reports one, else the cells times the density), or a positive integer. Default
       `:fit`
     * `:picture_format` — `:rgba` (default), deflated raw pixels; or `:png`, a PNG,
-      palette when the frame has at most 256 colours
+      palette when the frame has at most 256 colors
       (`FrenchCurve.Backend.Kitty.encode/2`), on a kitty terminal that keeps images
     * `:swap` — `true` stores each frame under the one of two kitty image ids not on
       screen, places it and only then deletes the other, as one synchronized update, so
@@ -128,7 +138,7 @@ defmodule Cauldron2D.Drafter.Surface do
 
   ## Projections
 
-  `:iso` draws `Cauldron2D.Projection.Iso` with the focus at the pane's centre: floors as
+  `:iso` draws `Cauldron2D.Projection.Iso` with the focus at the pane's center: floors as
   diamonds, arts with a `height` as blocks, movers and flat overlays upright, turned by
   `:facing` and tilted by `:tilt`; zoomed out it shrinks the whole picture. `:first_person`
   draws `Cauldron2D.Projection.FirstPerson` from the focus along `:heading`, with
@@ -138,7 +148,7 @@ defmodule Cauldron2D.Drafter.Surface do
 
   ## Scrolling
 
-  In both pixel renderings the focus sits at the exact centre of the pane: the grid is
+  In both pixel renderings the focus sits at the exact center of the pane: the grid is
   composed one tile wider and taller than the pane and shown through a window shifted by
   the fraction of a tile the focus is past a tile boundary, and movers are placed
   relative to that same fractional origin. Text mode scrolls by whole tiles.
@@ -183,6 +193,7 @@ defmodule Cauldron2D.Drafter.Surface do
   alias Cauldron2D.Drafter.Sprites
   alias Cauldron2D.Drafter.Surface.{Patch, ScreenLayer}
   alias Cauldron2D.Projection.{Glyphs, Iso, Mode7, Oblique, Volume}
+  alias Cauldron2D.Projection.Lighting.Pass
   alias Drafter.Draw.{Segment, Strip}
   alias Drafter.Session.Context
   alias Drafter.Terminal.ANSI
@@ -197,6 +208,8 @@ defmodule Cauldron2D.Drafter.Surface do
     :widget_id,
     :on_geometry,
     :rect,
+    :lighting,
+    :reveal,
     movers: [],
     labels: [],
     screen: [],
@@ -217,9 +230,7 @@ defmodule Cauldron2D.Drafter.Surface do
     eye: nil,
     picture: nil,
     native: nil,
-    native_scale: :fit,
-    picture_format: :rgba,
-    swap: false,
+    sending: %{scale: :fit, format: :rgba, swap: false},
     frame: nil
   ]
 
@@ -268,6 +279,8 @@ defmodule Cauldron2D.Drafter.Surface do
       :screen,
       :outlines,
       :volumes,
+      :lighting,
+      :reveal,
       :mode,
       :zoom,
       :compress,
@@ -312,6 +325,8 @@ defmodule Cauldron2D.Drafter.Surface do
       screen: Map.get(props, :screen) || [],
       outlines: Map.get(props, :outlines) || [],
       volumes: Map.get(props, :volumes) || [],
+      lighting: Map.get(props, :lighting),
+      reveal: Map.get(props, :reveal),
       mode: Map.get(props, :mode),
       zoom: Map.get(props, :zoom) || 1,
       compress: Map.get(props, :compress, true),
@@ -321,9 +336,11 @@ defmodule Cauldron2D.Drafter.Surface do
       widget_id: Map.get(props, :id),
       picture: Map.get(props, :picture),
       native: Map.get(props, :native),
-      native_scale: Map.get(props, :native_scale) || :fit,
-      picture_format: Map.get(props, :picture_format) || :rgba,
-      swap: Map.get(props, :swap, false)
+      sending: %{
+        scale: Map.get(props, :native_scale) || :fit,
+        format: Map.get(props, :picture_format) || :rgba,
+        swap: Map.get(props, :swap, false)
+      }
     }
     |> looking(props)
   end
@@ -365,6 +382,8 @@ defmodule Cauldron2D.Drafter.Surface do
         screen: fold(props, :screen, state.screen, []),
         outlines: fold(props, :outlines, state.outlines, []),
         volumes: fold(props, :volumes, state.volumes, []),
+        lighting: fold(props, :lighting, state.lighting),
+        reveal: fold(props, :reveal, state.reveal),
         atlas: fold(props, :atlas, state.atlas),
         mode: fold(props, :mode, state.mode),
         zoom: fold(props, :zoom, state.zoom, 1),
@@ -375,9 +394,11 @@ defmodule Cauldron2D.Drafter.Surface do
         density: fold(props, :density, state.density),
         picture: fold(props, :picture, state.picture),
         native: fold(props, :native, state.native),
-        native_scale: fold(props, :native_scale, state.native_scale, :fit),
-        picture_format: fold(props, :picture_format, state.picture_format, :rgba),
-        swap: fold(props, :swap, state.swap, false)
+        sending: %{
+          scale: fold(props, :native_scale, state.sending.scale, :fit),
+          format: fold(props, :picture_format, state.sending.format, :rgba),
+          swap: fold(props, :swap, state.sending.swap, false)
+        }
     }
     |> looked_at(props)
   end
@@ -517,6 +538,7 @@ defmodule Cauldron2D.Drafter.Surface do
     |> Camera.glyphs(camera)
     |> magnify(zoom, {columns, rows})
     |> overlay_movers(atlas, camera, zoom, Draw.tinted_movers(state))
+    |> overlay_light(atlas, camera, zoom, state)
     |> overlay_labels(camera, zoom, state.labels)
     |> overlay_volumes(camera, zoom, Volume.list(state.volumes))
     |> ScreenLayer.glyphs(state.atlas, Draw.screen_items(state), atlas.tile)
@@ -692,6 +714,21 @@ defmodule Cauldron2D.Drafter.Surface do
     Raster.from_rgba(raster.width, raster.height, keyed)
   end
 
+  defp overlay_light(rows, _atlas, _camera, _zoom, %{lighting: nil}), do: rows
+
+  defp overlay_light(rows, atlas, camera, zoom, state) do
+    {ox, oy} = camera.origin
+    columns = rows |> hd() |> length()
+    plan = Volume.ground_plan(fn {x, y} -> {ox + x / zoom, oy + y / zoom} end, {0.0, 0.0, 1.0})
+    box = {ox, oy, ox + ceil(columns / zoom), oy + ceil(length(rows) / zoom)}
+    pass = Pass.new(state.lighting, atlas, state.cell, box, {:ground, plan})
+    colors = Pass.colors(pass, Enum.map(rows, fn row -> Enum.map(row, &elem(&1, 1)) end))
+
+    Enum.zip_with(rows, colors, fn row, lit ->
+      Enum.zip_with(row, lit, fn {glyph, _color}, color -> {glyph, color} end)
+    end)
+  end
+
   defp overlay_volumes(rows, _camera, _zoom, []), do: rows
 
   defp overlay_volumes(rows, camera, zoom, volumes) do
@@ -702,14 +739,14 @@ defmodule Cauldron2D.Drafter.Surface do
     |> Enum.map(fn {row, y} ->
       row
       |> Enum.with_index()
-      |> Enum.map(fn {{glyph, colour}, x} ->
-        {glyph, seen_through(colour, volumes, {ox + (x + 0.5) / zoom, oy + (y + 0.5) / zoom})}
+      |> Enum.map(fn {{glyph, color}, x} ->
+        {glyph, seen_through(color, volumes, {ox + (x + 0.5) / zoom, oy + (y + 0.5) / zoom})}
       end)
     end)
   end
 
-  defp seen_through(colour, volumes, {wx, wy}) do
-    Enum.reduce(volumes, colour, fn volume, {red, green, blue} ->
+  defp seen_through(color, volumes, {wx, wy}) do
+    Enum.reduce(volumes, color, fn volume, {red, green, blue} ->
       through = Volume.through(volume, {wx, wy, 0.0}, {0.0, 0.0, 1.0}, :infinity)
       <<tr, tg, tb, _>> = Volume.mix(<<red, green, blue, 255>>, volume, through)
       {tr, tg, tb}
@@ -726,10 +763,10 @@ defmodule Cauldron2D.Drafter.Surface do
       column = floor((x - ox) * zoom)
       row = floor((y - oy) * zoom)
       entry = Atlas.entry(atlas, art)
-      colour = Surface.shade_color(atlas, entry.color, tint)
+      color = Surface.shade_color(atlas, entry.color, tint)
 
       if row >= 0 and row < count and column >= 0 and column < length(Enum.at(acc, row)) do
-        List.update_at(acc, row, &List.replace_at(&1, column, {entry.glyph, colour}))
+        List.update_at(acc, row, &List.replace_at(&1, column, {entry.glyph, color}))
       else
         acc
       end
@@ -743,14 +780,14 @@ defmodule Cauldron2D.Drafter.Surface do
     count = length(rows)
 
     Enum.reduce(labels, rows, fn label, acc ->
-      {text, {x, y}, colour} = label_parts(label)
+      {text, {x, y}, color} = label_parts(label)
 
       overlay_label(acc, floor((y - oy) * zoom), count, fn cells ->
         write_chars(
           split_chars(cells),
           text,
           round((x - ox) * zoom * 2),
-          colour,
+          color,
           length(cells) * 2
         )
       end)
@@ -762,22 +799,22 @@ defmodule Cauldron2D.Drafter.Surface do
 
   defp overlay_label(rows, _row, _count, _write), do: rows
 
-  defp label_parts({text, position, colour}), do: {text, position, colour}
-  defp label_parts({text, position, colour, _opts}), do: {text, position, colour}
+  defp label_parts({text, position, color}), do: {text, position, color}
+  defp label_parts({text, position, color, _opts}), do: {text, position, color}
 
   defp split_chars(cells) do
-    Enum.flat_map(cells, fn {glyph, colour} ->
-      for char <- String.graphemes(glyph), do: {char, colour}
+    Enum.flat_map(cells, fn {glyph, color} ->
+      for char <- String.graphemes(glyph), do: {char, color}
     end)
   end
 
-  defp write_chars(chars, text, start, colour, across) do
+  defp write_chars(chars, text, start, color, across) do
     text
     |> String.graphemes()
     |> Enum.with_index(start)
     |> Enum.reduce(chars, fn {char, column}, acc ->
       if column >= 0 and column < across,
-        do: List.replace_at(acc, column, {char, colour}),
+        do: List.replace_at(acc, column, {char, color}),
         else: acc
     end)
   end
@@ -932,7 +969,7 @@ defmodule Cauldron2D.Drafter.Surface do
          density
        ) do
     {pane_width, pane_height} = pane_pixels(columns, cells, density)
-    scale = native_scale(state.native_scale, {pane_width, pane_height}, {width, height})
+    scale = native_scale(state.sending.scale, {pane_width, pane_height}, {width, height})
 
     if pane_width * height <= pane_height * width,
       do: {width * scale, max(1, round(width * scale * pane_height / pane_width))},
@@ -967,8 +1004,11 @@ defmodule Cauldron2D.Drafter.Surface do
   def stores_pictures?(props) do
     state = %__MODULE__{
       mode: Keyword.get(props, :mode),
-      picture_format: Keyword.get(props, :picture_format) || :rgba,
-      swap: Keyword.get(props, :swap, false)
+      sending: %{
+        scale: :fit,
+        format: Keyword.get(props, :picture_format) || :rgba,
+        swap: Keyword.get(props, :swap, false)
+      }
     }
 
     stored_frame?(state, protocol(state))
@@ -976,7 +1016,7 @@ defmodule Cauldron2D.Drafter.Surface do
 
   defp stored_frame?(state, :kitty),
     do:
-      (state.picture_format == :png or state.swap) and
+      (state.sending.format == :png or state.sending.swap) and
         Capability.placements?(Context.terminal_env())
 
   defp stored_frame?(_state, _protocol), do: false
@@ -987,7 +1027,7 @@ defmodule Cauldron2D.Drafter.Surface do
     crop = %{image: image, width: width, height: height}
     prelude = [forget, unplace_sprites()]
 
-    if state.swap do
+    if state.sending.swap do
       spare = FrenchCurve.image_id({id, :spare})
       clear = [prelude, Kitty.delete(id: image), Kitty.delete(id: spare)]
       {prelude, clear, Map.put(box, :crop, Map.merge(crop, %{spare: spare, encoded: encoded}))}
@@ -1006,7 +1046,7 @@ defmodule Cauldron2D.Drafter.Surface do
   defp stored(state, raster),
     do:
       {Raster.dimensions(raster),
-       Kitty.encode(raster, format: state.picture_format, compress: state.compress)}
+       Kitty.encode(raster, format: state.sending.format, compress: state.compress)}
 
   @doc """
   The frame a pixel terminal is sent for a surface with `props`, the options `mount/1`
@@ -1039,7 +1079,7 @@ defmodule Cauldron2D.Drafter.Surface do
   @doc """
   The world point under pane cell `{column, row}`, on the ground, for the view the
   surface draws; `nil` in first person, where a cell is not a place. A `:picture` surface
-  gives the point of its picture there instead — the cell's centre for whole cells, the
+  gives the point of its picture there instead — the cell's center for whole cells, the
   point itself for fractional ones (a pixel-precise pointer) — as fractions of the
   picture's width and height (`{0.0, 0.0}` the top-left corner); with a `:frame` it gives
   the point of the frame `Cauldron2D.Fit.letterbox/3` places in the picture, `nil` on
@@ -1047,7 +1087,7 @@ defmodule Cauldron2D.Drafter.Surface do
   """
   @spec world_at(t(), map(), {number(), number()}) :: {float(), float()} | nil
   def world_at(%__MODULE__{projection: :picture} = state, rect, {column, row}) do
-    fraction = {centred(column) / max(rect.width, 1), centred(row) / max(rect.height, 1)}
+    fraction = {centered(column) / max(rect.width, 1), centered(row) / max(rect.height, 1)}
     in_frame(state, rect, fraction)
   end
 
@@ -1061,8 +1101,8 @@ defmodule Cauldron2D.Drafter.Surface do
 
   def world_at(%__MODULE__{} = state, rect, cell), do: from_above(state, rect, cell)
 
-  defp centred(cell) when is_integer(cell), do: cell + 0.5
-  defp centred(point), do: point
+  defp centered(cell) when is_integer(cell), do: cell + 0.5
+  defp centered(point), do: point
 
   defp in_frame(%__MODULE__{frame: nil}, _rect, fraction), do: fraction
 
@@ -1261,6 +1301,7 @@ defmodule Cauldron2D.Drafter.Surface do
   defp now, do: System.monotonic_time(:millisecond)
 
   defp placements?(%__MODULE__{layers: [_ | _]}, _protocol), do: false
+  defp placements?(%__MODULE__{lighting: lighting}, _protocol) when lighting != nil, do: false
   defp placements?(%__MODULE__{placements: false}, _protocol), do: false
   defp placements?(%__MODULE__{placements: true}, :kitty), do: Context.cell_size() != nil
 
@@ -1468,9 +1509,9 @@ defmodule Cauldron2D.Drafter.Surface do
       state.labels
       |> Enum.with_index(@label_placement_base)
       |> Enum.flat_map(fn {label, index} ->
-        {text, {x, y}, colour} = label_parts(label)
+        {text, {x, y}, color} = label_parts(label)
         scale = label_scale(label)
-        image = Sprites.label_id(atlas, text, colour, scale)
+        image = Sprites.label_id(atlas, text, color, scale)
         across = (x - ox) * 2
         down = y - oy
         column = floor(across)
@@ -1480,7 +1521,7 @@ defmodule Cauldron2D.Drafter.Surface do
           [
             {{image, index},
              [
-               label_stored(atlas, text, colour, scale, state.compress),
+               label_stored(atlas, text, color, scale, state.compress),
                ANSI.cursor_to(rect.x + column + 1, rect.y + row + 1),
                Kitty.place(image,
                  z: @sprite_layer,
@@ -1499,18 +1540,18 @@ defmodule Cauldron2D.Drafter.Surface do
       Enum.map(shown, &elem(&1, 1))
   end
 
-  defp label_scale({_text, _position, _colour}), do: 1
-  defp label_scale({_text, _position, _colour, opts}), do: Keyword.get(opts, :scale, 1)
+  defp label_scale({_text, _position, _color}), do: 1
+  defp label_scale({_text, _position, _color, opts}), do: Keyword.get(opts, :scale, 1)
 
-  defp label_stored(atlas, text, colour, scale, compress?) do
-    id = Sprites.label_id(atlas, text, colour, scale)
+  defp label_stored(atlas, text, color, scale, compress?) do
+    id = Sprites.label_id(atlas, text, color, scale)
     sent = Process.get({__MODULE__, :labels_sent}, MapSet.new())
 
     if MapSet.member?(sent, id) do
       []
     else
       Process.put({__MODULE__, :labels_sent}, MapSet.put(sent, id))
-      Sprites.label_transmit(atlas, text, colour, scale, compress: compress?)
+      Sprites.label_transmit(atlas, text, color, scale, compress: compress?)
     end
   end
 
@@ -1770,8 +1811,8 @@ defmodule Cauldron2D.Drafter.Surface do
   end
 
   defp label_spot(state, opts, label) do
-    {text, position, colour} = label_parts(label)
-    drawn = Linocut.Font.render(text, colour, scale: label_scale(label))
+    {text, position, color} = label_parts(label)
+    drawn = Linocut.Font.render(text, color, scale: label_scale(label))
     {px, py} = pane_project(state, opts, position)
 
     {px - drawn.width / 2, py - drawn.height / 2, drawn.width, drawn.height}
@@ -1836,7 +1877,40 @@ defmodule Cauldron2D.Drafter.Surface do
     dropped ++ retired(atlas, {id, :patches}, [])
   end
 
-  defp serialize(raster, protocol, fit, id, compress?) do
+  defp serialize(raster, :sixel, {columns, rows} = fit, id, compress?) do
+    case Context.cell_size() do
+      {cell_width, cell_height} ->
+        frame(
+          resampled(raster, {columns * cell_width, rows * cell_height}),
+          :sixel,
+          fit,
+          id,
+          compress?
+        )
+
+      nil ->
+        frame(raster, :sixel, fit, id, compress?)
+    end
+  end
+
+  defp serialize(raster, protocol, fit, id, compress?),
+    do: frame(raster, protocol, fit, id, compress?)
+
+  defp resampled(%{width: width, height: height} = raster, {width, height}), do: raster
+
+  defp resampled(%{width: width, height: height, rgba: rgba}, {to_width, to_height}) do
+    offsets = for x <- 0..(to_width - 1)//1, do: div(x * width, to_width) * 4
+
+    rows =
+      for y <- 0..(to_height - 1)//1 do
+        row = binary_part(rgba, div(y * height, to_height) * width * 4, width * 4)
+        for offset <- offsets, into: <<>>, do: binary_part(row, offset, 4)
+      end
+
+    Raster.from_rgba(to_width, to_height, IO.iodata_to_binary(rows))
+  end
+
+  defp frame(raster, protocol, fit, id, compress?) do
     placements = Capability.placements?(Context.terminal_env())
 
     case FrenchCurve.frame(raster, id,

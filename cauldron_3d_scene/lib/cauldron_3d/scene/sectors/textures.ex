@@ -29,11 +29,11 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
             %{non_neg_integer() => entry()}
     def upload(gpu, %Pictures{pictures: pictures}, palette, ids, filter)
         when is_tuple(pictures) do
-      colours = for(<<r, g, b <- palette>>, do: <<r, g, b, 255>>) |> List.to_tuple()
+      colors = for(<<r, g, b <- palette>>, do: <<r, g, b, 255>>) |> List.to_tuple()
 
       Map.new(ids, fn id ->
         picture = elem(pictures, id)
-        texture = %{texture(picture, colours) | filter: filter}
+        texture = %{texture(picture, colors) | filter: filter}
         {id, %{handle: Target.texture(gpu, texture), masked: picture.mask != nil}}
       end)
     end
@@ -42,23 +42,23 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
       raise ArgumentError, "the pictures must be kept in Elixir: Pictures.new(..., native: false)"
     end
 
-    @doc "The RGBA texture of one column-by-column `picture` in `colours`, a tuple of 256 RGBA binaries."
+    @doc "The RGBA texture of one column-by-column `picture` in `colors`, a tuple of 256 RGBA binaries."
     @spec texture(Pictures.picture(), tuple()) :: Texture.t()
-    def texture(%{width: width, height: height, pixels: pixels} = picture, colours) do
+    def texture(%{width: width, height: height, pixels: pixels} = picture, colors) do
       mask = Map.get(picture, :mask)
 
       rgba =
         for y <- 0..(height - 1)//1, x <- 0..(width - 1)//1, into: <<>> do
           at = x * height + y
-          colour(elem(colours, :binary.at(pixels, at)), mask, at)
+          color(elem(colors, :binary.at(pixels, at)), mask, at)
         end
 
       %Texture{width: width, height: height, pixels: rgba}
     end
 
-    defp colour(rgba, nil, _at), do: rgba
+    defp color(rgba, nil, _at), do: rgba
 
-    defp colour(<<r, g, b, _alpha>> = rgba, mask, at) do
+    defp color(<<r, g, b, _alpha>> = rgba, mask, at) do
       if :binary.at(mask, at) == 0, do: <<r, g, b, 0>>, else: rgba
     end
   end

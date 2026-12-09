@@ -22,7 +22,7 @@ defmodule Cauldron2D.Drafter.Sprites do
   ## Options
 
     * `:size` — `{width, height}` in pixels to store each sprite at, resampled
-      nearest-neighbour once here, so a placement of that size is drawn pixel for pixel
+      nearest-neighbor once here, so a placement of that size is drawn pixel for pixel
       and the terminal scales nothing. Default: the sprite's own size
     * `:compress` — zlib each transmit. Default `true`
   """
@@ -84,15 +84,15 @@ defmodule Cauldron2D.Drafter.Sprites do
   @label_base 2_100_000_000
   @label_span 40_000_000
 
-  @doc "The kitty image id of `text` drawn in `colour` at `scale` by `Linocut.Font`, the same on every call."
+  @doc "The kitty image id of `text` drawn in `color` at `scale` by `Linocut.Font`, the same on every call."
   @spec label_id(Atlas.name() | Atlas.t(), String.t(), Atlas.rgb(), pos_integer()) ::
           pos_integer()
-  def label_id(atlas, text, colour, scale) do
+  def label_id(atlas, text, color, scale) do
     atlas = Atlas.fetch(atlas)
-    @label_base + :erlang.phash2({atlas.name, text, colour, scale}, @label_span)
+    @label_base + :erlang.phash2({atlas.name, text, color, scale}, @label_span)
   end
 
-  @doc "The bytes that store `text` drawn in `colour` at `scale` under its `label_id/4`."
+  @doc "The bytes that store `text` drawn in `color` at `scale` under its `label_id/4`."
   @spec label_transmit(
           Atlas.name() | Atlas.t(),
           String.t(),
@@ -100,10 +100,10 @@ defmodule Cauldron2D.Drafter.Sprites do
           pos_integer(),
           keyword()
         ) :: iodata()
-  def label_transmit(atlas, text, colour, scale, opts \\ []) do
+  def label_transmit(atlas, text, color, scale, opts \\ []) do
     Kitty.transmit(
-      Linocut.Font.render(text, colour, scale: scale),
-      label_id(atlas, text, colour, scale),
+      Linocut.Font.render(text, color, scale: scale),
+      label_id(atlas, text, color, scale),
       compress: Keyword.get(opts, :compress, true)
     )
   end

@@ -94,17 +94,17 @@ defmodule Cauldron2D.Easel.ProjectDeriveTest do
   test "a derived art is a manifest line; it lists with its source, loads as an easel, and one that cannot be made is refused",
        %{project: project} do
     {:ok, project} =
-      Project.derive(project, :knight_red, "from knight; colour C #c02020; over hat")
+      Project.derive(project, :knight_red, "from knight; color C #c02020; over hat")
 
     assert Enum.map(Project.arts(project), & &1.name) == [:hat, :knight, :knight_red]
 
-    assert %{derived: "from knight; colour C #c02020; over hat", frames: 1} =
+    assert %{derived: "from knight; color C #c02020; over hat", frames: 1} =
              Enum.find(Project.arts(project), &(&1.name == :knight_red))
 
     refute Map.has_key?(Enum.find(Project.arts(project), &(&1.name == :knight)), :derived)
 
     {:ok, easel} = Project.load(project, :knight_red)
-    assert Easel.colour(easel, "C") == {192, 32, 32, 255}
+    assert Easel.color(easel, "C") == {192, 32, 32, 255}
     assert Easel.key_at(easel, {0, 0}, 0) == "B"
 
     assert {:error, message} = Project.derive(project, :ghost_hat, "from ghost; over hat")
@@ -129,7 +129,7 @@ defmodule Cauldron2D.Easel.ProjectDeriveTest do
   end
 
   test "installing builds the derived arts too", %{project: project} do
-    {:ok, project} = Project.derive(project, :knight_red, "from knight; colour C #c02020")
+    {:ok, project} = Project.derive(project, :knight_red, "from knight; color C #c02020")
     {:ok, :easel_project_derived} = Project.install(project, :easel_project_derived)
     assert :knight_red in Cauldron2D.Atlas.arts(Cauldron2D.Atlas.fetch(:easel_project_derived))
   end

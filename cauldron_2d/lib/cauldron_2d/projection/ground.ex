@@ -2,7 +2,7 @@ defmodule Cauldron2D.Projection.Ground do
   @moduledoc """
   Samples a textured ground plane in perspective: for each pixel below the horizon the
   world point it looks at, the tile there, and that tile's texel, faded towards a void
-  colour with distance.
+  color with distance.
 
       Cauldron2D.Projection.Ground.rows(%{
         grid: grid,
@@ -19,9 +19,9 @@ defmodule Cauldron2D.Projection.Ground do
 
   The work is done by a NIF where one built and in Elixir where it did not; `available?/0`
   says which. The two answer the same picture but not always the same bytes: a pixel whose
-  world point falls within a last-bit rounding of a texel boundary may take the neighbouring
+  world point falls within a last-bit rounding of a texel boundary may take the neighboring
   texel, so a handful of pixels a frame can differ, by one level of one channel. Where a
-  tile's texture is one colour the two are identical.
+  tile's texture is one color the two are identical.
   """
 
   @on_load :load_nif
@@ -63,7 +63,8 @@ defmodule Cauldron2D.Projection.Ground do
   the horizon taken from `sky` and the rest sampled from the plane.
 
   Takes `:grid`, `:size`, `:tile`, `:camera`, `:void`, `:levels` and `:sky`, where `sky`
-  is a tuple of one four-byte pixel per row. `native: false` samples in Elixir even where
+  is a tuple of one four-byte pixel per row and `levels` is how many steps the fade
+  towards the void is cut into, `0` for no fade. `native: false` samples in Elixir even where
   the NIF loaded, which is how the two are checked against each other.
   """
   @spec rows(map()) :: %{non_neg_integer() => binary()}
@@ -134,7 +135,7 @@ defmodule Cauldron2D.Projection.Ground do
 
         row(spec, %{
           far?: depth > range,
-          mix: fog / spec.levels,
+          mix: if(spec.levels == 0, do: 0.0, else: fog / spec.levels),
           step: {rx * step, ry * step},
           from:
             {fx + dx * depth - rx * width / 2 * step, fy + dy * depth - ry * width / 2 * step},

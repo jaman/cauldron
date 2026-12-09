@@ -157,6 +157,19 @@ internal fun iconFor(name: String?, own: String? = null): ImageVector = own?.let
     "list" -> Icons.AutoMirrored.Filled.List
     "face" -> Icons.Filled.Face
     "build" -> Icons.Filled.Build
+    "copy" -> materialIcon("ContentCopy") ?: Icons.Filled.Info
+    "folder" -> materialIcon("Folder") ?: Icons.Filled.Info
+    "save" -> materialIcon("Save") ?: Icons.Filled.Info
+    "pause" -> materialIcon("Pause") ?: Icons.Filled.PlayArrow
+    "code" -> materialIcon("Code") ?: Icons.Filled.Info
+    "doc", "document" -> materialIcon("Description") ?: Icons.Filled.Info
+    "audio" -> materialIcon("GraphicEq") ?: Icons.Filled.PlayArrow
+    "image" -> materialIcon("Image") ?: Icons.Filled.Info
+    "video" -> materialIcon("Movie") ?: Icons.Filled.PlayArrow
+    "zoom_in" -> materialIcon("ZoomIn") ?: Icons.Filled.Add
+    "zoom_out" -> materialIcon("ZoomOut") ?: Icons.Filled.Info
+    "terminal" -> materialIcon("Terminal") ?: Icons.Filled.Build
+    "sparkles" -> materialIcon("AutoAwesome") ?: Icons.Filled.Star
     else -> name?.let(::materialIcon) ?: Icons.Filled.Info
 }
 

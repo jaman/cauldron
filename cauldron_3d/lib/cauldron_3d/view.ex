@@ -96,7 +96,7 @@ defmodule Cauldron3D.View do
   def project(%__MODULE__{} = view, {cx, cy, depth}),
     do: {view.center_x + cx * view.scale_x, view.center_y - cy * view.scale_y, -depth, 1.0}
 
-  @doc "The direction from the camera through the centre of pixel `{x, y}`, in the world, not of length one."
+  @doc "The direction from the camera through the center of pixel `{x, y}`, in the world, not of length one."
   @spec ray(t(), number(), number()) :: Vec.t()
   def ray(%__MODULE__{} = view, x, y) do
     view.forward

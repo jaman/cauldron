@@ -1,8 +1,8 @@
 style_sprite =
   "16-bit Amiga pixel art game sprite in the style of Shadow of the Beast and Another World, side view, rich painterly shading, clean dark outline, limited palette"
 
-layer = fn prompt, colours ->
-  [prompt: prompt, background: {255, 0, 255}, size: {1024, 512}, count: 2, finish: [size: {256, 128}, palette: colours, dither: :bayer4, trim: false, outline: nil]]
+layer = fn prompt, colors ->
+  [prompt: prompt, background: {255, 0, 255}, size: {1024, 512}, count: 2, finish: [size: {256, 128}, palette: colors, dither: :bayer4, trim: false, outline: nil]]
 end
 
 sky = fn prompt ->
@@ -29,7 +29,7 @@ end
   outline: {12, 8, 10},
   palette: 16,
   assets: [
-    hero: [prompt: "a muscular beast-man warrior with a long dark mane and horned brow, grey-green skin, leather loincloth and arm bands, standing facing right, full body", size: {512, 768}, fit: {32, 48}, count: 4],
+    hero: [prompt: "a muscular beast-man warrior with a long dark mane and horned brow, gray-green skin, leather loincloth and arm bands, standing facing right, full body", size: {512, 768}, fit: {32, 48}, count: 4],
     hero_run: rigged.([prompt: "a man runs forward at a steady, constant pace the whole time, pumping his arms", seconds: 6, seed: 11, loop: 1, keep: 8, arm_swing: [forward: 40, back: 10, elbow: 50]], {40, 48}),
     hero_punch: rigged.([prompt: "a boxer in his stance throws a quick straight jab at shoulder height, fully extending his arm straight ahead, then pulls it back to his guard, his feet planted and his chest facing forward the whole time", seconds: 2.0, seed: 81, count: 3, keep: 5, from: 0.25, to: 0.5], {48, 48}),
     hero_kick: rigged.([prompt: "a man standing facing forward kicks a door open in front of him: he lifts his right knee and thrusts the sole of his right foot straight ahead at waist height, then puts the foot back down, his chest facing forward the whole time", seconds: 2.0, seed: 71, count: 3, keep: 5, from: 0.26, to: 0.52], {48, 48}),
@@ -39,14 +39,14 @@ end
     hero_roll: rigged.([prompt: "a man tucks his head and does a forward somersault roll straight ahead along the ground, staying facing forward, and comes back up onto his feet facing the same way", seconds: 3.0, seed: 31, keep: 1, from: 0.45, to: 0.45], {32, 32}),
     hero_charge: rigged.([prompt: "a man facing forward slowly draws his right fist far back behind his shoulder, leaning back and gathering power, holds that wound-up pose still for a long moment, then throws a powerful punch straight forward", seconds: 3.0, seed: 43, keep: 1, from: 0.22, to: 0.22], {40, 48}),
     hero_hurt: rigged.([prompt: "a man facing forward the whole time is hit hard in the chest and staggers straight backwards, doubling over in pain, then straightens up", seconds: 2.5, seed: 31, keep: 1, from: 0.4, to: 0.4], {36, 48}),
-    crawler: [prompt: "a low armoured scorpion-crab beast with a curled tail, facing left", fit: {24, 16}, count: 4],
+    crawler: [prompt: "a low armored scorpion-crab beast with a curled tail, facing left", fit: {24, 16}, count: 4],
     bat: [prompt: "a leathery red-eyed giant bat with spread wings", fit: {20, 16}, count: 4],
     goblin: [prompt: "a hunched green goblin with a spiked club, facing left, full body", size: {512, 768}, fit: {24, 36}, count: 4],
     goblin_raise: [from: :goblin, prompt: "the same goblin raising its spiked club high over its head; keep its look, pixel style and the flat magenta background", fit: {28, 40}],
     archer: [prompt: "a gaunt hooded skeleton archer with a longbow, facing left, full body", size: {512, 768}, fit: {22, 38}, count: 4],
     archer_draw: [from: :archer, prompt: "the same archer drawing its bow fully with an arrow nocked; keep its look, pixel style and the flat magenta background", fit: {26, 38}],
     wyrm: [prompt: "the head and neck of a giant sand wyrm bursting upward, gaping jaws full of teeth, red sand scales, facing left", size: {768, 768}, fit: {48, 64}, count: 4],
-    troll: [prompt: "a huge hulking cave troll with grey warty skin and long arms, facing left, full body", size: {768, 768}, fit: {56, 64}, count: 4],
+    troll: [prompt: "a huge hulking cave troll with gray warty skin and long arms, facing left, full body", size: {768, 768}, fit: {56, 64}, count: 4],
     troll_raise: [from: :troll, prompt: "the same troll raising both huge fists over its head to slam the ground; keep its look, pixel style and the flat magenta background", fit: {60, 70}],
     spirit: [prompt: "an ancient angry face carved in the bark of a giant tree trunk, glowing green eyes, gnarled roots", size: {768, 768}, fit: {56, 72}, count: 4],
     spirit_open: [from: :spirit, prompt: "the same tree face with its mouth gaping wide open and eyes blazing; keep its look, pixel style and the flat magenta background", fit: {56, 72}],
@@ -62,7 +62,7 @@ end
     castle_sky: sky.("a 16-bit Amiga game background: the vaulted hall of a sorcerer's castle, purple stained glass, chains and torches, painterly"),
     castle_far: layer.("stone columns, arches and banners along the bottom of the picture, painterly 16-bit Amiga game parallax layer", 16),
     rock_plain: rock.("a seamless texture of cracked blood-red desert rock"),
-    rock_caverns: rock.("a seamless texture of dark blue-grey cave rock with crystal flecks"),
+    rock_caverns: rock.("a seamless texture of dark blue-gray cave rock with crystal flecks"),
     rock_tree: rock.("a seamless tileable close-up texture of rough gnarled tree bark with moss in its cracks, the bark fills the entire square edge to edge, no background, no sky, not a whole tree") |> Keyword.merge(count: 2, style: "16-bit Amiga pixel art game tile texture, rich painterly shading, limited palette"),
     rock_castle: rock.("a seamless texture of dark purple castle stone bricks"),
     title_art: [

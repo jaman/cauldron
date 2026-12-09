@@ -23,7 +23,7 @@ Seven callbacks, and four more a game may add:
 
 The optional callbacks are `export/1`, `restore/1` and `checksum/1`, for a world another
 machine follows, and `input_delay/1`, for rollback. A game without them gets the
-defaults the behaviour describes.
+defaults the behavior describes.
 
 Every callback is pure: none reads a clock and none draws. A game given the same options
 and the same calls in the same order runs identically, which is what makes

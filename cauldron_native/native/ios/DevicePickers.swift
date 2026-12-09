@@ -113,6 +113,45 @@ extension Device {
         if text.hasPrefix("http://") || text.hasPrefix("https://"), let url = URL(string: text) { return url }
         return text
     }
+
+    func clipboardWrite(_ id: String, text: String) {
+        UIPasteboard.general.string = text
+        if !id.isEmpty { answer(id, "ok", true) }
+    }
+
+    func clipboardRead(_ id: String) {
+        answer(id, "ok", UIPasteboard.general.string ?? "")
+    }
+
+    func desktopOpenFile(_ id: String, request: [String: Any]) {
+        let types = request["types"] as? [String] ?? ["any"]
+        let many = request["multiple"] as? Bool ?? false
+        pickFiles(id, types: types, many: many)
+    }
+
+    func desktopSaveFile(_ id: String, request: [String: Any]) {
+        answer(id, "error", "unsupported")
+    }
+
+    func desktopReveal(_ path: String) {}
+    #else
+    func clipboardWrite(_ id: String, text: String) {
+        if !id.isEmpty { answer(id, "error", "unsupported") }
+    }
+
+    func clipboardRead(_ id: String) {
+        answer(id, "error", "unsupported")
+    }
+
+    func desktopOpenFile(_ id: String, request: [String: Any]) {
+        answer(id, "error", "unsupported")
+    }
+
+    func desktopSaveFile(_ id: String, request: [String: Any]) {
+        answer(id, "error", "unsupported")
+    }
+
+    func desktopReveal(_ path: String) {}
     #endif
 }
 

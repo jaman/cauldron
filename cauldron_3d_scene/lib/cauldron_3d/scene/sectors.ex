@@ -20,13 +20,13 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
     out; the `:sky` picture is drawn unlit on a cylinder far outside the map.
 
     Vertices stay in map units with heights on +Z; `transform/1` turns them into the
-    renderer's frame (+Y up) at `:scale` metres a unit, and `point/2` does the same for one
+    renderer's frame (+Y up) at `:scale` meters a unit, and `point/2` does the same for one
     point such as a player start.
 
     Options:
       * `:sky` — picture id of the sky, default none (the environment's sky shows)
       * `:sky_flats` — picture ids that mark a sky ceiling, default `[]`
-      * `:scale` — metres per map unit, default `1 / 32`
+      * `:scale` — meters per map unit, default `1 / 32`
       * `:light_scale` — lightmap multiplier, default `2.0`
       * `:light_distance` — viewing distance in map units the light levels are taken at,
         default `128`
@@ -80,10 +80,10 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
         shadows: true
       }
 
-      {centre, radius} = extent(map, Keyword.get(opts, :sky_distance, 64))
+      {center, radius} = extent(map, Keyword.get(opts, :sky_distance, 64))
 
       %__MODULE__{
-        models: [level | sky_model(gpu, sky, textures, pictures, centre, radius)],
+        models: [level | sky_model(gpu, sky, textures, pictures, center, radius)],
         handles: [lightmap | Enum.map(Map.values(textures), & &1.handle)],
         scale: scale,
         far: 2.5 * radius * scale
@@ -138,10 +138,10 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
       })
     end
 
-    defp sky_model(_gpu, nil, _textures, _pictures, _centre, _radius), do: []
+    defp sky_model(_gpu, nil, _textures, _pictures, _center, _radius), do: []
 
-    defp sky_model(gpu, sky, textures, pictures, centre, radius) do
-      {mesh, [:sky]} = Surfaces.mesh(Sky.surfaces(centre, radius, Pictures.size(pictures, sky)))
+    defp sky_model(gpu, sky, textures, pictures, center, radius) do
+      {mesh, [:sky]} = Surfaces.mesh(Sky.surfaces(center, radius, Pictures.size(pictures, sky)))
 
       material =
         Target.material(gpu, %Material{

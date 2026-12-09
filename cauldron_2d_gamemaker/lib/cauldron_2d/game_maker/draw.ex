@@ -68,11 +68,11 @@ defmodule Cauldron2D.GameMaker.Draw do
     end)
   end
 
-  @doc "The background colour the room clears to, `{r, g, b, a}`."
+  @doc "The background color the room clears to, `{r, g, b, a}`."
   @spec background(World.t()) :: {byte(), byte(), byte(), byte()}
   def background(%World{} = world) do
     case Enum.at(world.data.rooms, world.room) do
-      %Room{fill: true, colour: {red, green, blue, _alpha}} -> {red, green, blue, 255}
+      %Room{fill: true, color: {red, green, blue, _alpha}} -> {red, green, blue, 255}
       _ -> {0, 0, 0, 255}
     end
   end
@@ -105,7 +105,7 @@ defmodule Cauldron2D.GameMaker.Draw do
 
   @doc """
   From draw code: the world with the rectangle `{left, top, right, bottom}` filled with
-  `colour` `{r, g, b}`. Options: `:alpha`, `:depth`.
+  `color` `{r, g, b}`. Options: `:alpha`, `:depth`.
   """
   @spec rectangle(
           World.t(),
@@ -114,14 +114,14 @@ defmodule Cauldron2D.GameMaker.Draw do
           keyword()
         ) ::
           World.t()
-  def rectangle(%World{} = world, {left, top, right, bottom}, colour, opts \\ []) do
+  def rectangle(%World{} = world, {left, top, right, bottom}, color, opts \\ []) do
     item =
       Map.merge(
         %{
           picture: :pixel,
           position: {left, top},
           scale: {right - left, bottom - top},
-          blend: colour
+          blend: color
         },
         Map.new(opts)
       )
@@ -130,7 +130,7 @@ defmodule Cauldron2D.GameMaker.Draw do
   end
 
   @doc """
-  The draw list item of a line `width` pixels wide from `from` to `to` in `colour`
+  The draw list item of a line `width` pixels wide from `from` to `to` in `color`
   `{r, g, b}` (`draw_line_width`): a white pixel stretched along the line and turned
   to it. Options: `:alpha`, `:depth`. Usable on a surface (`Cauldron2D.GameMaker.Surfaces.draw/3`)
   as well as in a frame (`item/2`).
@@ -143,7 +143,7 @@ defmodule Cauldron2D.GameMaker.Draw do
           keyword()
         ) ::
           map()
-  def line_item({x1, y1}, {x2, y2}, width, colour, opts \\ []) do
+  def line_item({x1, y1}, {x2, y2}, width, color, opts \\ []) do
     length = max(:math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)), 1)
 
     Map.merge(
@@ -153,7 +153,7 @@ defmodule Cauldron2D.GameMaker.Draw do
         origin: {0, 0.5},
         scale: {length, width},
         angle: :math.atan2(-(y2 - y1), x2 - x1) * 180 / :math.pi(),
-        blend: colour
+        blend: color
       },
       Map.new(opts)
     )
@@ -169,8 +169,8 @@ defmodule Cauldron2D.GameMaker.Draw do
           keyword()
         ) ::
           World.t()
-  def line(%World{} = world, from, to, width, colour, opts \\ []),
-    do: %{world | drawing: [line_item(from, to, width, colour, opts) | world.drawing]}
+  def line(%World{} = world, from, to, width, color, opts \\ []),
+    do: %{world | drawing: [line_item(from, to, width, color, opts) | world.drawing]}
 
   @doc """
   From draw code: the world with `string` drawn in `font` at `{x, y}`, laid out and
@@ -295,7 +295,7 @@ defmodule Cauldron2D.GameMaker.Draw do
 
   defp tile_item(%Tile{} = tile, kind, depth, {offset_x, offset_y}) do
     {x, y} = tile.position
-    {red, green, blue, alpha} = tile.colour
+    {red, green, blue, alpha} = tile.color
 
     %{
       picture: {kind, tile.picture, tile.source},
@@ -332,7 +332,7 @@ defmodule Cauldron2D.GameMaker.Draw do
   defp background_layer(_world, %Room{size: {width, height}}, layer, %{
          visible: true,
          sprite: -1,
-         colour: {r, g, b, a}
+         color: {r, g, b, a}
        }) do
     [
       %{
@@ -349,7 +349,7 @@ defmodule Cauldron2D.GameMaker.Draw do
   defp background_layer(world, %Room{} = room, layer, %{visible: true} = background) do
     case World.sprite(world, background.sprite) do
       %Sprite{frames: [_ | _], size: size} ->
-        {red, green, blue, alpha} = background.colour
+        {red, green, blue, alpha} = background.color
         {width, height} = room.size
         {sprite_width, sprite_height} = size
 
@@ -384,7 +384,7 @@ defmodule Cauldron2D.GameMaker.Draw do
 
   defp placed_sprite(sprite, %Layer{offset: {offset_x, offset_y}, depth: depth}) do
     {x, y} = sprite.position
-    {red, green, blue, alpha} = sprite.colour
+    {red, green, blue, alpha} = sprite.color
 
     %{
       picture: {:sprite, sprite.sprite, max(floor(sprite.frame), 0)},

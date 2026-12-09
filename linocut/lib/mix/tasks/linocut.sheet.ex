@@ -10,14 +10,14 @@ defmodule Mix.Tasks.Linocut.Sheet do
   ## Options
 
     * `--out` — where to write the `.pic`, required
-    * `--key` — the background colour to clear, as `#rrggbb` or `corner` for the top-left
-      pixel's colour. Default `corner`
-    * `--tolerance` — how far from `--key` a colour may be and still be cleared. Default `40`
+    * `--key` — the background color to clear, as `#rrggbb` or `corner` for the top-left
+      pixel's color. Default `corner`
+    * `--tolerance` — how far from `--key` a color may be and still be cleared. Default `40`
     * `--band` — which row of frames to cut, counting from the top, or `all` for every row
       in turn. Default `0`
     * `--gap` — how many blank columns or rows separate one frame from the next. Default `6`
     * `--size` — `WIDTHxHEIGHT` to draw each frame at. Default the frames' own size
-    * `--colours` — how many colours the palette may hold. Default `16`
+    * `--colors` — how many colors the palette may hold. Default `16`
     * `--alpha` — the alpha at or above which a pixel counts as opaque. Default `128`
     * `--expect` — fail unless exactly this many frames were found
     * `--order` — the frames to write and the order to write them in, as indexes into what
@@ -29,7 +29,7 @@ defmodule Mix.Tasks.Linocut.Sheet do
   use Mix.Task
 
   alias FrenchCurve.Raster
-  alias Linocut.{Quantise, Resample, Sheet}
+  alias Linocut.{Quantize, Resample, Sheet}
 
   @keys ~c"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
@@ -40,7 +40,7 @@ defmodule Mix.Tasks.Linocut.Sheet do
     band: :string,
     gap: :integer,
     size: :string,
-    colours: :integer,
+    colors: :integer,
     alpha: :integer,
     expect: :integer,
     order: :string,
@@ -64,8 +64,8 @@ defmodule Mix.Tasks.Linocut.Sheet do
       |> ordered(Keyword.get(opts, :order))
       |> Enum.map(&sized(&1, Keyword.get(opts, :size), Keyword.get(opts, :nearest, false)))
 
-    palette = palette(frames, Keyword.get(opts, :colours, 16), alpha)
-    reduced = Enum.map(frames, &Quantise.to_palette(&1, palette, alpha: alpha))
+    palette = palette(frames, Keyword.get(opts, :colors, 16), alpha)
+    reduced = Enum.map(frames, &Quantize.to_palette(&1, palette, alpha: alpha))
 
     File.mkdir_p!(Path.dirname(out))
     File.write!(out, Linocut.Pic.write(text(reduced, palette, alpha)))
@@ -73,7 +73,7 @@ defmodule Mix.Tasks.Linocut.Sheet do
     {width, height} = Raster.dimensions(hd(reduced))
 
     Mix.shell().info(
-      "#{out}: #{length(reduced)} frames of #{width}x#{height}, #{length(palette)} colours"
+      "#{out}: #{length(reduced)} frames of #{width}x#{height}, #{length(palette)} colors"
     )
   end
 
@@ -141,20 +141,20 @@ defmodule Mix.Tasks.Linocut.Sheet do
     end
   end
 
-  defp palette(frames, colours, alpha) do
+  defp palette(frames, colors, alpha) do
     {width, height} = Raster.dimensions(hd(frames))
     together = frames |> Enum.map(&Raster.to_rgba_binary/1) |> IO.iodata_to_binary()
 
     together
     |> then(&Raster.from_rgba(width, height * length(frames), &1))
-    |> Quantise.palette(colours, alpha: alpha)
+    |> Quantize.palette(colors, alpha: alpha)
   end
 
   defp text(frames, palette, alpha) do
-    keys = palette |> Enum.zip(@keys) |> Map.new(fn {colour, key} -> {colour, <<key>>} end)
+    keys = palette |> Enum.zip(@keys) |> Map.new(fn {color, key} -> {color, <<key>>} end)
 
     %{
-      palette: Enum.map(palette, fn colour -> {Map.fetch!(keys, colour), hex(colour)} end),
+      palette: Enum.map(palette, fn color -> {Map.fetch!(keys, color), hex(color)} end),
       frames: Enum.map(frames, &rows(&1, keys, alpha))
     }
   end

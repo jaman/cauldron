@@ -3,7 +3,7 @@ defmodule Megablast.Boss do
   A great creature at a stage's middle or end: a core and the parts grown on it.
 
   It comes down to a hold ahead of the ship and sways there. While any part lives the
-  core is armoured and shots ring off it; with the parts gone it can be hurt. Its guns
+  core is armored and shots ring off it; with the parts gone it can be hurt. Its guns
   follow its phase: the phases are listed with the share of the core's health they begin
   below, so a wounded boss fires harder.
 
@@ -51,7 +51,7 @@ defmodule Megablast.Boss do
   def pieces(boss) do
     for piece <- boss.pieces, piece.hp > 0 do
       {dx, dy} = piece.at
-      Map.merge(piece, %{x: boss.x + dx, y: boss.y + dy, armoured?: armoured?(boss, piece)})
+      Map.merge(piece, %{x: boss.x + dx, y: boss.y + dy, armored?: armored?(boss, piece)})
     end
   end
 
@@ -76,14 +76,14 @@ defmodule Megablast.Boss do
   end
 
   @doc """
-  The boss after `damage` strikes piece `name`, and what it came to: `:rang` (armour),
+  The boss after `damage` strikes piece `name`, and what it came to: `:rang` (armor),
   `:struck`, `:broken` (a part destroyed) or `:beaten` (the core destroyed).
   """
   @spec strike(t(), atom(), pos_integer()) :: {t(), :rang | :struck | :broken | :beaten}
   def strike(boss, name, damage) do
     piece = Enum.find(boss.pieces, &(&1.name == name))
 
-    if armoured?(boss, piece) do
+    if armored?(boss, piece) do
       {boss, :rang}
     else
       hp = max(0, piece.hp - damage)
@@ -147,8 +147,8 @@ defmodule Megablast.Boss do
 
   defp parts?(boss), do: Enum.any?(boss.pieces, &(&1.name != :core and &1.hp > 0))
 
-  defp armoured?(boss, %{name: :core}), do: parts?(boss)
-  defp armoured?(_boss, _part), do: false
+  defp armored?(boss, %{name: :core}), do: parts?(boss)
+  defp armored?(_boss, _part), do: false
 
   defp core(boss), do: Enum.find(boss.pieces, &(&1.name == :core))
 end

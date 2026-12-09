@@ -1,7 +1,7 @@
 defmodule CauldronNative.Location.Reading do
   @moduledoc """
   Where the phone is: `latitude` and `longitude` in degrees, `accuracy` the radius in
-  metres the position is within, `altitude` in metres above sea level, `speed` in metres
+  meters the position is within, `altitude` in meters above sea level, `speed` in meters
   a second, `heading` in degrees from north, and `time` when it was measured. Fields the
   phone did not measure are `nil`.
   """

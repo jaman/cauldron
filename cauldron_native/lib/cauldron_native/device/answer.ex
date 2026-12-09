@@ -67,9 +67,25 @@ defmodule CauldronNative.Device.Answer do
         }
       )
 
+  defp value(%{"services" => services}) when is_list(services),
+    do: Enum.map(services, &decode_service/1)
+
   defp value(%{"received" => data}), do: {:received, data}
   defp value(%{"opened" => data}), do: {:opened, data}
   defp value(value), do: value
+
+  defp decode_service(entry) when is_map(entry) do
+    %{
+      name: entry["name"],
+      service: entry["service"],
+      domain: entry["domain"],
+      host: entry["host"],
+      port: entry["port"],
+      txt: entry["txt"] || %{}
+    }
+  end
+
+  defp decode_service(other), do: other
 
   defp optional_key(nil), do: nil
   defp optional_key(key), do: Product.key(key)

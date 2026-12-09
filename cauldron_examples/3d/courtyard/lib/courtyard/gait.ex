@@ -6,7 +6,7 @@ defmodule Courtyard.Gait do
       %{turns: turns, dip: dip} = Courtyard.Gait.pose(bones, 1.4, phase, time)
 
   `bones` maps standard bone names (`"leftUpperLeg"`, …) to the bones of the avatar's rig;
-  names it lacks are left out. `speed` is in metres a second, `phase` the stride in
+  names it lacks are left out. `speed` is in meters a second, `phase` the stride in
   radians (a whole stride, both steps, is `2π`), `time` the seconds the avatar has stood
   for breathing. The rotations are in the avatar's own axes, which assumes its bones'
   rest rotations are all none, as a VRM 0.x avatar's are, and that it faces −Z.
@@ -21,7 +21,7 @@ defmodule Courtyard.Gait do
   @arms_down 1.25
   @run 3.5
 
-  @doc "The length of a whole stride at `speed`, in metres."
+  @doc "The length of a whole stride at `speed`, in meters."
   @spec stride(number()) :: float()
   def stride(speed), do: speed |> Kernel.*(0.38) |> Kernel.+(0.9) |> min(2.2)
 

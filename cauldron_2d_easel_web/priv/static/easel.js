@@ -67,9 +67,9 @@
             context.fillRect(x * zoom, y * zoom, zoom, zoom);
             context.globalAlpha = 1;
           }
-          var colour = frame.pixels[y][x];
-          if (colour) {
-            context.fillStyle = colour;
+          var color = frame.pixels[y][x];
+          if (color) {
+            context.fillStyle = color;
             context.fillRect(x * zoom, y * zoom, zoom, zoom);
           }
         }

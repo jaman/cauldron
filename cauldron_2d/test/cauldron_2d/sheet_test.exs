@@ -6,7 +6,7 @@ defmodule Cauldron2D.SheetTest do
 
   @tile 4
 
-  defp solid(colour), do: Raster.new(@tile, @tile, background: colour)
+  defp solid(color), do: Raster.new(@tile, @tile, background: color)
 
   setup do
     atlas =

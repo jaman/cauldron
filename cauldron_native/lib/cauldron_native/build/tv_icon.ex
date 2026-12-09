@@ -4,9 +4,9 @@ defmodule CauldronNative.Build.TvIcon do
   assets, `App Icon & Top Shelf Image`, holding the layered app icons tvOS shows on the
   Home Screen and the App Store, and the top shelf images.
 
-  Each layered icon has two layers: the back one the app's `:icon_background` colour,
-  the front one the icon at four fifths of the height, centred on the same colour. The
-  top shelf images are the icon centred on the same colour. Images are scaled with
+  Each layered icon has two layers: the back one the app's `:icon_background` color,
+  the front one the icon at four fifths of the height, centered on the same color. The
+  top shelf images are the icon centered on the same color. Images are scaled with
   macOS's `sips`.
   """
 
@@ -42,15 +42,15 @@ defmodule CauldronNative.Build.TvIcon do
   end
 
   defp stack!({title, role, {width, height} = size, scales}, folder, icon, background) do
-    colour = rgb(background)
+    color = rgb(background)
     stack = Path.join(folder, title <> ".imagestack")
 
     layer!(stack, "Back", scales, fn path, scale ->
-      Png.solid!(path, width * scale, height * scale, colour)
+      Png.solid!(path, width * scale, height * scale, color)
     end)
 
     layer!(stack, "Front", scales, fn path, scale ->
-      centred!(icon, path, size, scale, background)
+      centered!(icon, path, size, scale, background)
     end)
 
     contents!(stack, %{
@@ -71,7 +71,7 @@ defmodule CauldronNative.Build.TvIcon do
   defp shelf!({title, role, {width, height} = size}, folder, icon, background) do
     images = Path.join(folder, title <> ".imageset")
     File.mkdir_p!(images)
-    draw = fn path, scale -> centred!(icon, path, size, scale, background) end
+    draw = fn path, scale -> centered!(icon, path, size, scale, background) end
     contents!(images, %{images: Enum.map([1, 2], &image!(images, &1, draw))})
     %{filename: title <> ".imageset", idiom: "tv", role: role, size: "#{width}x#{height}"}
   end
@@ -82,7 +82,7 @@ defmodule CauldronNative.Build.TvIcon do
     %{filename: file, idiom: "tv", scale: "#{scale}x"}
   end
 
-  defp centred!(icon, path, {width, height}, scale, background) do
+  defp centered!(icon, path, {width, height}, scale, background) do
     side = div(height * scale * 4, 5)
     _ = Shell.output!("sips", ["-z", "#{side}", "#{side}", icon, "--out", path])
 

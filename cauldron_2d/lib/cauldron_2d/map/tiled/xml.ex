@@ -38,6 +38,15 @@ defmodule Cauldron2D.Map.Tiled.Xml do
     :exit, reason -> {:error, {:tmx, reason}}
   end
 
+  @doc "The tileset in `xml`, the text of a `.tsx` file, in the shape of its JSON form."
+  @spec decode_tileset(binary()) :: {:ok, map()} | {:error, term()}
+  def decode_tileset(xml) do
+    {root, _rest} = :xmerl_scan.string(String.to_charlist(xml), quiet: true)
+    {:ok, tileset(root)}
+  catch
+    :exit, reason -> {:error, {:tsx, reason}}
+  end
+
   defp map(root) do
     root
     |> attributes()
@@ -50,7 +59,12 @@ defmodule Cauldron2D.Map.Tiled.Xml do
 
   defp tileset(element) do
     image = List.first(children(element, :image))
-    base = attributes(element)
+
+    tiles =
+      for tile <- children(element, :tile),
+          do: %{"id" => attributes(tile)["id"], "properties" => properties(tile)}
+
+    base = element |> attributes() |> Map.put("tiles", tiles)
     if image, do: Map.put(base, "image", attributes(image)["source"]), else: base
   end
 

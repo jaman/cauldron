@@ -107,8 +107,8 @@ defmodule Cauldron2D.Grid.Coarse.Regions do
   defp links(assigned, count, spots, space) do
     touching =
       for {{x, y}, region} <- assigned,
-          neighbour <- [{x + 1, y}, {x, y + 1}],
-          tile = Space.tile(space, neighbour),
+          neighbor <- [{x + 1, y}, {x, y + 1}],
+          tile = Space.tile(space, neighbor),
           other = Map.get(assigned, tile),
           other != region,
           reduce: %{} do

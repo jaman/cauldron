@@ -29,8 +29,8 @@ defmodule Megablast.Hud do
       boss(view.boss) ++ cards(view) ++ shop(view) ++ menu(Map.get(look, :menu))
   end
 
-  defp text(words, at, anchor, colour, opts \\ []),
-    do: {:text, :pixel, words, at, [anchor: anchor, colour: colour, outline: @ink] ++ opts}
+  defp text(words, at, anchor, color, opts \\ []),
+    do: {:text, :pixel, words, at, [anchor: anchor, color: color, outline: @ink] ++ opts}
 
   defp score(view) do
     chain =
@@ -78,37 +78,37 @@ defmodule Megablast.Hud do
   end
 
   defp cards(%{phase: :flying, through: through, stage: stage} = view) when through < 0.06 do
-    big("STAGE #{stage.number}", -18, @gold, view.clock) ++ [centred(stage.name, 6, @chrome)]
+    big("STAGE #{stage.number}", -18, @gold, view.clock) ++ [centered(stage.name, 6, @chrome)]
   end
 
   defp cards(%{phase: :boss, boss: %{health: health} = boss, clock: clock}) when health >= 1.0 do
     if rem(trunc(clock * 3), 2) == 0,
-      do: big("WARNING", -18, @pink, clock) ++ [centred(boss.name, 6, @gold)],
+      do: big("WARNING", -18, @pink, clock) ++ [centered(boss.name, 6, @gold)],
       else: []
   end
 
   defp cards(%{phase: :clear, stage: stage, clock: clock}),
     do:
       big("STAGE CLEAR", -18, @gold, clock) ++
-        [centred("#{stage.name} IS BEHIND YOU", 6, @chrome)]
+        [centered("#{stage.name} IS BEHIND YOU", 6, @chrome)]
 
   defp cards(%{phase: :won, clock: clock}),
-    do: big("THE QUEEN IS DEAD", -18, @gold, clock) ++ [centred("THE LANE IS CLEAN", 6, @chrome)]
+    do: big("THE QUEEN IS DEAD", -18, @gold, clock) ++ [centered("THE LANE IS CLEAN", 6, @chrome)]
 
   defp cards(_view), do: []
 
-  defp big(words, y, colour, _clock) do
+  defp big(words, y, color, _clock) do
     width = width(words) * 2
 
     [
       {:text, :pixel, words, {-div(width, 2), y},
-       anchor: :centre, pivot: :top_left, colour: colour, shadow: @ink, scale: 2}
+       anchor: :center, pivot: :top_left, color: color, shadow: @ink, scale: 2}
     ]
   end
 
-  defp centred(words, y, colour) do
+  defp centered(words, y, color) do
     {:text, :pixel, words, {-div(width(words), 2), y},
-     anchor: :centre, pivot: :top_left, colour: colour, outline: @ink}
+     anchor: :center, pivot: :top_left, color: color, outline: @ink}
   end
 
   defp shop(%{phase: :shop, me: me, wares: wares, timer: timer}) do
@@ -116,13 +116,13 @@ defmodule Megablast.Hud do
 
     [
       {:fill, {0, 0}, :pane, {4, 2, 12, 170}},
-      {:panel, :frame, box, {300, 176}, anchor: :centre, pivot: :top_left, border: 5},
-      {:art, :trader, {-140, -78}, anchor: :centre, pivot: :top_left},
-      text("THE TRADER", {-66, -78}, :centre, @gold, pivot: :top_left),
-      text("WELCOME, PILOT. CREDITS BUY", {-66, -64}, :centre, @chrome, pivot: :top_left),
-      text("WHAT THE LANE WILL NOT GIVE.", {-66, -54}, :centre, @chrome, pivot: :top_left),
-      text("CREDITS #{me.credits}", {-140, -6}, :centre, @green, pivot: :top_left),
-      text("#{max(0, round(timer))} S", {-140, 6}, :centre, @cyan, pivot: :top_left)
+      {:panel, :frame, box, {300, 176}, anchor: :center, pivot: :top_left, border: 5},
+      {:art, :trader, {-140, -78}, anchor: :center, pivot: :top_left},
+      text("THE TRADER", {-66, -78}, :center, @gold, pivot: :top_left),
+      text("WELCOME, PILOT. CREDITS BUY", {-66, -64}, :center, @chrome, pivot: :top_left),
+      text("WHAT THE LANE WILL NOT GIVE.", {-66, -54}, :center, @chrome, pivot: :top_left),
+      text("CREDITS #{me.credits}", {-140, -6}, :center, @green, pivot: :top_left),
+      text("#{max(0, round(timer))} S", {-140, 6}, :center, @cyan, pivot: :top_left)
     ] ++ wares(wares, me) ++ ready(me)
   end
 
@@ -133,34 +133,34 @@ defmodule Megablast.Hud do
     |> Enum.with_index()
     |> Enum.flat_map(fn {ware, index} ->
       y = -36 + index * 11
-      colour = ware_colour(ware, me, index)
+      color = ware_color(ware, me, index)
 
       cursor =
         if index == me.cursor,
-          do: [{:art, :cursor, {-74, y}, anchor: :centre, pivot: :top_left}],
+          do: [{:art, :cursor, {-74, y}, anchor: :center, pivot: :top_left}],
           else: []
 
       cursor ++
-        [text(ware.name, {-62, y}, :centre, colour, pivot: :top_left), price(ware, y, colour)]
+        [text(ware.name, {-62, y}, :center, color, pivot: :top_left), price(ware, y, color)]
     end)
   end
 
-  defp price(%{id: :launch}, y, colour),
-    do: text("GO", {140 - width("GO"), y}, :centre, colour, pivot: :top_left)
+  defp price(%{id: :launch}, y, color),
+    do: text("GO", {140 - width("GO"), y}, :center, color, pivot: :top_left)
 
-  defp price(%{price: nil}, y, _colour),
-    do: text("SOLD OUT", {140 - width("SOLD OUT"), y}, :centre, {90, 90, 110}, pivot: :top_left)
+  defp price(%{price: nil}, y, _color),
+    do: text("SOLD OUT", {140 - width("SOLD OUT"), y}, :center, {90, 90, 110}, pivot: :top_left)
 
-  defp price(%{price: price}, y, colour),
-    do: text("#{price}", {140 - width("#{price}"), y}, :centre, colour, pivot: :top_left)
+  defp price(%{price: price}, y, color),
+    do: text("#{price}", {140 - width("#{price}"), y}, :center, color, pivot: :top_left)
 
-  defp ware_colour(_ware, me, index) when index == me.cursor, do: @gold
-  defp ware_colour(%{price: nil}, _me, _index), do: {90, 90, 110}
-  defp ware_colour(%{id: :launch}, _me, _index), do: @cyan
-  defp ware_colour(%{price: price}, me, _index) when price > me.credits, do: {130, 110, 140}
-  defp ware_colour(_ware, _me, _index), do: @chrome
+  defp ware_color(_ware, me, index) when index == me.cursor, do: @gold
+  defp ware_color(%{price: nil}, _me, _index), do: {90, 90, 110}
+  defp ware_color(%{id: :launch}, _me, _index), do: @cyan
+  defp ware_color(%{price: price}, me, _index) when price > me.credits, do: {130, 110, 140}
+  defp ware_color(_ware, _me, _index), do: @chrome
 
-  defp ready(%{ready?: true}), do: [centred("WAITING FOR THE OTHERS", 74, @cyan)]
+  defp ready(%{ready?: true}), do: [centered("WAITING FOR THE OTHERS", 74, @cyan)]
   defp ready(_me), do: []
 
   defp menu(nil), do: []
@@ -177,7 +177,7 @@ defmodule Megablast.Hud do
         row: 12,
         padding: 10,
         outline: @ink,
-        colours: %{text: @chrome, focused: @gold, value: @cyan, title: @gold, prompt: @gold}
+        colors: %{text: @chrome, focused: @gold, value: @cyan, title: @gold, prompt: @gold}
       )
   end
 

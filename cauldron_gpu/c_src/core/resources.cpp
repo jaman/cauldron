@@ -25,8 +25,8 @@ Sphere part_bounds(const MeshData &mesh, const MeshPart &part) {
     high = {std::max(high.x, p[0]), std::max(high.y, p[1]), std::max(high.z, p[2])};
   }
   if (part.count == 0) return {{0, 0, 0}, 0};
-  Vec3 centre = (low + high) * 0.5f;
-  return {centre, length(high - centre)};
+  Vec3 center = (low + high) * 0.5f;
+  return {center, length(high - center)};
 }
 
 uint32_t mip_count(uint32_t width, uint32_t height) {
@@ -187,7 +187,7 @@ void Resources::put_scatter(cg_cmd *cmd, uint32_t id, const ScatterData &scatter
   cg_buffer *placements = backend_->buffer_create(device_, scatter.placements.size(), CG_MEMORY_GPU, "scatter placements");
   if (!placements) return;
   staged(cmd, scatter.placements.data(), scatter.placements.size(), placements);
-  scatters_[id] = {placements, scatter.count, {{scatter.centre[0], scatter.centre[1], scatter.centre[2]}, scatter.radius}, scatter.largest};
+  scatters_[id] = {placements, scatter.count, {{scatter.center[0], scatter.center[1], scatter.center[2]}, scatter.radius}, scatter.largest};
 }
 
 void Resources::drop_scatter(uint32_t id) {

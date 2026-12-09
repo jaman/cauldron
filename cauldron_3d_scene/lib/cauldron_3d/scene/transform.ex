@@ -1,7 +1,7 @@
 defmodule Cauldron3D.Scene.Transform do
   @moduledoc """
   Where a scene entry stands: position, rotation (`Cauldron3D.Scene.Quat`) and scale, in the
-  renderer's frame (right-handed, +Y up, units are metres by convention).
+  renderer's frame (right-handed, +Y up, units are meters by convention).
   """
 
   alias Cauldron3D.Scene.Quat

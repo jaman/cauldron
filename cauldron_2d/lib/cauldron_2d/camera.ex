@@ -11,15 +11,15 @@ defmodule Cauldron2D.Camera do
   `:cell` is called exactly once per visible tile, with that tile's world coordinate, and
   returns a `t:Cauldron2D.Surface.cell/0`. It is the only thing the engine asks of a game.
 
-  The viewport is always centred on `:focus`: at a world's edge, or zoomed out past it, the
+  The viewport is always centered on `:focus`: at a world's edge, or zoomed out past it, the
   coordinates asked for run outside the world and `:cell` answers for them (`:void`, or a
-  wrapped tile) — the focus never moves off the centre to keep the world on screen.
+  wrapped tile) — the focus never moves off the center to keep the world on screen.
 
   A tile occupies two terminal cells across and one down. `columns_for/1` and `rows_for/1`
   convert a pane's size in cells into a viewport size in tiles; `zoomed/2` scales that
   size for a zoom — how many times larger than native a tile is drawn — and `tile_at/3`
   and `zoom_about/6` map cells back through it. A `:size` may be fractional: the origin
-  centres the focus exactly, and the tiles read cover the fraction.
+  centers the focus exactly, and the tiles read cover the fraction.
   """
 
   alias Cauldron2D.{Atlas, Surface}
@@ -45,10 +45,10 @@ defmodule Cauldron2D.Camera do
 
   ## Options
 
-    * `:focus` — the `{x, y}` world point to centre on, required
+    * `:focus` — the `{x, y}` world point to center on, required
     * `:size` — `{columns, rows}` in tiles, required, both positive, whole or not
     * `:cell` — `fn {x, y} -> cell end`, required
-    * `:scroll` — `true` to keep the focus at the exact centre: `:origin` is then the
+    * `:scroll` — `true` to keep the focus at the exact center: `:origin` is then the
       exact origin rounded down, `:cells` holds one more column and one more row than
       `:size`, and `:scroll` is the fraction of a tile, `{0.0..1.0, 0.0..1.0}`, the cells
       are to be shifted left and up by. Default `false`: `:origin` is `origin/3`, `:cells`
@@ -82,7 +82,7 @@ defmodule Cauldron2D.Camera do
 
   @doc """
   Where a viewport `size` tiles across sits in world coordinates when `focus` is at its
-  exact centre, as floats.
+  exact center, as floats.
 
   """
   @spec exact_origin({number(), number()}, {number(), number()}) :: {float(), float()}
@@ -91,7 +91,7 @@ defmodule Cauldron2D.Camera do
   defp offset({ox, oy}, column, row), do: {ox + column, oy + row}
 
   @doc """
-  Where a viewport `size` tiles across sits in world coordinates when centred on `focus`.
+  Where a viewport `size` tiles across sits in world coordinates when centered on `focus`.
 
   This is the `:origin` `view/1` produces for the same arguments, so a caller mapping a screen
   position back to the world resolves against the same tiles that were drawn.
@@ -103,11 +103,11 @@ defmodule Cauldron2D.Camera do
     do: {round(fx) - div(columns, 2), round(fy) - div(rows, 2)}
 
   @doc """
-  The view as glyphs and colours, for renderers that draw characters.
+  The view as glyphs and colors, for renderers that draw characters.
 
   Each cell becomes `{glyph, {r, g, b}}` with the tint already applied, in the same row and
-  column order as `:cells`. A cell with overlays takes the glyph and colour of its topmost
-  overlay; `:void` becomes two spaces in the atlas's void colour.
+  column order as `:cells`. A cell with overlays takes the glyph and color of its topmost
+  overlay; `:void` becomes two spaces in the atlas's void color.
   """
   @spec glyphs(Atlas.name() | Atlas.t(), t()) :: [[{String.t(), Atlas.rgb()}]]
   def glyphs(atlas, %__MODULE__{cells: cells}) do
@@ -131,7 +131,7 @@ defmodule Cauldron2D.Camera do
   The world tile under `{column, row}`, given in terminal cells relative to the pane's
   top-left corner, for a viewport whose origin is the first argument.
 
-  The result is fractional and resolves to the centre of the cell, so `trunc/1` on either
+  The result is fractional and resolves to the center of the cell, so `trunc/1` on either
   coordinate gives the whole tile the cell belongs to. The column is halved, since a tile is
   two cells wide: cells 0 and 1 both fall in tile 0, at 0.25 and 0.75.
 
@@ -151,7 +151,7 @@ defmodule Cauldron2D.Camera do
 
   @doc """
   The focus that keeps the world under `cell` where it is on screen when a pane of native
-  `size` goes from `from` to `to` zoom, centred on `focus` before. Zooming back the same
+  `size` goes from `from` to `to` zoom, centered on `focus` before. Zooming back the same
   way about the same cell returns to the focus it started from.
   """
   @spec zoom_about(

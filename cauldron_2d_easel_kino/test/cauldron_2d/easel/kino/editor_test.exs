@@ -14,7 +14,7 @@ defmodule Cauldron2D.Easel.Kino.EditorTest do
 
   defp editor(easel \\ easel(), opts \\ []), do: Editor.new(easel, opts)
 
-  test "connecting gives the canvas payload with the tools and the chosen colour" do
+  test "connecting gives the canvas payload with the tools and the chosen color" do
     editor = editor()
     data = connect(editor)
     assert data.width == 4
@@ -24,7 +24,7 @@ defmodule Cauldron2D.Easel.Kino.EditorTest do
     refute data.can_save
   end
 
-  test "a stroke paints with the chosen colour and broadcasts the frame" do
+  test "a stroke paints with the chosen color and broadcasts the frame" do
     editor = editor()
     connect(editor)
     push_event(editor, "paint", %{"x" => 1, "y" => 2, "phase" => "start"})
@@ -34,7 +34,7 @@ defmodule Cauldron2D.Easel.Kino.EditorTest do
     assert Easel.key_at(Editor.easel(editor), {1, 2}, 0) == "A"
   end
 
-  test "picking a colour changes what the brush paints" do
+  test "picking a color changes what the brush paints" do
     editor = editor()
     connect(editor)
     push_event(editor, "pick", %{"key" => "B"})
@@ -55,10 +55,10 @@ defmodule Cauldron2D.Easel.Kino.EditorTest do
     assert Easel.key_at(easel, {3, 0}, 0) == "."
   end
 
-  test "adding a colour takes the next free key and chooses it" do
+  test "adding a color takes the next free key and chooses it" do
     editor = editor()
     connect(editor)
-    push_event(editor, "add_colour", %{"colour" => "#0000ff"})
+    push_event(editor, "add_color", %{"color" => "#0000ff"})
     assert_broadcast_event(editor, "frame", %{key: "C", palette: palette})
     assert Enum.map(palette, & &1.key) == ["A", "B", "C"]
   end

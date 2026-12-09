@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Mac apps carry the dynamic NIFs and libraries their dependencies compiled for the Mac, so a dependency without a `static` Makefile target works there: each library loads from inside the app (`@rpath` install names, `@loader_path` search paths into the release, none into this machine) and is signed with the app's identity (`CauldronNative.Build.MacLibraries`). The OTP applications' own NIFs stay linked into the emulator.
+- `CauldronNative.UI.scroll/2`'s `follow` and `end_key`: a scroll that stays at its end while its content grows and keeps its place once scrolled up, on Apple's systems and Android.
+- `CauldronNative.UI.split/3`'s `footer`: controls kept at the foot of the sidebar under its rows, on Apple's systems and Android.
+- `CauldronNative.UI.split/3`'s `search`, `on_search` and `search_prompt`: a search field over the sidebar's rows, SwiftUI's sidebar search field on Apple's systems and a text field under the list pane's bar on Android.
+
+### Changed
+
+- Names use American spelling, and the old names are gone:
+  - `CauldronNative.UI.marker/4` and `series/3` take `:color` in place of `:colour`.
+  - The asset kind `:colour` is `:color`.
+  - The Android build writes `values/cauldron_colors.xml` in place of `cauldron_colours.xml`. A rebuild replaces the old file.
+  - The Kotlin and Swift helpers use American names.
+  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+
 ## [0.4.0]
 
 ### Added
@@ -7,12 +25,12 @@
 - Licensed under AGPL-3.0-only, with a commercial license for a game or service that does
   not publish its source: see `COMMERCIAL.md`.
 
-- The app's own images, colours and symbols: `assets:` names an Xcode asset catalog, which Apple's systems use as it is (its `AccentColor` the app's accent) and Android takes converted into drawables, colours (with their dark appearance, and the system colours a colour set refers to) and vector drawables (`CauldronNative.Build.Assets`). `CauldronNative.UI.image/2` shows one with `{:asset, name}`, labels and icons take `asset:`, and colours may be `{:asset, name}`; the app's Kotlin finds them with `cauldronAsset/1` and `cauldronAssetColour/1`.
+- The app's own images, colors and symbols: `assets:` names an Xcode asset catalog, which Apple's systems use as it is (its `AccentColor` the app's accent) and Android takes converted into drawables, colors (with their dark appearance, and the system colors a color set refers to) and vector drawables (`CauldronNative.Build.Assets`). `CauldronNative.UI.image/2` shows one with `{:asset, name}`, labels and icons take `asset:`, and colors may be `{:asset, name}`; the app's Kotlin finds them with `cauldronAsset/1` and `cauldronAssetColor/1`.
 - `CauldronNative.UI.gauge/2` (linear, circular and segmented, its value text or pictures), the `gradient` modifier, `frame`'s `min_width` and `min_height`, `zstack/2`'s corner alignments, `menu_bar_extra/3` (an item of the Mac's menu bar opening a window of controls), and table cells that are controls with fixed-width columns (`table/3`).
 - `{:cauldron_native, :window, %{width, height, compact}}`: a `CauldronNative.App` learns its window's size and whether it is compact, when it shows and as it changes.
 - The Mac window's first and least size (`window:`).
-- Widgets: the Lock Screen's sizes on iOS (`:circular`, `:rectangular`, `:inline`), content per size, timelines (`CauldronNative.Widget.timeline/2`), and pictures, gauges, gradients and the app's colours in both renderers; Android redraws a widget when its next entry is due. A widget's content is kept in the App Group's `Library/Widgets` folder.
-- Live Activities and Live Updates count down to `ends_at`, show the app's own `image`, colours and `url`.
+- Widgets: the Lock Screen's sizes on iOS (`:circular`, `:rectangular`, `:inline`), content per size, timelines (`CauldronNative.Widget.timeline/2`), and pictures, gauges, gradients and the app's colors in both renderers; Android redraws a widget when its next entry is due. A widget's content is kept in the App Group's `Library/Widgets` folder.
+- Live Activities and Live Updates count down to `ends_at`, show the app's own `image`, colors and `url`.
 - `CauldronNative.Purchases`: products' amounts, periods, monthly prices and introductory offers; `subscription/2`, `transactions/1`, `refund/2`, `manage_subscriptions/0` and `redeem_offer/1`; introductory offers in the StoreKit configuration (`intro:`).
 - `CauldronNative.Device.request_review/0`: the App Store's rating prompt, and Google Play's in-app review.
 - `CauldronNative.Weather.Report` holds the cloud cover, whether rain is coming within the hour, and the next 25 hours.
@@ -28,7 +46,7 @@
 - `CauldronNative.UI.dialog/4`: a modal dialog with the app's own controls (a sheet on iOS, tvOS and macOS, Material's `AlertDialog` on Android).
 - HTTPS from the device: the system's certificate authorities are loaded at start (`CauldronNative.Certificates`: Android's store, and on iOS and tvOS the `castore` bundle; the Mac's own are read by `:public_key`), and `:public_key` and `:crypto` start with the app.
 - iOS and tvOS look up host names with Elixir's resolver against the network's DNS servers, read with `libresolv` and followed as the network changes, as the system forbids the helper program the emulator otherwise starts.
-- `CauldronNative.UI.split/3` (a sidebar beside a detail pane: SwiftUI's split view, Material's list and detail panes), `table/3` (SwiftUI's table, collapsing to rows on a phone; rows of columns or list rows on Android) and `theme/2` (light, dark or the system's, an accent colour, and Android's Dynamic colour or a whole Material set of colours derived from the accent).
+- `CauldronNative.UI.split/3` (a sidebar beside a detail pane: SwiftUI's split view, Material's list and detail panes), `table/3` (SwiftUI's table, collapsing to rows on a phone; rows of columns or list rows on Android) and `theme/2` (light, dark or the system's, an accent color, and Android's Dynamic color or a whole Material set of colors derived from the accent).
 - Any control takes `on_tap`; buttons take `style: :icon`; labels, buttons, menus, list rows and tabs take `ios:` and `android:` icon names; Material's extended icons are in the Android app.
 - An app whose screens read processes of its own starts in its own supervision tree after them: `use CauldronNative.App` gives it a `child_spec/1`, and off the device the runtime returns `:ignore`.
 - `CauldronNative.Device.system/0` says which system the app runs on.

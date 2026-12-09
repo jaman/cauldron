@@ -16,8 +16,8 @@ defmodule Cauldron3D.Scene.Mesh do
   vertex from the mesh as uploaded, three little-endian floats a vertex (`normals` is `nil`
   for none). An instance weights them with `Cauldron3D.Scene.Pose` `weights`.
 
-  `colors`, 4 bytes a vertex (RGBA, display colour), multiplies each vertex's material base
-  colour and alpha, blended across each triangle; `nil` for none.
+  `colors`, 4 bytes a vertex (RGBA, display color), multiplies each vertex's material base
+  color and alpha, blended across each triangle; `nil` for none.
 
       Cauldron3D.Scene.Mesh.cube(1.0)
       Cauldron3D.Scene.Mesh.new(vertices, [0, 1, 2], parts: [{0, 3}])
@@ -64,7 +64,7 @@ defmodule Cauldron3D.Scene.Mesh do
   @spec index_count(t()) :: non_neg_integer()
   def index_count(%__MODULE__{indices: indices}), do: div(byte_size(indices), 4)
 
-  @doc "A cube `size` across, centred on the origin, each face with its own 0..1 texture square."
+  @doc "A cube `size` across, centered on the origin, each face with its own 0..1 texture square."
   @spec cube(number()) :: t()
   def cube(size) do
     half = size / 2
@@ -165,12 +165,12 @@ defmodule Cauldron3D.Scene.Mesh do
 
   @doc """
   One rigid mesh holding all of `meshes`, each mesh's parts following the last's; a mesh
-  without parts becomes one part. Vertex colours are kept when any mesh has them, the
+  without parts becomes one part. Vertex colors are kept when any mesh has them, the
   others' vertices white.
   """
   @spec joined([t()]) :: t()
   def joined(meshes) do
-    coloured? = Enum.any?(meshes, & &1.colors)
+    colored? = Enum.any?(meshes, & &1.colors)
 
     {vertices, indices, parts, colors, _vertex_base, _index_base} =
       Enum.reduce(meshes, {[], [], [], [], 0, 0}, fn mesh,
@@ -194,7 +194,7 @@ defmodule Cauldron3D.Scene.Mesh do
       vertices: IO.iodata_to_binary(vertices),
       indices: IO.iodata_to_binary(indices),
       parts: parts,
-      colors: if(coloured?, do: IO.iodata_to_binary(colors))
+      colors: if(colored?, do: IO.iodata_to_binary(colors))
     }
   end
 

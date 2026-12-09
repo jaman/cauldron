@@ -33,7 +33,7 @@ toggles cells and the bumpers zoom.
 | file | what |
 |---|---|
 | `priv/town.txt`, `lib/town/legend.ex` | the map, one character a tile, and the cells it becomes; doors face the nearest road |
-| `priv/art/*.pic`, `atlas.txt`, `lib/town/art.ex` | the pictures: floors, props, the storeys of each kind of building with their faces, villagers in five tunics posed front, back and side, standing and walking |
+| `priv/art/*.pic`, `atlas.txt`, `lib/town/art.ex` | the pictures: floors, props, the stories of each kind of building with their faces, villagers in five tunics posed front, back and side, standing and walking |
 | `lib/town/rules.ex` | the three ways of measuring a distance |
 | `lib/town/game.ex` | the `Cauldron.Game`: walking, wandering, picking a way |
 | `lib/town/client.ex` | the `Cauldron.Client.Game`: the scene, the hud, the keys |

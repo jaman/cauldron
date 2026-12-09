@@ -59,7 +59,10 @@ defmodule CauldronNative.UI.Tree do
 
   defp add(tree, %Node{} = node, id) do
     {events, props} = split_events(node.props)
-    events = Map.new(events, fn {kind, event} -> {kind, {event, node.decode}} end)
+
+    events =
+      Map.new(events, fn {kind, event} -> {kind, {event, event_decode(node.decode, kind)}} end)
+
     ids = child_ids(node.children, id)
 
     record = %{
@@ -79,6 +82,9 @@ defmodule CauldronNative.UI.Tree do
     |> Enum.zip(ids)
     |> Enum.reduce(tree, fn {child, child_id}, tree -> add(tree, child, child_id) end)
   end
+
+  defp event_decode({:per_event, decoders}, kind), do: Map.get(decoders, kind)
+  defp event_decode(decode, _kind), do: decode
 
   defp child_ids(children, parent) do
     children

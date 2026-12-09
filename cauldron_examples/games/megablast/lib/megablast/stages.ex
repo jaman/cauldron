@@ -355,7 +355,7 @@ defmodule Megablast.Stages do
           {float(), float()}
         ]
   def places({_kind, formation, count, where}, {left, right}, y) do
-    middle = centre(where, {left, right})
+    middle = center(where, {left, right})
 
     for index <- 0..(count - 1) do
       offset = index - (count - 1) / 2
@@ -364,10 +364,10 @@ defmodule Megablast.Stages do
     end
   end
 
-  defp centre(:left, {left, right}), do: left + (right - left) * 0.28
-  defp centre(:right, {left, right}), do: left + (right - left) * 0.72
-  defp centre(:middle, {left, right}), do: (left + right) / 2
-  defp centre(offset, {left, right}) when is_number(offset), do: (left + right) / 2 + offset
+  defp center(:left, {left, right}), do: left + (right - left) * 0.28
+  defp center(:right, {left, right}), do: left + (right - left) * 0.72
+  defp center(:middle, {left, right}), do: (left + right) / 2
+  defp center(offset, {left, right}) when is_number(offset), do: (left + right) / 2 + offset
 
   defp slot(:line, offset, _index, _count), do: {offset * 2.0, 0.0}
   defp slot(:vee, offset, _index, _count), do: {offset * 1.8, abs(offset) * 1.4}

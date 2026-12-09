@@ -46,7 +46,7 @@ defmodule Cauldron2D.Projection.CropTest do
   defp opts(Oblique, focus, size),
     do: [focus: focus, cell: &town/1, size: size, squash: 0.5, movers: @movers]
 
-  defp centre_focus(module, opts, {px, py, pw, ph}),
+  defp center_focus(module, opts, {px, py, pw, ph}),
     do: module.unproject(:crop_test, {px + pw / 2, py + ph / 2}, opts)
 
   for module <- [Iso, Oblique] do
@@ -54,7 +54,7 @@ defmodule Cauldron2D.Projection.CropTest do
       test "a crop focused on a rectangle's middle projects the pane shifted by its corner" do
         pane = opts(unquote(module), {4.0, 6.0}, @pane)
         {px, py, pw, ph} = @rect
-        focus = centre_focus(unquote(module), pane, @rect)
+        focus = center_focus(unquote(module), pane, @rect)
         crop = opts(unquote(module), focus, {pw, ph})
 
         for point <- @points do
@@ -69,7 +69,7 @@ defmodule Cauldron2D.Projection.CropTest do
       test "a crop draws the same pixels as that part of the whole picture" do
         pane = opts(unquote(module), {4.0, 6.0}, @pane)
         {px, py, pw, ph} = @rect
-        focus = centre_focus(unquote(module), pane, @rect)
+        focus = center_focus(unquote(module), pane, @rect)
 
         crop = unquote(module).compose(:crop_test, opts(unquote(module), focus, {pw, ph}))
         whole = unquote(module).compose(:crop_test, pane)

@@ -48,13 +48,13 @@ defmodule Linocut.DeriveTest do
   describe "parse/1" do
     test "every operation, separated by semicolons, in the order written" do
       assert Derive.parse(
-               "from knight; colour C #c02020; color H black; swap H S; flip h; flip v; turn 90; shift 1 -1; frame 2; reverse; over hat 0 -2; over hat"
+               "from knight; color C #c02020; color H black; swap H S; flip h; flip v; turn 90; shift 1 -1; frame 2; reverse; over hat 0 -2; over hat"
              ) ==
                {:ok,
                 [
                   {:from, "knight"},
-                  {:colour, "C", "#c02020"},
-                  {:colour, "H", "black"},
+                  {:color, "C", "#c02020"},
+                  {:color, "H", "black"},
                   {:swap, "H", "S"},
                   {:flip, :h},
                   {:flip, :v},
@@ -78,11 +78,21 @@ defmodule Linocut.DeriveTest do
   end
 
   describe "run/2" do
-    test "a colour change keeps the picture and changes the palette entry" do
-      {:ok, text} = Derive.derive("from knight; colour C #c02020", &lookup/1)
+    test "a color change keeps the picture and changes the palette entry" do
+      {:ok, text} = Derive.derive("from knight; color C #c02020", &lookup/1)
       {:ok, pic} = Pic.read(text)
       assert List.keyfind(pic.palette, "C", 0) == {"C", "#c02020"}
       assert pic.frames == rows(@knight)
+    end
+
+    test "recolor gives keys a color's hue and keeps each as light as it was" do
+      {:ok, text} = Derive.derive("from knight; recolor HC #00ff00", &lookup/1)
+      {:ok, pic} = Pic.read(text)
+      assert pic.palette == [{"H", "#00a000"}, {"C", "#00e000"}, {"S", "#ffd0a0"}]
+      assert pic.frames == rows(@knight)
+
+      assert Derive.derive("from knight; recolor HZ #00ff00", &lookup/1) ==
+               {:error, "recolor names Z, which the picture does not key"}
     end
 
     test "swap exchanges what two keys mean" do
@@ -130,10 +140,10 @@ defmodule Linocut.DeriveTest do
       assert rows(raised) == [[".HH.", "SBBB", "CCCC", "C..C"]]
     end
 
-    test "a key two pictures use for different colours is refused, and a name nobody knows" do
+    test "a key two pictures use for different colors is refused, and a name nobody knows" do
       assert {:ok, _same} = Derive.derive("from knight; over knight 0 0", &lookup/1)
 
-      {:ok, red} = Derive.derive("from knight; colour C #ff0000", &lookup/1)
+      {:ok, red} = Derive.derive("from knight; color C #ff0000", &lookup/1)
 
       assert {:error, message} =
                Derive.derive("from knight; over red 0 0", fn

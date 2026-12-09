@@ -1,6 +1,6 @@
 defmodule Cauldron2D.Sectors.Frame do
   @moduledoc """
-  An indexed-colour picture drawn a column, a plane or a line at a time — the drawing a
+  An indexed-color picture drawn a column, a plane or a line at a time — the drawing a
   sector view does — and turned into RGBA through a palette at the end.
 
       frame =
@@ -23,7 +23,7 @@ defmodule Cauldron2D.Sectors.Frame do
   plain column wraps both its picture column and its rows, as a wall texture repeats. With
   `masked: true` neither wraps — rows outside the picture and transparent texels are
   skipped — which is how a sprite is drawn. With `shimmer: true` the column draws no texels:
-  each pixel takes the colour of a pixel a row above or below it already on the frame,
+  each pixel takes the color of a pixel a row above or below it already on the frame,
   through `light`, for a figure seen as a blur.
 
   ## Planes
@@ -95,7 +95,7 @@ defmodule Cauldron2D.Sectors.Frame do
   @spec available?() :: boolean()
   def available?, do: :persistent_term.get({__MODULE__, :native}, false)
 
-  @doc "A frame of `width` by `height`, every pixel colour `0`. `native: false` draws it in Elixir."
+  @doc "A frame of `width` by `height`, every pixel color `0`. `native: false` draws it in Elixir."
   @spec new(pos_integer(), pos_integer(), keyword()) :: t()
   def new(width, height, opts \\ []) when width > 0 and height > 0 do
     if Keyword.get(opts, :native, true) and available?(),
@@ -103,13 +103,13 @@ defmodule Cauldron2D.Sectors.Frame do
       else: %__MODULE__{width: width, height: height, pixels: :binary.copy(<<0>>, width * height)}
   end
 
-  @doc "Every pixel set to `colour`."
+  @doc "Every pixel set to `color`."
   @spec fill(t(), byte()) :: t()
-  def fill(%__MODULE__{native: nil} = frame, colour),
-    do: %{frame | pixels: :binary.copy(<<colour>>, frame.width * frame.height)}
+  def fill(%__MODULE__{native: nil} = frame, color),
+    do: %{frame | pixels: :binary.copy(<<color>>, frame.width * frame.height)}
 
-  def fill(%__MODULE__{native: ref} = frame, colour) do
-    native_fill(ref, colour)
+  def fill(%__MODULE__{native: ref} = frame, color) do
+    native_fill(ref, color)
     frame
   end
 
@@ -218,27 +218,27 @@ defmodule Cauldron2D.Sectors.Frame do
     head <> floats
   end
 
-  @doc "Straight lines, `[{x0, y0, x1, y1, colour}]`, end points included and clipped to the frame."
+  @doc "Straight lines, `[{x0, y0, x1, y1, color}]`, end points included and clipped to the frame."
   @spec lines(t(), [{integer(), integer(), integer(), integer(), byte()}]) :: t()
   def lines(%__MODULE__{native: nil} = frame, lines), do: elixir_lines(frame, lines)
 
   def lines(%__MODULE__{native: ref} = frame, lines) do
     records =
-      for {x0, y0, x1, y1, colour} <- lines, into: <<>> do
+      for {x0, y0, x1, y1, color} <- lines, into: <<>> do
         <<clamp16(x0)::16-little-signed, clamp16(y0)::16-little-signed,
-          clamp16(x1)::16-little-signed, clamp16(y1)::16-little-signed, colour, 0>>
+          clamp16(x1)::16-little-signed, clamp16(y1)::16-little-signed, color, 0>>
       end
 
     native_lines(ref, records)
     frame
   end
 
-  @doc "The frame's colour indexes, row by row."
+  @doc "The frame's color indexes, row by row."
   @spec pixels(t()) :: binary()
   def pixels(%__MODULE__{native: nil, pixels: pixels}), do: pixels
   def pixels(%__MODULE__{native: ref}), do: native_pixels(ref)
 
-  @doc "The frame as RGBA through `palette`, 256 colours of three bytes each."
+  @doc "The frame as RGBA through `palette`, 256 colors of three bytes each."
   @spec rgba(t(), binary()) :: binary()
   def rgba(%__MODULE__{native: nil, pixels: pixels}, palette) when byte_size(palette) == 768,
     do:
@@ -260,7 +260,7 @@ defmodule Cauldron2D.Sectors.Frame do
   @doc false
   def native_set(_pictures, _tables), do: :erlang.nif_error(:not_loaded)
   @doc false
-  def native_fill(_frame, _colour), do: :erlang.nif_error(:not_loaded)
+  def native_fill(_frame, _color), do: :erlang.nif_error(:not_loaded)
   @doc false
   def native_columns(_frame, _set, _records), do: :erlang.nif_error(:not_loaded)
   @doc false
@@ -450,22 +450,22 @@ defmodule Cauldron2D.Sectors.Frame do
 
   defp elixir_lines(frame, lines) do
     writes =
-      Enum.reduce(lines, %{}, fn {x0, y0, x1, y1, colour}, acc ->
-        bresenham(acc, frame, {x0, y0}, {x1, y1}, colour)
+      Enum.reduce(lines, %{}, fn {x0, y0, x1, y1, color}, acc ->
+        bresenham(acc, frame, {x0, y0}, {x1, y1}, color)
       end)
 
     applied(frame, writes)
   end
 
-  defp bresenham(acc, frame, {x0, y0}, {x1, y1}, colour) do
+  defp bresenham(acc, frame, {x0, y0}, {x1, y1}, color) do
     dx = abs(x1 - x0)
     dy = -abs(y1 - y0)
     step = {if(x0 < x1, do: 1, else: -1), if(y0 < y1, do: 1, else: -1)}
-    trace(acc, frame, {x0, y0}, {x1, y1}, {dx, dy, dx + dy}, step, colour, 0)
+    trace(acc, frame, {x0, y0}, {x1, y1}, {dx, dy, dx + dy}, step, color, 0)
   end
 
-  defp trace(acc, frame, {x, y} = at, finish, {dx, dy, err}, {sx, sy} = step, colour, guard) do
-    acc = plot(acc, frame, at, colour)
+  defp trace(acc, frame, {x, y} = at, finish, {dx, dy, err}, {sx, sy} = step, color, guard) do
+    acc = plot(acc, frame, at, color)
 
     if at == finish or guard > 65_536 do
       acc
@@ -473,15 +473,15 @@ defmodule Cauldron2D.Sectors.Frame do
       e2 = 2 * err
       {x, err} = if e2 >= dy, do: {x + sx, err + dy}, else: {x, err}
       {y, err} = if e2 <= dx, do: {y + sy, err + dx}, else: {y, err}
-      trace(acc, frame, {x, y}, finish, {dx, dy, err}, step, colour, guard + 1)
+      trace(acc, frame, {x, y}, finish, {dx, dy, err}, step, color, guard + 1)
     end
   end
 
-  defp plot(acc, frame, {x, y}, _colour)
+  defp plot(acc, frame, {x, y}, _color)
        when x < 0 or y < 0 or x >= frame.width or y >= frame.height,
        do: acc
 
-  defp plot(acc, frame, {x, y}, colour), do: Map.put(acc, y * frame.width + x, colour)
+  defp plot(acc, frame, {x, y}, color), do: Map.put(acc, y * frame.width + x, color)
 
   defp wrap(value, size) do
     case rem(value, size) do

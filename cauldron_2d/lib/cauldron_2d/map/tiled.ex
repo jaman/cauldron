@@ -21,8 +21,11 @@ defmodule Cauldron2D.Map.Tiled do
   Layers inside groups are listed in order with their group's name before theirs,
   `"group/layer"`. Properties are maps from name to value, typed as Tiled types them.
   Tile data may be a list, CSV, or base64, uncompressed or compressed with zlib or gzip;
-  zstd is not read. A tileset is `%{first_gid, name, columns, count, image}`; an external
-  tileset (`source`) is named by its file.
+  zstd is not read. A tileset is `%{first_gid, name, source, columns, count, image,
+  tile_width, tile_height, margin, spacing, tiles}`: `image` relative to the map's file,
+  `tiles` each tile's properties by its id in the set. An external tileset (`source`, a
+  `.tsx` or `.tsj` file) is read from beside the map by `read/1`; `parse/2`, which has no
+  file to read beside, leaves it with only its `first_gid` and `source`.
   """
 
   import Bitwise
@@ -39,8 +42,12 @@ defmodule Cauldron2D.Map.Tiled do
   @doc "The level in the file at `path`, `.tmx` read as XML and anything else as JSON."
   @spec read(Path.t()) :: {:ok, level()} | {:error, term()}
   def read(path) do
-    with {:ok, text} <- File.read(path) do
-      if Path.extname(path) == ".tmx", do: parse(text, :tmx), else: parse(text, :tmj)
+    format = if Path.extname(path) == ".tmx", do: :tmx, else: :tmj
+
+    with {:ok, text} <- File.read(path),
+         {:ok, level} <- parse(text, format),
+         {:ok, tilesets} <- externals(level.tilesets, Path.dirname(path)) do
+      {:ok, %{level | tilesets: tilesets}}
     end
   end
 
@@ -89,10 +96,46 @@ defmodule Cauldron2D.Map.Tiled do
     do: %{
       first_gid: raw["firstgid"],
       name: raw["name"] || raw["source"],
+      source: raw["source"],
       columns: raw["columns"],
       count: raw["tilecount"],
-      image: raw["image"]
+      image: raw["image"],
+      tile_width: raw["tilewidth"],
+      tile_height: raw["tileheight"],
+      margin: raw["margin"] || 0,
+      spacing: raw["spacing"] || 0,
+      tiles: Map.new(raw["tiles"] || [], &{&1["id"], properties(&1["properties"])})
     }
+
+  defp externals(tilesets, dir) do
+    Enum.reduce_while(tilesets, {:ok, []}, fn tileset, {:ok, read} ->
+      case external(tileset, dir) do
+        {:ok, tileset} -> {:cont, {:ok, read ++ [tileset]}}
+        {:error, reason} -> {:halt, {:error, {:tileset, tileset.source, reason}}}
+      end
+    end)
+  end
+
+  defp external(%{source: nil} = tileset, _dir), do: {:ok, tileset}
+  defp external(%{image: image} = tileset, _dir) when image != nil, do: {:ok, tileset}
+
+  defp external(%{source: source} = tileset, dir) do
+    with {:ok, text} <- File.read(Path.join(dir, source)),
+         {:ok, raw} <- decode_tileset(text, Path.extname(source)) do
+      read = tileset(Map.merge(raw, %{"firstgid" => tileset.first_gid, "source" => source}))
+      image = read.image && Path.join(Path.dirname(source), read.image)
+      {:ok, %{read | image: image, name: read.name || source}}
+    end
+  end
+
+  defp decode_tileset(text, ".tsx"), do: Xml.decode_tileset(text)
+
+  defp decode_tileset(text, _json) do
+    case JSON.decode(text) do
+      {:ok, raw} -> {:ok, raw}
+      {:error, reason} -> {:error, {:tsj, reason}}
+    end
+  end
 
   defp layers(raws, prefix, tile) do
     Enum.flat_map(raws, fn

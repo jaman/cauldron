@@ -63,7 +63,7 @@ defmodule Cauldron.Net.Remote do
     }
   end
 
-  defp kind(%{"text" => text, "colour" => "#" <> hex}),
+  defp kind(%{"text" => text, "color" => "#" <> hex}),
     do: {text, hex |> Base.decode16!(case: :mixed) |> then(fn <<r, g, b>> -> {r, g, b} end)}
 
   defp kind(%{"text" => text}), do: {text, {255, 255, 255}}

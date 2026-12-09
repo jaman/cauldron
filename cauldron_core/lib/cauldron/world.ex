@@ -33,6 +33,8 @@ defmodule Cauldron.World do
     * `:hz` — ticks per second, and the `dt` of a step. Default `50`
     * `:tick` — `:fixed`, stepping on the clock, or `:on_input`. Default `:fixed`
     * `:record` — keep a `Cauldron.Replay` of joins, leaves and input. Default `false`
+    * `:history` — how many past steps' game states to keep for `rewind/2`
+      (`Cauldron.World.History`). Default `0`, none
     * `:name` — a GenServer name. Default none
     * `:follow` — another world, on this machine or another, to follow instead of
       running one of its own, or `{:link, address, port}`: the world behind a
@@ -72,8 +74,10 @@ defmodule Cauldron.World do
 
   use GenServer
 
-  alias Cauldron.{Link, Loop, Replay}
-  alias Cauldron.World.{Events, Lockstep, Pending, Presence, Rollback}
+  require Logger
+
+  alias Cauldron.{Game, Link, Loop, Replay}
+  alias Cauldron.World.{Events, History, Lockstep, Pending, Presence, Rollback}
 
   @type player_id :: term()
 
@@ -123,13 +127,20 @@ defmodule Cauldron.World do
   many milliseconds the world is given to take the player in, default `10_000`.
   """
   @spec join(GenServer.server(), player_id(), map(), keyword()) :: :ok | {:error, term()}
-  def join(world, id, props, opts \\ []),
-    do:
+  def join(world, id, props, opts \\ []) do
+    result =
       GenServer.call(
         world,
         {:join, id, props, self(), Keyword.get(opts, :frames, true)},
         Keyword.get(opts, :timeout, 10_000)
       )
+
+    if result == :ok and Keyword.get(opts, :initial_frame, false) do
+      GenServer.cast(world, {:push_frame, id})
+    end
+
+    result
+  end
 
   @doc "Change how often player `id` is sent frames, as `join/4`'s `:frames` takes it."
   @spec frames(GenServer.server(), player_id(), boolean() | number()) :: :ok
@@ -142,6 +153,14 @@ defmodule Cauldron.World do
   @doc "Send player `id`'s current input, applied before the next tick."
   @spec input(GenServer.server(), player_id(), Cauldron.Input.state()) :: :ok
   def input(world, id, input), do: GenServer.cast(world, {:input, id, input})
+
+  @doc "Submit a structured decision `answer` for player `id`."
+  @spec decide(GenServer.server(), player_id(), term()) :: :ok
+  def decide(world, id, answer), do: GenServer.cast(world, {:decide, id, answer})
+
+  @doc "Deliver an external event `{:external, payload}` into the world."
+  @spec external(GenServer.server(), term()) :: :ok
+  def external(world, payload), do: GenServer.call(world, {:external, payload})
 
   @doc "The ids of the players present."
   @spec players(GenServer.server()) :: [player_id()]
@@ -170,6 +189,69 @@ defmodule Cauldron.World do
   @doc "Whether the world is paused."
   @spec paused?(GenServer.server()) :: boolean()
   def paused?(world), do: GenServer.call(world, :paused?)
+
+  @doc """
+  Runs `count` steps of a paused world at once, applying the input sent meanwhile, and
+  sends its players their frames. Does nothing to a world that is not paused, a
+  follower, or a world playing with rollback.
+  """
+  @spec step(GenServer.server(), pos_integer()) :: :ok
+  def step(world, count \\ 1) when is_integer(count) and count > 0,
+    do: GenServer.call(world, {:step, count})
+
+  @doc """
+  Replaces the game's state with what `fun` makes of it, between two ticks, and sends the
+  players their frames. A follower, a world others follow, and a world playing with
+  rollback refuse with `{:error, :shared}`.
+  """
+  @spec update(GenServer.server(), (term() -> term())) :: :ok | {:error, :shared}
+  def update(world, fun) when is_function(fun, 1), do: GenServer.call(world, {:update, fun})
+
+  @doc """
+  `update/2`, with `note` written in the replay (`record: true`) at the step the change
+  is made, so what reads the replay knows of it: `{tick, {:note, note}}`.
+  """
+  @spec update(GenServer.server(), (term() -> term()), term()) :: :ok | {:error, :shared}
+  def update(world, fun, note) when is_function(fun, 1),
+    do: GenServer.call(world, {:update, fun, note})
+
+  @doc "The oldest and newest steps whose states the world keeps (`:history`), or `nil` when it keeps none."
+  @spec history(GenServer.server()) :: {non_neg_integer(), non_neg_integer()} | nil
+  def history(world), do: GenServer.call(world, :history)
+
+  @doc "The game state the world kept after `step` steps, or `:error` when it keeps none for that step."
+  @spec kept(GenServer.server(), non_neg_integer()) :: {:ok, term()} | :error
+  def kept(world, step), do: GenServer.call(world, {:kept, step})
+
+  @doc """
+  `fun` applied to the game's state now, in the world's process. The result is copied to
+  the caller, so `fun` gives back only what the caller needs of the state.
+  """
+  @spec read(GenServer.server(), (term() -> result)) :: result when result: term()
+  def read(world, fun) when is_function(fun, 1), do: GenServer.call(world, {:read, fun})
+
+  @doc """
+  `fun` applied to each state the world keeps (`:history`), oldest first, in the world's
+  process: `[{step, result}]`, or `[]` when it keeps none. The results are copied to the
+  caller, so `fun` gives back only what the caller needs of each state.
+  """
+  @spec across_kept(GenServer.server(), (term() -> result)) :: [{non_neg_integer(), result}]
+        when result: term()
+  def across_kept(world, fun) when is_function(fun, 1),
+    do: GenServer.call(world, {:across_kept, fun})
+
+  @doc """
+  Puts the world back to the state it kept after `step` steps, paused, and sends the
+  players their frames. A player who joined since and is still here is joined to that
+  state again with the props they joined with; one who left since is taken out of it. The
+  replay, when the world keeps one, goes back with it, and input sent meanwhile is
+  dropped. `{:error, :not_kept}` for a step the history no longer holds, `{:error,
+  :no_history}` for a world started without `:history`, and `{:error, :shared}` for a
+  follower, a world others follow, or a world playing with rollback.
+  """
+  @spec rewind(GenServer.server(), non_neg_integer()) ::
+          :ok | {:error, :not_kept | :no_history | :shared}
+  def rewind(world, step), do: GenServer.call(world, {:rewind, step})
 
   @doc "The replay recorded so far, or `nil` when the world was not started with `record: true`."
   @spec replay(GenServer.server()) :: Replay.t() | nil
@@ -259,11 +341,27 @@ defmodule Cauldron.World do
 
   defp hosting(opts) do
     game = Keyword.fetch!(opts, :game)
+    Game.validate!(game)
     tick = Keyword.get(opts, :tick, :fixed)
-    if tick == :fixed, do: send(self(), :tick)
+    sources = Keyword.get(opts, :sources, default_sources(tick))
+    clock? = :clock in sources and tick == :fixed
+    if clock?, do: send(self(), :tick)
     state = Keyword.get_lazy(opts, :state, fn -> game.init(Keyword.get(opts, :game_opts, [])) end)
-    world(game, state, Keyword.get(opts, :hz, 50), tick, Keyword.get(opts, :record, false))
+
+    world =
+      world(game, state, Keyword.get(opts, :hz, 50), tick, Keyword.get(opts, :record, false))
+
+    %{
+      world
+      | history: History.new(Keyword.get(opts, :history, 0)),
+        sources: sources,
+        clock?: clock?,
+        paused?: not clock? and not Keyword.has_key?(opts, :tick)
+    }
   end
+
+  defp default_sources(:on_input), do: [:input, :decisions]
+  defp default_sources(_tick), do: [:clock, :input, :decisions]
 
   defp following(opts, host) do
     {host_pid, start} =
@@ -283,6 +381,8 @@ defmodule Cauldron.World do
       loop: Loop.new(hz),
       hz: hz,
       tick: tick,
+      sources: [:clock, :input, :decisions],
+      clock?: tick == :fixed,
       paused?: false,
       players: %{},
       pending: Pending.new(),
@@ -296,7 +396,8 @@ defmodule Cauldron.World do
       rollback: nil,
       link: nil,
       round_trip: nil,
-      join_props: %{}
+      join_props: %{},
+      history: nil
     }
   end
 
@@ -361,6 +462,32 @@ defmodule Cauldron.World do
   def handle_call(:snapshot, _from, world), do: {:reply, world.state, world}
   def handle_call(:game, _from, world), do: {:reply, world.game, world}
   def handle_call(:replay, _from, world), do: {:reply, stamped(world.replay, world.steps), world}
+  def handle_call(:history, _from, world), do: {:reply, History.span(world.history), world}
+
+  def handle_call({:read, fun}, _from, world), do: {:reply, fun.(world.state), world}
+
+  def handle_call({:across_kept, fun}, _from, world),
+    do: {:reply, History.map(world.history, fun), world}
+
+  def handle_call({:kept, step}, _from, world),
+    do: {:reply, History.fetch(world.history, step), world}
+
+  def handle_call({:rewind, _step}, _from, %{history: nil} = world),
+    do: {:reply, {:error, :no_history}, world}
+
+  def handle_call(
+        {:rewind, step},
+        _from,
+        %{host: nil, rollback: nil, followers: followers} = world
+      )
+      when map_size(followers) == 0 do
+    case History.fetch(world.history, step) do
+      {:ok, state} -> {:reply, :ok, rewound(world, step, state)}
+      :error -> {:reply, {:error, :not_kept}, world}
+    end
+  end
+
+  def handle_call({:rewind, _step}, _from, world), do: {:reply, {:error, :shared}, world}
   def handle_call(:stats, _from, world), do: {:reply, stats_of(world), world}
   def handle_call(:pause, _from, world), do: {:reply, :ok, %{world | paused?: true}}
 
@@ -368,6 +495,37 @@ defmodule Cauldron.World do
     do: {:reply, :ok, %{world | paused?: false, loop: Loop.new(world.hz)}}
 
   def handle_call(:paused?, _from, world), do: {:reply, world.paused?, world}
+
+  def handle_call({:step, count}, _from, %{paused?: true, host: nil, rollback: nil} = world),
+    do: {:reply, :ok, world |> apply_pending() |> stepped(count)}
+
+  def handle_call({:step, _count}, _from, world), do: {:reply, :ok, world}
+
+  def handle_call(
+        {:update, fun},
+        _from,
+        %{host: nil, rollback: nil, followers: followers} = world
+      )
+      when map_size(followers) == 0,
+      do: {:reply, :ok, broadcast(%{world | state: fun.(world.state)})}
+
+  def handle_call(
+        {:update, fun, note},
+        from,
+        %{host: nil, rollback: nil, followers: followers} = world
+      )
+      when map_size(followers) == 0 do
+    noted = %{world | replay: log(world.replay, world.steps, {:note, note})}
+    handle_call({:update, fun}, from, noted)
+  end
+
+  def handle_call({:update, _fun}, _from, world), do: {:reply, {:error, :shared}, world}
+  def handle_call({:update, _fun, _note}, _from, world), do: {:reply, {:error, :shared}, world}
+
+  def handle_call({:external, payload}, _from, world) do
+    world = apply_single_event(world, {:external, payload})
+    {:reply, :ok, world}
+  end
 
   defp taken?(world, id, pid) do
     case Map.get(world.players, id) do
@@ -428,6 +586,51 @@ defmodule Cauldron.World do
     else
       {:noreply, world}
     end
+  end
+
+  def handle_cast({:decide, id, answer}, world) do
+    if Map.has_key?(world.players, id) and :decisions in world.sources do
+      {:noreply, apply_single_event(world, {:decide, id, answer})}
+    else
+      {:noreply, world}
+    end
+  end
+
+  def handle_cast({:push_frame, id}, world) do
+    case Map.get(world.players, id) do
+      %{pid: pid, frames?: true} ->
+        send(
+          pid,
+          {:cauldron_frame,
+           %{tick: world.steps, view: world.game.view(world.state, id), events: []}}
+        )
+
+      _other ->
+        :ok
+    end
+
+    {:noreply, world}
+  end
+
+  defp apply_single_event(world, event) do
+    {state, emitted} = safe_apply_event(world.game, world.state, event)
+    steps = world.steps + 1
+    history = History.push(world.history, steps, without_events(world.game, state))
+
+    world = %{
+      world
+      | state: state,
+        steps: steps,
+        history: history,
+        drained: world.drained ++ emitted
+    }
+
+    if world.clock?, do: world, else: broadcast(world)
+  end
+
+  defp step_on_input(%{clock?: false, tick: :fixed} = world) do
+    world = apply_pending(world)
+    broadcast(world)
   end
 
   defp step_on_input(%{tick: :on_input} = world) do
@@ -570,7 +773,7 @@ defmodule Cauldron.World do
   end
 
   defp drained(world) do
-    {events, state} = world.game.drain_events(world.state)
+    {events, state} = Game.drain(world.game, world.state)
     %{world | state: state, drained: world.drained ++ events}
   end
 
@@ -612,9 +815,10 @@ defmodule Cauldron.World do
   defp apply_pending(world) do
     inputs = Pending.inputs(world.pending)
 
-    state =
-      Enum.reduce(inputs, world.state, fn {id, input}, state ->
-        world.game.handle_input(state, id, input)
+    {state, emitted} =
+      Enum.reduce(inputs, {world.state, []}, fn {id, input}, {state, acc} ->
+        {next, events} = safe_apply_event(world.game, state, {:input, id, input})
+        {next, acc ++ events}
       end)
 
     replay =
@@ -624,13 +828,94 @@ defmodule Cauldron.World do
 
     world = Enum.reduce(inputs, world, &Lockstep.logged(&2, {:input, elem(&1, 0), elem(&1, 1)}))
 
-    %{world | state: state, pending: Pending.stepped(world.pending), replay: replay}
+    %{
+      world
+      | state: state,
+        drained: world.drained ++ emitted,
+        pending: Pending.stepped(world.pending),
+        replay: replay
+    }
   end
 
   defp run(world, due, dt) do
-    state = Enum.reduce(1..due//1, world.state, fn _, state -> world.game.step(state, dt) end)
-    %{world | state: state, steps: world.steps + due}
+    {state, steps, history, emitted} =
+      Enum.reduce(
+        1..due//1,
+        {world.state, world.steps, world.history, []},
+        fn _, {state, steps, history, acc} ->
+          {next, events} = Game.apply_event(world.game, state, {:tick, dt, %{}})
+
+          {next, steps + 1, History.push(history, steps + 1, without_events(world.game, next)),
+           acc ++ events}
+        end
+      )
+
+    %{world | state: state, steps: steps, history: history, drained: world.drained ++ emitted}
   end
+
+  defp without_events(game, state) do
+    {_events, drained} = Game.drain(game, state)
+    drained
+  end
+
+  defp safe_apply_event(game, state, event) do
+    Game.apply_event(game, state, event)
+  rescue
+    exception ->
+      Logger.error(
+        "[Cauldron.World] Rejected crashing event #{inspect(event)} in #{inspect(game)}: " <>
+          Exception.format(:error, exception, __STACKTRACE__)
+      )
+
+      {state, []}
+  end
+
+  defp rewound(world, step, state) do
+    {history, later} = History.cut(world.history, step)
+    state = Enum.reduce(presence_since(later, world.players), state, &present(world.game, &1, &2))
+    replay = if world.replay, do: Replay.cut(world.replay, step)
+
+    broadcast(%{
+      world
+      | state: state,
+        steps: step,
+        history: history,
+        replay: replay,
+        pending: Pending.new(),
+        paused?: true,
+        loop: Loop.new(world.hz)
+    })
+  end
+
+  defp presence_since(later, players) do
+    later
+    |> Enum.group_by(&elem(&1, 1))
+    |> Enum.flat_map(fn {id, [first | _] = actions} ->
+      here? = Map.has_key?(players, id)
+
+      case {first, here?} do
+        {{:join, _id, _props}, true} -> [{:join, id, last_props(actions)}]
+        {{:leave, _id}, false} -> [{:leave, id}]
+        _unchanged -> []
+      end
+    end)
+  end
+
+  defp last_props(actions) do
+    Enum.reduce(actions, %{}, fn
+      {:join, _id, props}, _last -> props
+      _leave, last -> last
+    end)
+  end
+
+  defp present(game, {:join, id, props}, state) do
+    case game.join(state, id, props) do
+      {:ok, joined} -> joined
+      {:error, _reason} -> state
+    end
+  end
+
+  defp present(game, {:leave, id}, state), do: game.leave(state, id)
 
   defp paced(player, false, _world), do: Map.merge(player, %{frames?: false, every: nil, next: 0})
   defp paced(player, true, _world), do: Map.merge(player, %{frames?: true, every: 1, next: 0})
@@ -639,12 +924,15 @@ defmodule Cauldron.World do
     do: Map.merge(player, %{frames?: true, every: max(1, round(world.hz / rate)), next: 0})
 
   defp broadcast(world) do
-    {events, state} = world.game.drain_events(world.state)
+    {events, state} = Game.drain(world.game, world.state)
     events = world.drained ++ events
     world = %{world | drained: []}
 
     players =
-      Map.new(world.players, fn {id, player} -> {id, framed(world, state, id, player, events)} end)
+      Map.new(world.players, fn {id, player} ->
+        visible = Game.visible_events(events, id)
+        {id, framed(world, state, id, player, visible)}
+      end)
 
     Events.broadcast(self(), world.steps, events)
     %{world | state: state, players: players}
@@ -699,7 +987,12 @@ defmodule Cauldron.World do
     end
   end
 
-  defp record(world, action), do: %{world | replay: log(world.replay, world.steps, action)}
+  defp record(world, action),
+    do: %{
+      world
+      | replay: log(world.replay, world.steps, action),
+        history: History.log(world.history, world.steps, action)
+    }
 
   defp log(nil, _tick, _action), do: nil
   defp log(replay, tick, action), do: Replay.record(replay, tick, action)

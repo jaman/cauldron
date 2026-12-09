@@ -14,6 +14,8 @@ defmodule Cauldron.Test do
   first. `until/3` ticks until a condition holds or a limit is reached.
   """
 
+  alias Cauldron.Game
+
   @type t :: %__MODULE__{
           game: module(),
           state: term(),
@@ -29,6 +31,8 @@ defmodule Cauldron.Test do
   @doc "A driver for `game`; options `:game_opts` (default `[]`) and `:hz` (default `50`)."
   @spec new(module(), keyword()) :: t()
   def new(game, opts \\ []) do
+    Game.validate!(game)
+
     %__MODULE__{
       game: game,
       state: game.init(Keyword.get(opts, :game_opts, [])),
@@ -60,24 +64,46 @@ defmodule Cauldron.Test do
     %{driver | pending: Map.put(driver.pending, id, input)}
   end
 
+  @doc "Submit a structured decision `answer` for player `id`."
+  @spec decide(t(), term(), term()) :: t()
+  def decide(%__MODULE__{} = driver, id, answer), do: apply_event(driver, {:decide, id, answer})
+
+  @doc "Deliver an external event `{:external, payload}` into the game."
+  @spec external(t(), term()) :: t()
+  def external(%__MODULE__{} = driver, payload), do: apply_event(driver, {:external, payload})
+
+  defp apply_event(driver, event) do
+    {state, emitted} = Game.apply_event(driver.game, driver.state, event)
+    {drained, state} = Game.drain(driver.game, state)
+
+    %{
+      driver
+      | state: state,
+        events: driver.events ++ emitted ++ drained,
+        ticks: driver.ticks + 1
+    }
+  end
+
   @doc "Run `count` ticks."
   @spec tick(t(), pos_integer()) :: t()
   def tick(%__MODULE__{} = driver, count \\ 1),
     do: Enum.reduce(1..count//1, driver, fn _, acc -> once(acc) end)
 
   defp once(driver) do
-    state =
-      Enum.reduce(driver.pending, driver.state, fn {id, input}, state ->
-        driver.game.handle_input(state, id, input)
+    {state, input_events} =
+      Enum.reduce(driver.pending, {driver.state, []}, fn {id, input}, {state, acc} ->
+        {next, events} = Game.apply_event(driver.game, state, {:input, id, input})
+        {next, acc ++ events}
       end)
 
-    {events, state} = state |> driver.game.step(driver.dt) |> driver.game.drain_events()
+    {state, tick_events} = Game.apply_event(driver.game, state, {:tick, driver.dt, %{}})
+    {drained, state} = Game.drain(driver.game, state)
 
     %{
       driver
       | state: state,
         pending: %{},
-        events: driver.events ++ events,
+        events: driver.events ++ input_events ++ tick_events ++ drained,
         ticks: driver.ticks + 1
     }
   end
@@ -102,6 +128,10 @@ defmodule Cauldron.Test do
   @doc "Every event drained so far, oldest first."
   @spec events(t()) :: [term()]
   def events(%__MODULE__{events: events}), do: events
+
+  @doc "Every event visible to player `id` so far, oldest first."
+  @spec events_for(t(), term()) :: [term()]
+  def events_for(%__MODULE__{events: events}, id), do: Game.visible_events(events, id)
 
   @doc "The game's state."
   @spec state(t()) :: term()

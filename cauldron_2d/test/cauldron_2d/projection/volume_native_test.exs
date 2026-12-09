@@ -55,7 +55,7 @@ defmodule Cauldron2D.Projection.VolumeNativeTest do
           Volume.new(
             at: {3.0, 3.0},
             shape: unquote(Macro.escape(shape)),
-            colour: {250, 120, 40},
+            color: {250, 120, 40},
             strength: 0.7
           )
 
@@ -70,7 +70,7 @@ defmodule Cauldron2D.Projection.VolumeNativeTest do
           Volume.new(
             at: {3.0, 3.0},
             shape: {:sphere, 2.5, 0.0},
-            colour: {250, 120, 40},
+            color: {250, 120, 40},
             strength: 0.7,
             falloff: unquote(falloff)
           )
@@ -81,7 +81,7 @@ defmodule Cauldron2D.Projection.VolumeNativeTest do
     end
 
     test "agree when something nearer cuts the rays short" do
-      volume = Volume.new(at: {3.0, 3.0}, shape: {:sphere, 2.5, 0.0}, colour: {250, 120, 40})
+      volume = Volume.new(at: {3.0, 3.0}, shape: {:sphere, 2.5, 0.0}, color: {250, 120, 40})
 
       limits =
         for index <- 0..(@width * @height - 1), into: <<>> do

@@ -1,7 +1,7 @@
 defmodule Cauldron2D.Net.Wire do
   @moduledoc """
   The pushes `Cauldron2D.Net.Drawer` sends read into plain shapes, for a client joining a
-  served world over its WebSocket: a sheet's tile, URL, size and void colour, and who
+  served world over its WebSocket: a sheet's tile, URL, size and void color, and who
   draws.
 
       Cauldron2D.Net.Wire.sheet(%{"tile" => 16, "url" => "/atlas.png", "void" => "#000000", "width" => 256, "height" => 128})
@@ -17,7 +17,7 @@ defmodule Cauldron2D.Net.Wire do
   defp part(part) when part in [:server, "server"], do: :server
   defp part(part) when part in [:client, "client"], do: :client
 
-  @doc "A `\"sheet\"` payload, `Cauldron2D.Net.Atlas.index/2`'s: the tile size, the void colour, the sheet's URL and size."
+  @doc "A `\"sheet\"` payload, `Cauldron2D.Net.Atlas.index/2`'s: the tile size, the void color, the sheet's URL and size."
   @spec sheet(map()) :: %{
           tile: pos_integer(),
           url: String.t(),

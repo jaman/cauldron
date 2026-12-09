@@ -14,12 +14,12 @@ defmodule Cauldron2D.GameMaker.Options do
   alias Cauldron2D.GameMaker.Bytes
 
   @enforce_keys [:flags, :scale, :constants]
-  defstruct [:flags, :scale, :window_colour, constants: %{}]
+  defstruct [:flags, :scale, :window_color, constants: %{}]
 
   @type t :: %__MODULE__{
           flags: non_neg_integer(),
           scale: integer(),
-          window_colour: {byte(), byte(), byte(), byte()},
+          window_color: {byte(), byte(), byte(), byte()},
           constants: %{String.t() => String.t()}
         }
 
@@ -27,12 +27,12 @@ defmodule Cauldron2D.GameMaker.Options do
   @spec read(binary(), non_neg_integer()) :: {:ok, t()} | {:error, :old_layout}
   def read(data, at) do
     case binary_part(data, at, 24) do
-      <<0, 0, 0, 128, _::binary-4, flags::little-64, scale::little-signed-32, colour::little-32>> ->
+      <<0, 0, 0, 128, _::binary-4, flags::little-64, scale::little-signed-32, color::little-32>> ->
         {:ok,
          %__MODULE__{
            flags: flags,
            scale: scale,
-           window_colour: Bytes.colour(colour),
+           window_color: Bytes.color(color),
            constants: constants(data, at + 60)
          }}
 

@@ -19,7 +19,7 @@ defmodule Cauldron2D.EaselTest do
     assert Easel.size(easel) == {4, 3}
     assert length(easel.frames) == 1
     assert key_at(easel, 0, 0) == "."
-    assert Easel.colour(easel, "R") == {204, 51, 51, 255}
+    assert Easel.color(easel, "R") == {204, 51, 51, 255}
     assert Easel.keys(easel) == ["R"]
   end
 
@@ -75,20 +75,20 @@ defmodule Cauldron2D.EaselTest do
     assert easel |> Easel.paint({0, 0}, "R") |> Easel.erase({0, 0}) |> key_at(0, 0) == "."
   end
 
-  test "the palette can gain, change, rename and lose colours; a lost colour's pixels go transparent" do
+  test "the palette can gain, change, rename and lose colors; a lost color's pixels go transparent" do
     easel = Easel.new(2, 1, palette: [{"R", :red}]) |> Easel.paint({0, 0}, "R")
-    added = Easel.add_colour(easel, "G", "#00ff00")
+    added = Easel.add_color(easel, "G", "#00ff00")
     assert Easel.keys(added) == ["R", "G"]
 
     assert {:error, :taken} =
-             Easel.add_colour(added, "R", :blue)
+             Easel.add_color(added, "R", :blue)
              |> then(fn e -> if e == added, do: {:error, :taken}, else: :changed end)
 
-    changed = Easel.set_colour(added, "R", {1, 2, 3})
-    assert Easel.colour(changed, "R") == {1, 2, 3, 255}
+    changed = Easel.set_color(added, "R", {1, 2, 3})
+    assert Easel.color(changed, "R") == {1, 2, 3, 255}
     renamed = Easel.rename_key(changed, "R", "X")
     assert key_at(renamed, 0, 0) == "X" and Easel.keys(renamed) == ["X", "G"]
-    lost = Easel.remove_colour(renamed, "X")
+    lost = Easel.remove_color(renamed, "X")
     assert key_at(lost, 0, 0) == "." and Easel.keys(lost) == ["G"]
     assert Easel.rename_key(renamed, "X", ".") == renamed
     assert Easel.rename_key(renamed, "X", "GG") == renamed
@@ -137,18 +137,18 @@ defmodule Cauldron2D.EaselTest do
     assert length(back.frames) == 2
     assert Easel.size(back) == {6, 2}
     assert length(Easel.keys(back)) == 2
-    assert Easel.colour(back, key_at(back, 2, 0)) == {204, 51, 51, 255}
+    assert Easel.color(back, key_at(back, 2, 0)) == {204, 51, 51, 255}
     assert Easel.key_at(back, {0, 0}, 0) == "."
   end
 
-  test "a png with more colours than keys is refused rather than quantised silently" do
+  test "a png with more colors than keys is refused rather than quantized silently" do
     raster =
       for x <- 0..99, reduce: Raster.new(100, 1) do
         acc -> Raster.put_pixel(acc, x, 0, {x, 0, 0, 255})
       end
 
     png = FrenchCurve.Png.encode(100, 1, Raster.to_rgba_binary(raster))
-    assert {:error, {:too_many_colours, 100}} = Easel.from_png(png, frame: {100, 1})
+    assert {:error, {:too_many_colors, 100}} = Easel.from_png(png, frame: {100, 1})
   end
 
   test "load and save go by extension" do
@@ -180,8 +180,8 @@ defmodule Cauldron2D.EaselDeriveTest do
       |> Easel.paint({0, 0}, "H")
       |> Easel.rect({0, 2}, {3, 3}, "C", fill: true)
 
-    {:ok, red} = Easel.derive(knight, "colour C #c02020; flip h")
-    assert Easel.colour(red, "C") == {192, 32, 32, 255}
+    {:ok, red} = Easel.derive(knight, "color C #c02020; flip h")
+    assert Easel.color(red, "C") == {192, 32, 32, 255}
     assert Easel.key_at(red, {3, 0}, 0) == "H"
     assert Easel.key_at(red, {0, 0}, 0) == "."
     assert red.fps == 5

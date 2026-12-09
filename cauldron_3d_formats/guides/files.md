@@ -5,7 +5,7 @@ draw: `Cauldron3D.Bsp`, `Cauldron3D.Mesh` and `Cauldron3D.Texture`. It also read
 2.0 documents and VRM avatars, which `Cauldron3D.Scene.Gltf` uploads as scene meshes,
 materials and instances.
 
-It ships no game data. A game brings its own copy, reads it here, and follows the licence
+It ships no game data. A game brings its own copy, reads it here, and follows the license
 of the data it brought.
 
 ## Finding a game's files
@@ -48,7 +48,7 @@ of a directory that holds no archives, which is how `id1` and `valve` are opened
 | `.tga`, `.bmp` | `Cauldron3D.Formats.Tga.parse/1`, `Cauldron3D.Formats.Bmp.parse/1` | `Cauldron3D.Texture` | a texture handle |
 | `.wav` | `Cauldron3D.Formats.Wav.read/1` | rate, 16-bit PCM, loop | your sound player |
 | `.gltf`, `.glb` | `Cauldron3D.Formats.Gltf.read/1` | the document | `Cauldron3D.Scene.Gltf.upload/3` |
-| `.vrm` | `Gltf.read/1` then `Cauldron3D.Formats.Vrm.read/1` | humanoid, chains, colliders | `Gltf.Rig`, `Cauldron3D.SpringBones` |
+| `.vrm` | `Gltf.read/1` then `Cauldron3D.Formats.Vrm.read/1` | humanoid, chains, colliders | `Gltf.Rig`, `Cauldron3D.Formats.Physics` |
 
 A map's entity text has its own reader: `Cauldron3D.Formats.Entities.parse/1` turns it
 into one map of keys and values per entity, and `vector/1` and `number/1` read the values
@@ -81,7 +81,7 @@ the record a WAD3 holds, and the `:texture` function can put it in the world. On
 
 `Cauldron3D.Scene.Bsp.upload/4` uploads the world's textures, lightmaps and brush models
 for a renderer, and `Cauldron3D.Scene.Bsp.instances/2` gives the changes that place them.
-`transform/1` and `point/2` turn map units into the renderer's frame at `:scale` metres a
+`transform/1` and `point/2` turn map units into the renderer's frame at `:scale` meters a
 unit, default `1 / 32`.
 
 ## Models
@@ -111,7 +111,7 @@ needs `Studio.add_group/3`, and `Studio.missing_groups/1` says which are still a
 
 `Cauldron3D.Formats.Spr.parse/1` reads Quake's version 1 and Half-Life's version 2.
 `frames` is a tuple of `{:single, picture}` or `{:group, [{picture, until}]}`, each picture
-a `Cauldron3D.Texture` and the pixel that sits on the entity. Colour 255 is see-through.
+a `Cauldron3D.Texture` and the pixel that sits on the entity. Color 255 is see-through.
 
 `Cauldron3D.Formats.Spr.pictures/1` gives every frame's picture in order and
 `Cauldron3D.Formats.Spr.picture/3` the picture for a frame at a time.
@@ -162,7 +162,7 @@ beside it or inline as `data:` URIs, or a `.glb` container. `parse/2` takes the 
 A document holds `meshes` as packed triangle lists, `materials` in metallic-roughness
 terms, `images` as PNG or JPEG bytes, and `instances` for every node of the scene with a
 mesh and its world matrix. It also holds the `nodes` tree, `skins` with their inverse bind
-matrices, the `animations`, and the top-level `extensions`. Coordinates are glTF's: metres,
+matrices, the `animations`, and the top-level `extensions`. Coordinates are glTF's: meters,
 `+y` up, texture rows from the top.
 
 ```elixir
@@ -184,7 +184,7 @@ A skinned mesh keeps its rest pose until
 `Cauldron3D.Formats.Gltf.Rig.bones/4` gives. A mesh keeps its first 64 morph targets.
 
 Not read: occlusion strength other than one, texture coordinate sets other than the first
-for colour textures, and glTF's own lights and cameras.
+for color textures, and glTF's own lights and cameras.
 
 `Cauldron3D.Formats.Gltf.Animations.read/3` reads the clips,
 `Cauldron3D.Formats.Gltf.Clip.sample/3` and `blend/3` sample and blend them, and
@@ -206,8 +206,8 @@ Cauldron3D.Formats.Vrm.spring_bones(vrm, rig, Cauldron3D.Skeleton.identity())
 ```
 
 `humanoid` maps the standard bone names to their nodes, `chains` holds the swinging bone
-chains as `Cauldron3D.SpringBones` chains, `colliders` the spheres they keep out of, and
-`meta` the title, author and licence. `Cauldron3D.Formats.Vrm.lit/2` makes the avatar's
+chains, which `spring_bones/3` runs as a `Sinew` body, `colliders` the spheres they keep out of, and
+`meta` the title, author and license. `Cauldron3D.Formats.Vrm.lit/2` makes the avatar's
 unlit toon materials lit, so the scene's lights reach them.
 
 VRM 0.x writes collider offsets and gravity directions with the Z axis reversed from
@@ -228,7 +228,7 @@ glTF's; the reader puts them back. A VRM 0.x avatar faces `-z`.
 
 The package contains no `.bsp`, `.mdl`, `.spr`, `.wad`, `.wav`, `.gltf`, `.glb` or `.vrm`
 file, no palette and no `progs.dat`. It cannot download a game, unpack an installer, or
-take the place of the data's licence. A palette is 768 bytes with no header:
+take the place of the data's license. A palette is 768 bytes with no header:
 `Files.read!/2` gives it, and `Cauldron3D.Frame.rgba/2` or a scene converter takes it as
 it is.
 

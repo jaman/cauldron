@@ -1,6 +1,6 @@
 defmodule Linocut.Palette do
   @moduledoc """
-  Colour specifications and the named colours a picture may use.
+  Color specifications and the named colors a picture may use.
 
       Linocut.Palette.color("#c33")      # => {204, 51, 51, 255}
       Linocut.Palette.color(:cyan)       # => {0, 255, 255, 255}
@@ -23,7 +23,6 @@ defmodule Linocut.Palette do
     pink: {255, 105, 180},
     brown: {139, 69, 19},
     gray: {128, 128, 128},
-    grey: {128, 128, 128},
     silver: {192, 192, 192},
     gold: {255, 215, 0},
     navy: {0, 0, 128},
@@ -35,7 +34,7 @@ defmodule Linocut.Palette do
     transparent: {0, 0, 0, 0}
   }
 
-  @doc "Every named colour."
+  @doc "Every named color."
   @spec names() :: [atom()]
   def names, do: Map.keys(@names)
 
@@ -48,7 +47,7 @@ defmodule Linocut.Palette do
     case Map.fetch(@names, name) do
       {:ok, {r, g, b}} -> {r, g, b, 255}
       {:ok, rgba} -> rgba
-      :error -> raise ArgumentError, "unknown colour name #{inspect(name)}"
+      :error -> raise ArgumentError, "unknown color name #{inspect(name)}"
     end
   end
 
@@ -64,11 +63,29 @@ defmodule Linocut.Palette do
         {pair(r1 <> r2), pair(g1 <> g2), pair(b1 <> b2), pair(a1 <> a2)}
 
       _ ->
-        raise ArgumentError, "unreadable colour #{inspect("#" <> hex)}"
+        raise ArgumentError, "unreadable color #{inspect("#" <> hex)}"
     end
   end
 
-  def color(other), do: raise(ArgumentError, "unreadable colour #{inspect(other)}")
+  def color(other), do: raise(ArgumentError, "unreadable color #{inspect(other)}")
+
+  @doc """
+  The `{r, g, b, a}` a color written as text means, as a `.pic` palette line writes it:
+  `#rgb`, `#rrggbb`, `#rrggbbaa` or a color name. Raises `ArgumentError` for text it
+  cannot read.
+
+      iex> Linocut.Palette.from_text("white")
+      {255, 255, 255, 255}
+  """
+  @spec from_text(String.t()) :: {0..255, 0..255, 0..255, 0..255}
+  def from_text("#" <> _hex = text), do: color(text)
+
+  def from_text(text) do
+    case Enum.find(names(), &(Atom.to_string(&1) == text)) do
+      nil -> raise ArgumentError, "unreadable color #{inspect(text)}"
+      name -> color(name)
+    end
+  end
 
   defp pair(hex), do: String.to_integer(hex, 16)
 end

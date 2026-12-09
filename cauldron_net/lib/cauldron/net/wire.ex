@@ -2,7 +2,7 @@ defmodule Cauldron.Net.Wire do
   @moduledoc """
   The Phoenix channel protocol (serializer 2.0.0) as an Elixir client speaks it, and
   a session's own pushes read into plain shapes: a frame's status (hud rows of
-  `{text, colour}` runs, the outcome, the subject, the focus) and where the client goes.
+  `{text, color}` runs, the outcome, the subject, the focus) and where the client goes.
   What a desktop view, a terminal or any other program joining a served world over its
   WebSocket reads; a drawer's pushes are its own to read (`c:Cauldron.Net.Drawer.read/4`).
 
@@ -52,7 +52,7 @@ defmodule Cauldron.Net.Wire do
 
   def decode_binary(_other), do: :other
 
-  @doc "A `\"status\"` payload: the hud rows of `{text, colour}` runs, the outcome, the subject and the focus."
+  @doc "A `\"status\"` payload: the hud rows of `{text, color}` runs, the outcome, the subject and the focus."
   @spec status(map()) :: %{
           hud: [[{String.t(), String.t() | nil}]],
           over: map() | nil,
@@ -61,7 +61,7 @@ defmodule Cauldron.Net.Wire do
         }
   def status(payload) do
     %{
-      hud: for(row <- field(payload, :hud), do: for([text, colour] <- row, do: {text, colour})),
+      hud: for(row <- field(payload, :hud), do: for([text, color] <- row, do: {text, color})),
       over: field(payload, :over),
       subject: field(payload, :subject),
       focus:

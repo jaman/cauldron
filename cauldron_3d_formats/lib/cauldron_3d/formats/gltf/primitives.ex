@@ -143,9 +143,9 @@ defmodule Cauldron3D.Formats.Gltf.Primitives do
         rgba
 
       {3, rgb} ->
-        for <<colour::binary-size(12) <- rgb>>,
+        for <<color::binary-size(12) <- rgb>>,
           into: <<>>,
-          do: <<colour::binary, 1.0::little-float-32>>
+          do: <<color::binary, 1.0::little-float-32>>
     end
   end
 

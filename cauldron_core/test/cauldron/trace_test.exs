@@ -23,7 +23,7 @@ defmodule Cauldron.TraceTest do
     {:ok, path: path}
   end
 
-  test "events are lines of key=value with a time, read back and summarised", %{path: path} do
+  test "events are lines of key=value with a time, read back and summarized", %{path: path} do
     assert Trace.start()
     assert Trace.on?()
     Trace.write(:mouse, x: 3, tile: 1.256)

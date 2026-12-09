@@ -21,13 +21,13 @@ defmodule Greenware.UI do
 
   @doc "A clay slab with a shadow, a lighter top edge and a dark border."
   def panel(canvas, {x, y, width, height}, opts \\ []) do
-    colour = Keyword.get(opts, :colour, {54, 38, 30, 244})
+    color = Keyword.get(opts, :color, {54, 38, 30, 244})
     border = Keyword.get(opts, :border, {24, 17, 14, 255})
     alpha = Keyword.get(opts, :alpha, 1.0)
 
     canvas
     |> Canvas.rect({x + 3, y + 4}, {width, height}, Palette.a(:soot, 0.45 * alpha))
-    |> Canvas.rect({x, y}, {width, height}, put_alpha(colour, alpha))
+    |> Canvas.rect({x, y}, {width, height}, put_alpha(color, alpha))
     |> Canvas.rect({x, y}, {width, 2}, Palette.a(:parchment, 0.22 * alpha))
     |> Canvas.rect({x + 1, y + height - 2}, {width - 2, 1}, Palette.a(:soot, 0.5 * alpha))
     |> Canvas.box({x, y}, {width, height}, border, alpha: alpha)
@@ -35,47 +35,47 @@ defmodule Greenware.UI do
 
   def button(canvas, rect, label, opts \\ []) do
     focused? = Keyword.get(opts, :focused?, false)
-    colour = if focused?, do: {86, 55, 37, 255}, else: {47, 34, 28, 255}
-    text_colour = if focused?, do: @gold, else: @parchment
+    color = if focused?, do: {86, 55, 37, 255}, else: {47, 34, 28, 255}
+    text_color = if focused?, do: @gold, else: @parchment
 
     canvas
-    |> panel(rect, colour: colour, border: if(focused?, do: @amber, else: {23, 16, 13, 255}))
-    |> label(label, rect, colour: text_colour, align: :centre)
+    |> panel(rect, color: color, border: if(focused?, do: @amber, else: {23, 16, 13, 255}))
+    |> label(label, rect, color: text_color, align: :center)
   end
 
-  @doc "Text centred or left in a rectangle."
+  @doc "Text centered or left in a rectangle."
   def label(canvas, text, {x, y, width, height}, opts \\ []) do
     font = Keyword.get(opts, :font, Fonts.body())
-    colour = Keyword.get(opts, :colour, @bone)
+    color = Keyword.get(opts, :color, @bone)
     align = Keyword.get(opts, :align, :left)
     text = text || ""
 
     width_px =
       if font == Fonts.display(), do: Fonts.display_width(text), else: Fonts.body_width(text)
 
-    left = if align == :centre, do: x + div(width - width_px, 2), else: x
+    left = if align == :center, do: x + div(width - width_px, 2), else: x
     top = if Keyword.get(opts, :middle, false), do: y + div(height - 20, 2), else: y
-    Canvas.text(canvas, font, text, {left, top}, colour: colour, wrap: width, align: align)
+    Canvas.text(canvas, font, text, {left, top}, color: color, wrap: width, align: align)
   end
 
   @doc "A heading in the display face, or the body face when it is too long."
   def heading(canvas, text, {x, y}, opts \\ []) do
     font = if Fonts.display_width(text) > 560, do: Fonts.body(), else: Fonts.display()
-    colour = Keyword.get(opts, :colour, @gold)
-    Canvas.text(canvas, font, text, {x, y}, colour: colour, shadow: Palette.a(:soot, 0.7))
+    color = Keyword.get(opts, :color, @gold)
+    Canvas.text(canvas, font, text, {x, y}, color: color, shadow: Palette.a(:soot, 0.7))
   end
 
   @doc "A horizontal meter."
-  def meter(canvas, {x, y, width, height}, fraction, colour, opts \\ []) do
+  def meter(canvas, {x, y, width, height}, fraction, color, opts \\ []) do
     fraction = fraction |> max(0.0) |> min(1.0)
 
     canvas
     |> Canvas.rect({x, y}, {width, height}, {22, 16, 13, 255})
-    |> Canvas.rect({x + 1, y + 1}, {max(1, round((width - 2) * fraction)), height - 2}, colour)
+    |> Canvas.rect({x + 1, y + 1}, {max(1, round((width - 2) * fraction)), height - 2}, color)
     |> Canvas.box({x, y}, {width, height}, {13, 9, 7, 255})
     |> then(fn c ->
       if Keyword.get(opts, :label, true) do
-        Canvas.text(c, Fonts.body(), Keyword.get(opts, :text, ""), {x + 3, y - 1}, colour: @ink)
+        Canvas.text(c, Fonts.body(), Keyword.get(opts, :text, ""), {x + 3, y - 1}, color: @ink)
       else
         c
       end
@@ -83,28 +83,28 @@ defmodule Greenware.UI do
   end
 
   @doc "A small dashed box, for a point of interest."
-  def dashed(canvas, {x, y, width, height}, colour, alpha \\ 0.9) do
-    colour = put_alpha(colour, alpha)
+  def dashed(canvas, {x, y, width, height}, color, alpha \\ 0.9) do
+    color = put_alpha(color, alpha)
 
     Enum.reduce(0..div(width, 10), canvas, fn index, c ->
       x1 = x + index * 10
-      Canvas.line(c, {x1, y}, {min(x + width, x1 + 5), y}, colour)
-      Canvas.line(c, {x1, y + height}, {min(x + width, x1 + 5), y + height}, colour)
+      Canvas.line(c, {x1, y}, {min(x + width, x1 + 5), y}, color)
+      Canvas.line(c, {x1, y + height}, {min(x + width, x1 + 5), y + height}, color)
     end)
     |> then(fn c ->
       Enum.reduce(0..div(height, 10), c, fn index, c ->
         y1 = y + index * 10
-        Canvas.line(c, {x, y1}, {x, min(y + height, y1 + 5)}, colour)
-        Canvas.line(c, {x + width, y1}, {x + width, min(y + height, y1 + 5)}, colour)
+        Canvas.line(c, {x, y1}, {x, min(y + height, y1 + 5)}, color)
+        Canvas.line(c, {x + width, y1}, {x + width, min(y + height, y1 + 5)}, color)
       end)
     end)
   end
 
   @doc "A focus ring around a card."
-  def focus_ring(canvas, {x, y, width, height}, colour) do
+  def focus_ring(canvas, {x, y, width, height}, color) do
     canvas
-    |> Canvas.box({x - 3, y - 3}, {width + 6, height + 6}, put_alpha(colour, 0.35), thickness: 3)
-    |> Canvas.box({x - 1, y - 1}, {width + 2, height + 2}, colour, thickness: 1)
+    |> Canvas.box({x - 3, y - 3}, {width + 6, height + 6}, put_alpha(color, 0.35), thickness: 3)
+    |> Canvas.box({x - 1, y - 1}, {width + 2, height + 2}, color, thickness: 1)
   end
 
   @doc "A dialogue panel: speaker, wrapped line, and a prompt."
@@ -112,7 +112,7 @@ defmodule Greenware.UI do
     show_prompt? = Keyword.get(opts, :prompt?, true)
 
     canvas
-    |> panel(rect, colour: {42, 30, 24, 246})
+    |> panel(rect, color: {42, 30, 24, 246})
     |> then(fn c ->
       if speaker do
         Canvas.text(
@@ -120,14 +120,14 @@ defmodule Greenware.UI do
           Fonts.body(),
           String.upcase(speaker),
           {elem(rect, 0) + 14, elem(rect, 1) + 10},
-          colour: @amber
+          color: @amber
         )
       else
         c
       end
     end)
     |> Canvas.text(Fonts.body(), text, {elem(rect, 0) + 14, elem(rect, 1) + 34},
-      colour: @paper,
+      color: @paper,
       wrap: elem(rect, 2) - 28
     )
     |> then(fn c ->
@@ -137,7 +137,7 @@ defmodule Greenware.UI do
           Fonts.body(),
           ">",
           {elem(rect, 0) + elem(rect, 2) - 24, elem(rect, 1) + elem(rect, 3) - 22},
-          colour: @gold
+          color: @gold
         )
       else
         c
@@ -157,11 +157,11 @@ defmodule Greenware.UI do
     line = Keyword.get(opts, :line, 22)
     height = 18 + max(1, length(rows)) * line + 16
 
-    canvas = panel(canvas, {x, y, width, height}, colour: {44, 31, 24, 246})
+    canvas = panel(canvas, {x, y, width, height}, color: {44, 31, 24, 246})
 
     canvas =
       if title != "" do
-        Canvas.text(canvas, Fonts.body(), String.upcase(title), {x + 12, y + 8}, colour: @amber)
+        Canvas.text(canvas, Fonts.body(), String.upcase(title), {x + 12, y + 8}, color: @amber)
       else
         canvas
       end
@@ -175,7 +175,7 @@ defmodule Greenware.UI do
             c
 
           :note ->
-            Canvas.text(c, Fonts.body(), row.label, {x + 12, ry}, colour: Palette.c(:parchment))
+            Canvas.text(c, Fonts.body(), row.label, {x + 12, ry}, color: Palette.c(:parchment))
 
           _ ->
             c =
@@ -183,8 +183,8 @@ defmodule Greenware.UI do
                 do: Canvas.rect(c, {x + 5, ry - 2}, {width - 10, line - 2}, {83, 53, 36, 255}),
                 else: c
 
-            colour = if row.focused?, do: @gold, else: @bone
-            c = Canvas.text(c, Fonts.body(), row.label, {x + 12, ry}, colour: colour)
+            color = if row.focused?, do: @gold, else: @bone
+            c = Canvas.text(c, Fonts.body(), row.label, {x + 12, ry}, color: color)
 
             c =
               if row.value,
@@ -194,7 +194,7 @@ defmodule Greenware.UI do
                     Fonts.body(),
                     row.value,
                     {x + width - 12 - Fonts.body_width(row.value), ry},
-                    colour: @parchment
+                    color: @parchment
                   ),
                 else: c
 
@@ -213,7 +213,7 @@ defmodule Greenware.UI do
 
       prompt ->
         Canvas.text(canvas, Fonts.body(), String.upcase(prompt.text), {x + 12, y + height - 18},
-          colour: @gold
+          color: @gold
         )
     end
   end

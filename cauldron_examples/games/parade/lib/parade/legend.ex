@@ -67,7 +67,7 @@ defmodule Parade.Legend do
   defp cell_for(char) when is_map_key(@floors, char), do: {Map.fetch!(@floors, char), [], nil}
 
   defp cell_for(char) do
-    {block, storeys} = Map.fetch!(@blocks, char)
-    {:stone, List.duplicate(block, storeys), nil}
+    {block, stories} = Map.fetch!(@blocks, char)
+    {:stone, List.duplicate(block, stories), nil}
   end
 end

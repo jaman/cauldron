@@ -110,7 +110,7 @@ defmodule CisternComplete.Field do
     wanted =
       case field.aim do
         {x, _y} when is_number(x) -> x
-        _none -> field.yoke.centre + direction(field.held) * speed * dt
+        _none -> field.yoke.center + direction(field.held) * speed * dt
       end
 
     {%{field | yoke: Yoke.walk(field.yoke, wanted, speed * dt)}, events}
@@ -135,7 +135,7 @@ defmodule CisternComplete.Field do
          Yoke.water(field.yoke) > 0,
        do:
          {%{field | pouring: Tuning.get(tuning, :pour_seconds)},
-          [{:pouring, place(field, %{x: field.yoke.centre, y: 10})} | events]},
+          [{:pouring, place(field, %{x: field.yoke.center, y: 10})} | events]},
        else: {field, events}
   end
 
@@ -143,7 +143,7 @@ defmodule CisternComplete.Field do
     full? = Yoke.all_full?(field.yoke, Tuning.get(tuning, :capacity))
     {yoke, drops} = Yoke.pour(field.yoke)
     points = drops * field.level * if(full?, do: 2, else: 1)
-    pop = %{x: field.yoke.centre, y: 9.0, age: 0.0, text: "+#{points}"}
+    pop = %{x: field.yoke.center, y: 9.0, age: 0.0, text: "+#{points}"}
 
     poured = %{
       field
@@ -154,7 +154,7 @@ defmodule CisternComplete.Field do
         pops: [pop | field.pops]
     }
 
-    events = [{:pour, place(field, %{x: field.yoke.centre, y: 11})} | events]
+    events = [{:pour, place(field, %{x: field.yoke.center, y: 11})} | events]
 
     if full? and Yoke.count(yoke) == 3,
       do: {poured, [{:gust, field.id} | events]},

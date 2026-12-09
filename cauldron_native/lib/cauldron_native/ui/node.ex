@@ -8,11 +8,15 @@ defmodule CauldronNative.UI.Node do
   @enforce_keys [:type]
   defstruct type: nil, key: nil, props: %{}, children: [], decode: nil
 
+  @type decode ::
+          CauldronNative.UI.Value.decode()
+          | {:per_event, %{String.t() => CauldronNative.UI.Value.decode()}}
+
   @type t :: %__MODULE__{
           type: atom(),
           key: term(),
           props: map(),
           children: [t()],
-          decode: CauldronNative.UI.Value.decode()
+          decode: decode()
         }
 end

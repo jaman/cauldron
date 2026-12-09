@@ -4,12 +4,12 @@ PRIV_DIR = priv
 
 OUT = $(PRIV_DIR:/=\)
 
-all: $(OUT) plane_nif volume_nif blend_nif sector_nif
+all: $(OUT) plane_nif volume_nif blend_nif sector_nif light_nif canvas_nif first_person_nif
 
 $(OUT):
 	if not exist $(OUT) mkdir $(OUT)
 
-plane_nif volume_nif blend_nif sector_nif:
+plane_nif volume_nif blend_nif sector_nif light_nif canvas_nif first_person_nif:
 	-cl /nologo /LD /O2 /fp:strict /I"$(ERTS_INCLUDE_DIR)" c_src\$@.c /Fe:$(OUT)\$@.dll
 	if exist $@.obj del /Q $@.obj
 	if not exist $(OUT)\$@.dll echo cauldron_2d: c_src\$@.c did not build, its work will be done in Elixir

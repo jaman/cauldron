@@ -15,9 +15,9 @@ defmodule Cauldron3D.Bsp do
     * `faces` — a tuple of `Cauldron3D.Bsp.Face`
     * `textures` — a tuple of `%{name: String.t(), kind: kind, mips: [Texture.t()]}`, the
       mips halving in size, `kind` one of `:solid`, `:masked` (solid but see-through
-      where it is colour 255), `:sky`, `:liquid` or `:hidden`
+      where it is color 255), `:sky`, `:liquid` or `:hidden`
     * `lightmaps` — the lightmap bytes faces point into
-    * `light_channels` — bytes per lightmap sample: 1 for a grey level, 3 for red, green
+    * `light_channels` — bytes per lightmap sample: 1 for a gray level, 3 for red, green
       and blue
     * `world_leaves` — how many leaves after leaf 0 belong to the world itself (model 0);
       the leaves after them belong to the brush models. `nil` when every leaf is the

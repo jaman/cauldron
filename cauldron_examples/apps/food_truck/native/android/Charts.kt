@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.sp
 import cauldron.app.CauldronNativeView
 import cauldron.app.UiEvents
 import cauldron.app.UiNode
-import cauldron.app.cauldronAssetColour
+import cauldron.app.cauldronAssetColor
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -61,11 +61,11 @@ private val yellow = Color(0xFFFFCC00)
 
 private class Hour(val time: Long, val degrees: Float, val daylight: Boolean)
 
-private fun DrawScope.label(text: String, x: Float, y: Float, colour: Color, alignRight: Boolean = false) {
+private fun DrawScope.label(text: String, x: Float, y: Float, ink: Color, alignRight: Boolean = false) {
     val paint = android.graphics.Paint().apply {
         isAntiAlias = true
         textSize = 11.sp.toPx()
-        color = colour.toArgb()
+        color = ink.toArgb()
         textAlign = if (alignRight) android.graphics.Paint.Align.RIGHT else android.graphics.Paint.Align.CENTER
     }
     drawContext.canvas.nativeCanvas.drawText(text, x, y, paint)
@@ -189,7 +189,7 @@ object TopSalesChartView : CauldronNativeView {
         val most = max(sales.maxOfOrNull { it.third } ?: 1, 1)
         val step = niceStep(most)
         val top = ceil(most / step.toFloat()) * step
-        val bottomColour = cauldronAssetColour("BarBottomColor")
+        val bottomColor = cauldronAssetColor("BarBottomColor")
         val accent = MaterialTheme.colorScheme.primary
         val grid = MaterialTheme.colorScheme.outlineVariant
         val ink = MaterialTheme.colorScheme.onSurfaceVariant
@@ -220,7 +220,7 @@ object TopSalesChartView : CauldronNativeView {
                                     Spacer(Modifier.height(4.dp))
                                     Box(
                                         Modifier.fillMaxWidth().height(plotHeight * (sold / top) - 28.dp * (sold / top))
-                                            .background(Brush.verticalGradient(listOf(accent, bottomColour)), RoundedCornerShape(6.dp))
+                                            .background(Brush.verticalGradient(listOf(accent, bottomColor)), RoundedCornerShape(6.dp))
                                     )
                                 }
                             }
@@ -244,7 +244,7 @@ object TopSalesChartView : CauldronNativeView {
 object SalesHistoryChartView : CauldronNativeView {
     override val name = "sales_history_chart"
 
-    private val colours = listOf(Color(0xFF007AFF), Color(0xFF34C759), Color(0xFFFF9500))
+    private val colors = listOf(Color(0xFF007AFF), Color(0xFF34C759), Color(0xFFFF9500))
 
     @Composable
     override fun Content(node: UiNode, events: UiEvents) {
@@ -263,7 +263,7 @@ object SalesHistoryChartView : CauldronNativeView {
             Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 cities.forEachIndexed { index, (name, _) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(8.dp).background(colours[index % colours.size], CircleShape))
+                        Box(Modifier.size(8.dp).background(colors[index % colors.size], CircleShape))
                         Spacer(Modifier.width(4.dp))
                         Text(name, fontSize = 11.sp, color = ink)
                     }
@@ -298,10 +298,10 @@ object SalesHistoryChartView : CauldronNativeView {
                     }
                     if (!locked) {
                         cities.forEachIndexed { index, (_, entries) ->
-                            val colour = colours[index % colours.size]
+                            val color = colors[index % colors.size]
                             val points = entries.map { Offset(x(it.first), y(it.second)) }
-                            drawPath(smooth(points), colour, style = Stroke(2.dp.toPx()))
-                            for (point in points) symbol(index, point, colour)
+                            drawPath(smooth(points), color, style = Stroke(2.dp.toPx()))
+                            for (point in points) symbol(index, point, color)
                         }
                     }
                 }
@@ -321,18 +321,18 @@ object SalesHistoryChartView : CauldronNativeView {
         }
     }
 
-    private fun DrawScope.symbol(index: Int, at: Offset, colour: Color) {
+    private fun DrawScope.symbol(index: Int, at: Offset, color: Color) {
         val radius = 3.dp.toPx()
         val stroke = Stroke(1.5.dp.toPx())
         when (index % 3) {
-            0 -> drawCircle(colour, radius, at, style = stroke)
-            1 -> drawRect(colour, at - Offset(radius, radius), Size(radius * 2, radius * 2), style = stroke)
+            0 -> drawCircle(color, radius, at, style = stroke)
+            1 -> drawRect(color, at - Offset(radius, radius), Size(radius * 2, radius * 2), style = stroke)
             else -> drawPath(Path().apply {
                 moveTo(at.x, at.y - radius)
                 lineTo(at.x + radius, at.y + radius)
                 lineTo(at.x - radius, at.y + radius)
                 close()
-            }, colour, style = stroke)
+            }, color, style = stroke)
         }
     }
 }

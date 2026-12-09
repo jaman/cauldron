@@ -21,7 +21,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: crack,
       zones: %{crack: crack, rim: rim, body: bowl},
-      colour: :terracotta,
+      color: :terracotta,
       clay: 80,
       wet: 64,
       hint: "Press clay into the crack, smooth the rim, then fire it."
@@ -41,7 +41,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: missing,
       zones: %{crack: missing, teeth: teeth, profile: profile, shaft: shaft},
-      colour: :ochre,
+      color: :ochre,
       clay: 60,
       wet: 58,
       hint: "A key is a shape before it is a thing. Fill the missing tooth, then fire it hard."
@@ -65,7 +65,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: tear,
       zones: %{crack: tear, feathers: feathers, body: wing},
-      colour: :sage,
+      color: :sage,
       clay: 55,
       wet: 70,
       hint: "A wing is thin; it needs wire more than it needs weight."
@@ -84,7 +84,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: hole,
       zones: %{crack: hole, rim: rim, body: body},
-      colour: :terracotta,
+      color: :terracotta,
       clay: 90,
       wet: 66,
       hint: "The bottom takes the weight. Seal it, then fire it before the water finds it."
@@ -102,7 +102,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: hole,
       zones: %{crack: hole, joint: Shape.disc(47, 39, 8), body: limb},
-      colour: :leather,
+      color: :leather,
       clay: 70,
       wet: 62,
       hint: "A joint is a hinge. Mend it with wire, or it will break at the same place."
@@ -121,7 +121,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: crack,
       zones: %{crack: crack, face: wall, base: buttress},
-      colour: :slate,
+      color: :slate,
       clay: 120,
       wet: 58,
       hint: "Water is patient. Give it a seam and it will take the whole wall."
@@ -141,7 +141,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: hole,
       zones: %{crack: hole, bowl: body, spout: spout},
-      colour: :ochre,
+      color: :ochre,
       clay: 75,
       wet: 68,
       hint: "Oil finds every crack. Seal the bowl; the spout only has to pour."
@@ -162,7 +162,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: crack,
       zones: %{crack: crack, note_a: c1, note_b: c2, note_c: c3, rim: plate},
-      colour: :bone,
+      color: :bone,
       clay: 50,
       wet: 72,
       hint: "Three cracks, three notes. Fill each one until the plate rings."
@@ -188,7 +188,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: missing,
       zones: %{crack: missing, body: body, stand: stand},
-      colour: :rose,
+      color: :rose,
       clay: 70,
       wet: 50,
       hint:
@@ -222,7 +222,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: missing,
       zones: %{crack: missing, wheel: wheel, spokes: spokes},
-      colour: :ochre,
+      color: :ochre,
       clay: 85,
       wet: 60,
       hint: "A wheel is a promise that the spokes will share the weight. Give it the missing one."
@@ -242,7 +242,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: holes,
       zones: %{crack: holes, eyes: Shape.union(eye_l, eye_r), mouth: mouth, body: head},
-      colour: :bone,
+      color: :bone,
       clay: 60,
       wet: 70,
       hint: "A face is three holes and the space between them. Make the space kind."
@@ -271,7 +271,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: missing,
       zones: %{crack: missing, teeth: teeth, box: box, cylinder: cylinder},
-      colour: :leather,
+      color: :leather,
       clay: 65,
       wet: 58,
       hint: "Two teeth are missing from the comb. The tune is only as good as its gaps."
@@ -290,7 +290,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: missing,
       zones: %{crack: missing, span: span, towers: Shape.union(left, right)},
-      colour: :slate,
+      color: :slate,
       clay: 100,
       wet: 55,
       hint: "Ash will not hold a bridge. Clay and wire will."
@@ -310,7 +310,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: crack,
       zones: %{crack: crack, body: mask},
-      colour: :terracotta,
+      color: :terracotta,
       clay: 80,
       wet: 62,
       hint: "The Mender's heart cracked along an old seam. Wire it, or it will open again."
@@ -327,7 +327,7 @@ defmodule Greenware.Mend.Objects do
       mask: mask,
       holes: hole,
       zones: %{crack: hole, arc: mask},
-      colour: :bone,
+      color: :bone,
       clay: 140,
       wet: 75,
       hint: "A sky is a roof with no walls. It only holds if the whole arc shares the weight."

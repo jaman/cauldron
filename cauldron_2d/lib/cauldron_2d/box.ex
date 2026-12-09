@@ -21,11 +21,11 @@ defmodule Cauldron2D.Box do
   def contains?({left, top, right, bottom}, {x, y}),
     do: x > left and x < right and y > top and y < bottom
 
-  @doc "The box centred on `point`, `half` from the centre each way."
+  @doc "The box centered on `point`, `half` from the center each way."
   @spec around(point(), number()) :: t()
   def around(point, half), do: around(point, half, half)
 
-  @doc "The box centred on `point`, `half_width` across and `half_height` up and down."
+  @doc "The box centered on `point`, `half_width` across and `half_height` up and down."
   @spec around(point(), number(), number()) :: t()
   def around({x, y}, half_width, half_height),
     do: {x - half_width, y - half_height, x + half_width, y + half_height}

@@ -21,7 +21,7 @@ defmodule CauldronNative.Weather do
       def handle_info({:device, :here, {:error, :unavailable}}, state), do: state
 
   Show the report's `attribution` with its data: Apple requires WeatherKit's logo and
-  legal link, and Open-Meteo's licence requires a credit.
+  legal link, and Open-Meteo's license requires a credit.
 
   The error is `:unavailable`: neither service answered (no network, say).
   """

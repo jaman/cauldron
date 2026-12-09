@@ -1,13 +1,13 @@
 defmodule Cauldron2D.Easel.Drafter.Swatches do
   @moduledoc """
-  A drafter widget that draws a grid of colours, two cells a swatch, and reports the
+  A drafter widget that draws a grid of colors, two cells a swatch, and reports the
   one the pointer pressed.
 
-      {:easel_swatches, [id: :swatches, colours: rows, cursor: {3, 2}, on_pick: :swatch, flex: 1]}
+      {:easel_swatches, [id: :swatches, colors: rows, cursor: {3, 2}, on_pick: :swatch, flex: 1]}
 
-  `colours` is rows of `{r, g, b}`; the swatch under `cursor` is marked. A press sends
+  `colors` is rows of `{r, g, b}`; the swatch under `cursor` is marked. A press sends
   the application `{:swatch, %{x: column, y: row}}` as its `:on_pick` event.
-  `chart/0` is a chart of hues by lightness with a row of greys, the grid a colour
+  `chart/0` is a chart of hues by lightness with a row of grays, the grid a color
   picker starts from.
   """
 
@@ -18,7 +18,7 @@ defmodule Cauldron2D.Easel.Drafter.Swatches do
   @hues 24
   @shades 8
 
-  defstruct [:on_pick, :widget_id, colours: [], cursor: nil]
+  defstruct [:on_pick, :widget_id, colors: [], cursor: nil]
 
   @type t :: %__MODULE__{}
 
@@ -30,7 +30,7 @@ defmodule Cauldron2D.Easel.Drafter.Swatches do
   @spec from_component_opts(term(), keyword()) :: map()
   def from_component_opts(_args, opts) do
     opts
-    |> Keyword.take([:colours, :cursor, :on_pick])
+    |> Keyword.take([:colors, :cursor, :on_pick])
     |> Map.new()
     |> Map.put(:id, Keyword.get(opts, :__widget_id__))
   end
@@ -40,7 +40,7 @@ defmodule Cauldron2D.Easel.Drafter.Swatches do
     props = Map.new(props)
 
     %__MODULE__{
-      colours: Map.get(props, :colours, []),
+      colors: Map.get(props, :colors, []),
       cursor: Map.get(props, :cursor),
       on_pick: Map.get(props, :on_pick),
       widget_id: Map.get(props, :id)
@@ -53,24 +53,24 @@ defmodule Cauldron2D.Easel.Drafter.Swatches do
 
     %{
       state
-      | colours: Map.get(props, :colours, state.colours),
+      | colors: Map.get(props, :colors, state.colors),
         cursor: Map.get(props, :cursor, state.cursor),
         on_pick: Map.get(props, :on_pick, state.on_pick)
     }
   end
 
-  @doc "Hues across by lightness down, #{@hues} by #{@shades}, then a row of greys."
+  @doc "Hues across by lightness down, #{@hues} by #{@shades}, then a row of grays."
   @spec chart() :: [[{byte(), byte(), byte()}]]
   def chart do
     shades =
       for shade <- 1..@shades,
           do: for(hue <- 0..(@hues - 1), do: hsl(hue * 360 / @hues, 0.85, shade / (@shades + 1)))
 
-    greys = for step <- 0..(@hues - 1), do: grey(round(step * 255 / (@hues - 1)))
-    shades ++ [greys]
+    grays = for step <- 0..(@hues - 1), do: gray(round(step * 255 / (@hues - 1)))
+    shades ++ [grays]
   end
 
-  defp grey(value), do: {value, value, value}
+  defp gray(value), do: {value, value, value}
 
   @doc "An `{r, g, b}` from a hue in degrees, a saturation and a lightness, 0.0 to 1.0."
   @spec hsl(number(), number(), number()) :: {byte(), byte(), byte()}
@@ -95,13 +95,13 @@ defmodule Cauldron2D.Easel.Drafter.Swatches do
 
   @impl true
   def render(%__MODULE__{} = state, rect) do
-    state.colours
+    state.colors
     |> Enum.with_index()
     |> Enum.map(fn {row, y} ->
       row
       |> Enum.with_index()
-      |> Enum.map(fn {colour, x} ->
-        Segment.new(mark(state.cursor, {x, y}), %{bg: colour, fg: contrast(colour)})
+      |> Enum.map(fn {color, x} ->
+        Segment.new(mark(state.cursor, {x, y}), %{bg: color, fg: contrast(color)})
       end)
       |> Strip.new()
       |> Strip.fit_to_width(max(rect.width, 1))

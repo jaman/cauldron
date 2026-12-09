@@ -1,7 +1,7 @@
 defmodule FoodTruck.Donut do
   @moduledoc """
   A donut on the truck's menu: a dough, and maybe a glaze and a topping, each one of the
-  truck's ingredients (`FoodTruck.Ingredient`) by key. Its flavour profile is its
+  truck's ingredients (`FoodTruck.Ingredient`) by key. Its flavor profile is its
   ingredients' together (`flavors/1`), and its picture their pictures one over the other
   (`layers/2`). The menu starts as `all/0`.
   """
@@ -69,7 +69,7 @@ defmodule FoodTruck.Donut do
     |> Enum.reject(&is_nil/1)
   end
 
-  @doc "The donut's flavour profile, its ingredients' together."
+  @doc "The donut's flavor profile, its ingredients' together."
   @spec flavors(t()) :: Flavor.profile()
   def flavors(%__MODULE__{} = donut),
     do:

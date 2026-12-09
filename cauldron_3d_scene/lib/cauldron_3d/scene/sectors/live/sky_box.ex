@@ -6,9 +6,9 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
     the horizon, the top and bottom rows carried on above and below), as the six faces of
     an `Cauldron3D.Scene.Environment` `{:box, faces}` sky.
 
-        faces = Cauldron3D.Scene.Sectors.Live.SkyBox.faces(picture, colours, 1.2, 256)
+        faces = Cauldron3D.Scene.Sectors.Live.SkyBox.faces(picture, colors, 1.2, 256)
 
-    `picture` is a column-by-column `Cauldron2D.Sectors.Pictures` picture, `colours` a
+    `picture` is a column-by-column `Cauldron2D.Sectors.Pictures` picture, `colors` a
     tuple of 256 RGBA binaries, `stretch` how many times taller than wide a map unit is
     drawn (heights in the renderer's frame are map heights times it), `size` each face's
     width and height in texels. Faces are filtered `:nearest`.
@@ -24,22 +24,22 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
 
     @doc "The six face textures, keyed as `Cauldron3D.Scene.Environment`'s box takes them."
     @spec faces(map(), tuple(), number(), pos_integer()) :: %{atom() => Texture.t()}
-    def faces(picture, colours, stretch, size) do
-      Map.new(@faces, fn face -> {face, face(face, picture, colours, stretch, size)} end)
+    def faces(picture, colors, stretch, size) do
+      Map.new(@faces, fn face -> {face, face(face, picture, colors, stretch, size)} end)
     end
 
-    defp face(face, picture, colours, stretch, size) when face in [:pos_y, :neg_y] do
+    defp face(face, picture, colors, stretch, size) when face in [:pos_y, :neg_y] do
       pixels =
         for j <- 0..(size - 1), i <- 0..(size - 1), into: <<>> do
           u = (i + 0.5) / size
           v = (j + 0.5) / size
-          elem(colours, texel(picture, direction(face, u, v), stretch))
+          elem(colors, texel(picture, direction(face, u, v), stretch))
         end
 
       texture(pixels, size)
     end
 
-    defp face(face, picture, colours, stretch, size) do
+    defp face(face, picture, colors, stretch, size) do
       around =
         for i <- 0..(size - 1) do
           {x, _y, z} = direction(face, (i + 0.5) / size, 0.5)
@@ -49,7 +49,7 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
       pixels =
         for j <- 0..(size - 1), {column, across} <- around, into: <<>> do
           y = 1 - 2 * (j + 0.5) / size
-          elem(colours, at(picture, column, row(picture, y / across)))
+          elem(colors, at(picture, column, row(picture, y / across)))
         end
 
       texture(pixels, size)

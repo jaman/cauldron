@@ -22,7 +22,7 @@ defmodule Cauldron2D.SteeringTest do
     assert_in_delta :math.sqrt((turned.vx - 10.0) ** 2 + turned.vy ** 2), 2.0, 1.0e-9
   end
 
-  test "separation pushes away from near neighbours only, harder the nearer" do
+  test "separation pushes away from near neighbors only, harder the nearer" do
     me = agent(0.0, 0.0)
     {near, +0.0} = Steering.separation(me, [{0.5, 0.0}], 2.0, 10.0)
     {far, +0.0} = Steering.separation(me, [{1.5, 0.0}], 2.0, 10.0)

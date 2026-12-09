@@ -5,10 +5,10 @@ defmodule Courtyard.Scenes.Alley.Buildings do
 
       {:ok, fronts} = Courtyard.Kit.assemble(apartments_kit, Courtyard.Scenes.Alley.Buildings.apartments())
 
-  A front is a row of 3-metre bays along its +X, facing its +Z. Each storey is a dado
-  band under a 3-metre wall with the bay's door or window; piers stand at both ends, and
+  A front is a row of 3-meter bays along its +X, facing its +Z. Each story is a dado
+  band under a 3-meter wall with the bay's door or window; piers stand at both ends, and
   a cornice and crown run along the top. Each bay is `{ground, upper}`: what its ground
-  storey and its upper storeys hold. A ground part wider than a bay is given at the
+  story and its upper stories hold. A ground part wider than a bay is given at the
   bay it ends in, the bays it covers before that as `:spanned`.
   """
 
@@ -74,9 +74,9 @@ defmodule Courtyard.Scenes.Alley.Buildings do
   @spec factory() :: [Courtyard.Kit.part()]
   def factory, do: front(factory_kit(), @factory_bays, 3, {27.0, 0.0, 4.0}, :math.pi())
 
-  @doc "The height of the floor of `storey` (0 for the ground) in the apartment block."
+  @doc "The height of the floor of `story` (0 for the ground) in the apartment block."
   @spec apartment_floor(non_neg_integer()) :: float()
-  def apartment_floor(storey), do: storey * pitch(apartment_kit()) + apartment_kit().band
+  def apartment_floor(story), do: story * pitch(apartment_kit()) + apartment_kit().band
 
   defp apartment_kit do
     %{
@@ -111,16 +111,16 @@ defmodule Courtyard.Scenes.Alley.Buildings do
   defp apartment_ground(:offset_door),
     do: {"dado_door_offset_small_01", ["wall_door_offset_small_01", "door_offset_small_01"]}
 
-  defp apartment_upper(:blank, _storey),
+  defp apartment_upper(:blank, _story),
     do: {"dado_standard_standard_01", ["wall_standard_standard_01"]}
 
-  defp apartment_upper(:fire_door, storey) do
-    row = "0#{4 * storey - 3}"
+  defp apartment_upper(:fire_door, story) do
+    row = "0#{4 * story - 3}"
     {"dado_door_window_small_01", ["wall_door_window_small_#{row}", "door_window_small_#{row}"]}
   end
 
-  defp apartment_upper(window, storey) do
-    kind = "centered_#{window}_0#{storey}"
+  defp apartment_upper(window, story) do
+    kind = "centered_#{window}_0#{story}"
     {"dado_standard_standard_01", ["wall_window_#{kind}", "window_#{kind}"]}
   end
 
@@ -139,47 +139,47 @@ defmodule Courtyard.Scenes.Alley.Buildings do
   defp factory_ground(:garage_double),
     do: {"dado_garage_double_01", ["wall_door_garage_double_01", "door_garage_double_01"]}
 
-  defp factory_upper(window, storey) do
-    kind = "#{window}_0#{storey}"
+  defp factory_upper(window, story) do
+    kind = "#{window}_0#{story}"
     {"dado_standard_standard_01", ["wall_window_#{kind}", "window_#{kind}"]}
   end
 
-  defp front(kit, bays, storeys, origin, yaw) do
+  defp front(kit, bays, stories, origin, yaw) do
     width = length(bays) * @bay
 
     bays
     |> Enum.with_index(1)
     |> Enum.flat_map(fn {{ground, upper}, index} ->
-      bay(kit, ground, upper, storeys, index * @bay)
+      bay(kit, ground, upper, stories, index * @bay)
     end)
-    |> Kernel.++(piers(kit, storeys, [0.0, width]))
-    |> Kernel.++(top(kit, length(bays), storeys, width))
+    |> Kernel.++(piers(kit, stories, [0.0, width]))
+    |> Kernel.++(top(kit, length(bays), stories, width))
     |> Enum.map(&placed(&1, origin, yaw))
   end
 
-  defp bay(kit, ground, upper, storeys, x) do
-    storey(kit, kit.ground.(ground), 0, x) ++
-      Enum.flat_map(1..(storeys - 1)//1, &storey(kit, kit.upper.(upper, &1), &1, x))
+  defp bay(kit, ground, upper, stories, x) do
+    story(kit, kit.ground.(ground), 0, x) ++
+      Enum.flat_map(1..(stories - 1)//1, &story(kit, kit.upper.(upper, &1), &1, x))
   end
 
-  defp storey(_kit, {nil, []}, _storey, _x), do: []
+  defp story(_kit, {nil, []}, _story, _x), do: []
 
-  defp storey(kit, {dado, panels}, storey, x) do
-    floor = storey * pitch(kit)
+  defp story(kit, {dado, panels}, story, x) do
+    floor = story * pitch(kit)
     [{dado, {x, floor, 0.0}} | Enum.map(panels, &{&1, {x, floor + kit.band, 0.0}})]
   end
 
-  defp piers(kit, storeys, positions) do
+  defp piers(kit, stories, positions) do
     {dado, wall} = kit.piers
 
     for x <- positions,
-        storey <- 0..(storeys - 1),
+        story <- 0..(stories - 1),
         {name, rise} <- [{dado, 0.0}, {wall, kit.band}],
-        do: {name, {x, storey * pitch(kit) + rise, 0.0}}
+        do: {name, {x, story * pitch(kit) + rise, 0.0}}
   end
 
-  defp top(kit, bays, storeys, width) do
-    height = storeys * pitch(kit)
+  defp top(kit, bays, stories, width) do
+    height = stories * pitch(kit)
 
     for(index <- 1..bays, {name, rise} <- kit.top, do: {name, {index * @bay, height + rise, 0.0}}) ++
       for x <- [0.0, width], {name, rise} <- kit.top_piers, do: {name, {x, height + rise, 0.0}}

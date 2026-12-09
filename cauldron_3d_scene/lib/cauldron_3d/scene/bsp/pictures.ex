@@ -2,8 +2,8 @@ if Code.ensure_loaded?(Cauldron3D.Bsp) do
   defmodule Cauldron3D.Scene.Bsp.Pictures do
     @moduledoc """
     A BSP world's textures uploaded as RGBA: the base picture of each, and for a `:quake`
-    world a glow picture holding only its full-bright colours (palette 224 and up) when it
-    has any. Colour 255 of a `:masked` texture is see-through.
+    world a glow picture holding only its full-bright colors (palette 224 and up) when it
+    has any. Color 255 of a `:masked` texture is see-through.
     """
 
     alias Cauldron3D.Bsp, as: World
@@ -34,9 +34,9 @@ if Code.ensure_loaded?(Cauldron3D.Bsp) do
         |> Enum.flat_map(&Enum.reject([&1.base, &1.glow], fn handle -> is_nil(handle) end))
 
     defp entry(gpu, %{kind: kind, mips: [first | _]}, palette, filter, game) do
-      colours = colours(first.palette || palette, kind)
-      base = picture(first, colours, filter)
-      glow = if game == :quake and first.format == :indexed, do: glow(first, colours, filter)
+      colors = colors(first.palette || palette, kind)
+      base = picture(first, colors, filter)
+      glow = if game == :quake and first.format == :indexed, do: glow(first, colors, filter)
 
       %{
         base: Target.texture(gpu, base),
@@ -45,7 +45,7 @@ if Code.ensure_loaded?(Cauldron3D.Bsp) do
       }
     end
 
-    defp colours(palette, kind) do
+    defp colors(palette, kind) do
       for(<<r, g, b <- palette>>, do: <<r, g, b, 255>>)
       |> List.to_tuple()
       |> then(fn table ->
@@ -53,7 +53,7 @@ if Code.ensure_loaded?(Cauldron3D.Bsp) do
       end)
     end
 
-    defp picture(%{format: :rgba} = texture, _colours, filter),
+    defp picture(%{format: :rgba} = texture, _colors, filter),
       do: %Texture{
         width: texture.width,
         height: texture.height,
@@ -61,17 +61,17 @@ if Code.ensure_loaded?(Cauldron3D.Bsp) do
         filter: filter
       }
 
-    defp picture(texture, colours, filter) do
-      pixels = for <<index <- texture.pixels>>, into: <<>>, do: elem(colours, index)
+    defp picture(texture, colors, filter) do
+      pixels = for <<index <- texture.pixels>>, into: <<>>, do: elem(colors, index)
       %Texture{width: texture.width, height: texture.height, pixels: pixels, filter: filter}
     end
 
-    defp glow(texture, colours, filter) do
+    defp glow(texture, colors, filter) do
       if :binary.bin_to_list(texture.pixels) |> Enum.any?(&(&1 >= 224 and &1 < 255)) do
         pixels =
           for <<index <- texture.pixels>>,
             into: <<>>,
-            do: if(index >= 224 and index < 255, do: elem(colours, index), else: <<0, 0, 0, 255>>)
+            do: if(index >= 224 and index < 255, do: elem(colors, index), else: <<0, 0, 0, 255>>)
 
         %Texture{width: texture.width, height: texture.height, pixels: pixels, filter: filter}
       end

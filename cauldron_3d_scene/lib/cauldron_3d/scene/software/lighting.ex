@@ -1,17 +1,17 @@
 if Code.ensure_loaded?(Cauldron3D.Render) do
   defmodule Cauldron3D.Scene.Software.Lighting do
     @moduledoc """
-    The light on a vertex and the colour it is tinted with in `Cauldron3D.Scene.Software`.
+    The light on a vertex and the color it is tinted with in `Cauldron3D.Scene.Software`.
 
     `light/4` is the linear light reaching a vertex: the environment's ambient light and
-    each light the scene holds. A light adds `colour * intensity * max(normal · to_light,
+    each light the scene holds. A light adds `color * intensity * max(normal · to_light,
     0)`, times `max(1 - distance² / range², 0)` for point and spot lights, and for spot
     lights the share of the way from the outer cone to the inner. Shadows, reflections and
     baked light are not drawn.
 
     `tint/4` is a material lit by that light, plus its emissive light, turned into screen
-    colour as `Cauldron3D.Scene.Software.Display` turns it and multiplied by the vertex
-    colour: `{r, g, b, a}`, each 0 to 1. An `unlit` material shows its base colour.
+    color as `Cauldron3D.Scene.Software.Display` turns it and multiplied by the vertex
+    color: `{r, g, b, a}`, each 0 to 1. An `unlit` material shows its base color.
 
         light = Lighting.light(position, normal, lights, environment)
         Lighting.tint(material, light, nil, environment)
@@ -36,7 +36,7 @@ if Code.ensure_loaded?(Cauldron3D.Render) do
       )
     end
 
-    @doc "The tint of a vertex of `material` under `light`, with vertex colour `color` (or `nil`)."
+    @doc "The tint of a vertex of `material` under `light`, with vertex color `color` (or `nil`)."
     @spec tint(Material.t(), rgb(), rgba() | nil, Environment.t()) :: rgba()
     def tint(%Material{unlit: true} = material, _light, color, environment),
       do:

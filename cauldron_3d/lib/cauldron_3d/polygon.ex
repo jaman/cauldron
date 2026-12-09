@@ -9,20 +9,20 @@ defmodule Cauldron3D.Polygon do
       }
 
   `uvs` give each point's place on the paint, in its pixels; `lights` each point's light,
-  0 to 255 with 128 as the picture's own colours, carried across the polygon for
+  0 to 255 with 128 as the picture's own colors, carried across the polygon for
   `{:shaded, texture}`. `cull` drops the polygon when its points run that way round on
   the screen: `:clockwise`, `:counter_clockwise`, or `:none` to keep both faces.
 
-  In a picture drawn in full colour, `tints` gives each point a `{r, g, b, a}` that its
-  paint's colour and alpha are multiplied by (1.0 leaves them as they are), carried
+  In a picture drawn in full color, `tints` gives each point a `{r, g, b, a}` that its
+  paint's color and alpha are multiplied by (1.0 leaves them as they are), carried
   across the polygon with the perspective; `blend` mixes the polygon with what is behind
   it: `{:alpha, amount}` lays it over at `amount` (0.0 to 1.0) times its alpha,
-  `{:add, amount}` adds `amount` times its alpha of its colour to what is there,
-  `{:premultiplied, amount}` adds `amount` of its colour (already multiplied by its
+  `{:add, amount}` adds `amount` times its alpha of its color to what is there,
+  `{:premultiplied, amount}` adds `amount` of its color (already multiplied by its
   alpha) to what is there kept at one minus `amount` times its alpha, and
-  `{:darken, amount}` multiplies what is there by one minus `amount` of its colour.
+  `{:darken, amount}` multiplies what is there by one minus `amount` of its color.
 
-  A polygon with a `clear` colour is see-through where its paint is that colour, and one
+  A polygon with a `clear` color is see-through where its paint is that color, and one
   with an `alpha_test` (0.0 to 1.0) where its paint's own alpha is below it; an unblended
   polygon that is see-through in places still hides what is behind it where it is not.
   `depth: :always` draws it over everything whatever its distance; `depth: :near_third`

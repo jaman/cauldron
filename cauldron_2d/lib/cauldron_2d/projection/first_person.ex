@@ -3,7 +3,7 @@ defmodule Cauldron2D.Projection.FirstPerson do
   Renders the world from a point inside it, looking along a heading: standing arts as
   textured walls of their height, floors textured to the horizon, movers and the
   standing arts of no height as billboards, everything fading towards the atlas's void
-  colour with distance.
+  color with distance.
 
       Cauldron2D.Projection.FirstPerson.render(:my_game,
         position: {12.5, 8.5},
@@ -22,7 +22,7 @@ defmodule Cauldron2D.Projection.FirstPerson do
     * `:size` — `{width, height}` of the picture in pixels, required
     * `:eye` — how far above the ground the eye is, in tiles, so that a figure of a given
       height looks out from its own head rather than a fixed point. A cell is one tile
-      across and a storey one tile tall, so an art standing `1.5` tiles looks from about
+      across and a story one tile tall, so an art standing `1.5` tiles looks from about
       `1.35`; `Cauldron2D.Atlas.eye_height/2` answers for an art. Default `0.6`
     * `:pitch` — `-1.0..1.0`, how far the horizon is moved down or up the picture.
       Default `0.0`
@@ -30,25 +30,35 @@ defmodule Cauldron2D.Projection.FirstPerson do
       that are not square keeps its proportions. Default `1.0`
     * `:fov` — the horizontal field of view in degrees. Default `70`
     * `:range` — how many tiles away things fade out entirely. Default `24`
-    * `:sky` — `{top, bottom}` colours above the horizon. Default a blue gradient
+    * `:sky` — `{top, bottom}` colors above the horizon. Default a blue gradient
     * `:movers` — `[{art, {x, y}}]` or `[{art, {x, y}, heading}]`; a mover shows its
       `:front` pose when heading towards the eye, `:back` away, `:side` across
-      (mirrored one way); with no heading it faces the eye. Default `[]`
-    * `:volumes` — coloured regions of space, as `Cauldron2D.Projection.Volume`
+      (mirrored one way), and an art with three-quarter poses shows eight directions
+      (`Cauldron2D.Atlas.Facing`); with no heading it faces the eye. Default `[]`
+    * `:volumes` — colored regions of space, as `Cauldron2D.Projection.Volume`
       describes them, tinting whatever the eye sees through them and nothing in front of
       them. Default `[]`
+    * `:lighting` — the light the picture is drawn in, as
+      `Cauldron2D.Projection.Lighting` describes it: floors and the faces of walls are lit
+      where the eye sees them, billboards as upright figures, and the sky not at all. A
+      lit pixel fades with distance after it is lit. Default `nil`, unlit
     * `:at` — the time in milliseconds an animated art's frame is chosen for. Default `0`
+    * `:native` — `false` draws the picture in Elixir even where
+      `Cauldron2D.Projection.FirstPerson.Native` built, which is how the two are checked
+      against each other; they give the same picture to the byte. Default `true`
 
   A wall is the cell's standing arts stacked, base first then its overlays in order,
-  each the storeys of its height with the face towards the eye — `:north`, `:east`,
-  `:south` or `:west`, else `:side` — as its texture, repeated per storey. A floor is
+  each the stories of its height with the face towards the eye — `:north`, `:east`,
+  `:south` or `:west`, else `:side` — as its texture, repeated per story. A floor is
   the base's `:top` face. An
-  overlay of height `0` stands at its tile's centre facing the eye, drawn as a mover
+  overlay of height `0` stands at its tile's center facing the eye, drawn as a mover
   with no heading is, at its own size against the tile.
   """
 
   alias Cauldron2D.Atlas
   alias Cauldron2D.Projection.{Canvas, Volume}
+  alias Cauldron2D.Projection.FirstPerson.Native
+  alias Cauldron2D.Projection.Lighting.{Pass, Where}
   alias Cauldron2D.Raster
 
   @eye 0.6
@@ -70,6 +80,7 @@ defmodule Cauldron2D.Projection.FirstPerson do
           | {:sky, {{byte(), byte(), byte()}, {byte(), byte(), byte()}}}
           | {:movers, [tuple()]}
           | {:volumes, [map()]}
+          | {:lighting, Cauldron2D.Projection.Lighting.t() | keyword() | nil}
           | {:at, integer()}
 
   @doc "The picture, as the module documentation describes."
@@ -85,6 +96,7 @@ defmodule Cauldron2D.Projection.FirstPerson do
     projection = width / 2 / tan_half
     direction = {:math.cos(heading), :math.sin(heading)}
     perpendicular = {-:math.sin(heading), :math.cos(heading)}
+    lighting = Keyword.get(opts, :lighting)
 
     context = %{
       atlas: atlas,
@@ -97,6 +109,8 @@ defmodule Cauldron2D.Projection.FirstPerson do
       vertical: projection / Keyword.get(opts, :aspect, 1.0),
       position: Keyword.fetch!(opts, :position),
       range: Keyword.get(opts, :range, 24) / 1,
+      lit: lighting != nil,
+      height: height,
       sky: sky(height, horizon, Keyword.get(opts, :sky, @default_sky)),
       void:
         Map.new(
@@ -105,19 +119,36 @@ defmodule Cauldron2D.Projection.FirstPerson do
         )
     }
 
+    eyes = %{direction: direction, perpendicular: perpendicular}
+
+    sprites =
+      standing_props(context)
+      |> Kernel.++(Keyword.get(opts, :movers, []))
+      |> Enum.flat_map(&billboard(&1, context, eyes, tan_half, width))
+
+    volumes = Volume.list(Keyword.get(opts, :volumes, []))
+    pass = lighting(lighting, context, eyes, {width, tan_half})
+    wants = {volumes != [], pass != nil}
+
+    {width, height, tan_half}
+    |> then(fn view ->
+      if Keyword.get(opts, :native, true) and Native.available?(),
+        do: in_c(context, eyes, sprites, view, wants),
+        else: in_elixir(context, eyes, sprites, view, wants)
+    end)
+    |> finished({volumes, pass}, {width, height}, context, eyes)
+  end
+
+  defp in_elixir(context, eyes, sprites, {width, height, tan_half}, wants) do
     columns =
       Map.new(0..(width - 1)//1, fn x ->
-        ray = ray(direction, perpendicular, tan_half, 2 * (x + 0.5) / width - 1)
+        ray = ray(eyes.direction, eyes.perpendicular, tan_half, 2 * (x + 0.5) / width - 1)
         {x, {cast(context, ray), ray}}
       end)
 
     columns =
-      standing_props(context)
-      |> Kernel.++(Keyword.get(opts, :movers, []))
-      |> Enum.reduce(
-        columns,
-        &billboard(&1, &2, context, direction, perpendicular, tan_half, width)
-      )
+      sprites
+      |> Enum.reduce(columns, &place_billboard(&2, &1, width))
       |> Enum.map(fn {x, {spans, {rx, ry}}} ->
         {x, {Enum.sort_by(spans, &elem(&1, 1)), rx, ry}}
       end)
@@ -125,12 +156,191 @@ defmodule Cauldron2D.Projection.FirstPerson do
       |> Enum.map(&elem(&1, 1))
       |> List.to_tuple()
 
-    eyes = %{direction: direction, perpendicular: perpendicular}
-
-    case Volume.list(Keyword.get(opts, :volumes, [])) do
-      [] -> Raster.from_rgba(width, height, flat(columns, {width, height}, context))
-      volumes -> seen_through(columns, volumes, {width, height}, context, eyes)
+    case wants do
+      {false, false} -> {flat(columns, {width, height}, context), <<>>, <<>>}
+      _drawn_over -> looked(columns, {width, height}, context, wants)
     end
+  end
+
+  defp in_c(context, eyes, sprites, {width, height, tan_half}, {limits?, where?}) do
+    {grid, textures} = grid(context, frustum(context, eyes, tan_half))
+    {px, py} = context.position
+    {dx, dy} = eyes.direction
+    {rx, ry} = eyes.perpendicular
+
+    numbers =
+      {context.horizon / 1, context.projection / 1, context.vertical / 1, context.eye,
+       context.range, px / 1, py / 1, dx, dy, rx, ry, tan_half}
+
+    view =
+      {width, height, context.atlas.tile, @fog_levels, @max_steps, flag(context.lit),
+       context.atlas.void, numbers}
+
+    sky = context.sky |> Tuple.to_list() |> IO.iodata_to_binary()
+    placed = Enum.map(sprites, &sprite_term/1)
+
+    Native.render(view, grid, textures, placed, sky, {flag(limits?), flag(where?)})
+  end
+
+  defp flag(true), do: 1
+  defp flag(false), do: 0
+
+  defp sprite_term(%{image: image} = sprite),
+    do:
+      {sprite.depth / 1, sprite.left / 1, sprite.scale / 1, sprite.top / 1, sprite.bottom / 1,
+       sprite.tall / 1, image.width, image.height, image.rgba}
+
+  defp grid(context, {left, top, right, bottom}) do
+    known = %{records: %{}, stacks: [], stacked: 0, textures: %{}, rasters: []}
+    tiles = for y <- top..bottom//1, x <- left..right//1, do: {x, y}
+
+    {cells, known} =
+      Enum.map_reduce(tiles, known, fn position, acc ->
+        cell = context.cell.(position)
+
+        case Map.fetch(acc.records, cell) do
+          {:ok, record} ->
+            {record, acc}
+
+          :error ->
+            {record, acc} = recorded(context, cell, acc)
+            {record, %{acc | records: Map.put(acc.records, cell, record)}}
+        end
+      end)
+
+    stacks = known.stacks |> Enum.reverse() |> IO.iodata_to_binary()
+    textures = known.rasters |> Enum.reverse() |> IO.iodata_to_binary()
+
+    {{left, top, right - left + 1, bottom - top + 1, IO.iodata_to_binary(cells), stacks},
+     textures}
+  end
+
+  defp recorded(context, {base, overlays, _tint}, known) do
+    {floor, known} = texture(context, face(context, base, :top), known)
+
+    arts =
+      for art <- [base | overlays],
+          %{height: height} = Atlas.entry(context.atlas, art),
+          height > 0,
+          do: {art, height}
+
+    {entries, known} =
+      Enum.map_reduce(arts, known, fn {art, height}, acc ->
+        {faces, acc} =
+          Enum.map_reduce([:north, :east, :south, :west, :top], acc, fn name, held ->
+            texture(context, face(context, art, name), held)
+          end)
+
+        {[<<height::unsigned-native-16>> | Enum.map(faces, &<<&1::unsigned-native-16>>)], acc}
+      end)
+
+    record =
+      <<floor::unsigned-native-16, length(arts)::unsigned-native-16,
+        known.stacked::unsigned-native-32>>
+
+    {record,
+     %{known | stacks: Enum.reverse(entries, known.stacks), stacked: known.stacked + length(arts)}}
+  end
+
+  defp recorded(_context, _void, known),
+    do: {<<0::unsigned-native-16, 0::unsigned-native-16, 0::unsigned-native-32>>, known}
+
+  defp texture(context, sprite, known) do
+    case Map.fetch(known.textures, sprite.id) do
+      {:ok, index} ->
+        {index, known}
+
+      :error ->
+        index = map_size(known.textures) + 1
+        slot = context.atlas.tile * context.atlas.tile * 4
+
+        {index,
+         %{
+           known
+           | textures: Map.put(known.textures, sprite.id, index),
+             rasters: [fitted(Raster.to_rgba_binary(sprite.raster), slot) | known.rasters]
+         }}
+    end
+  end
+
+  defp fitted(rgba, slot) when byte_size(rgba) >= slot, do: binary_part(rgba, 0, slot)
+
+  defp fitted(rgba, slot),
+    do: rgba <> :binary.copy(<<0, 0, 0, 0>>, div(slot - byte_size(rgba), 4))
+
+  defp looked(columns, {width, height}, context, wants) do
+    rows = for y <- 0..(height - 1)//1, do: looked_at(columns, y, width, context, wants)
+
+    {rows |> Enum.map(&elem(&1, 0)) |> IO.iodata_to_binary(),
+     rows |> Enum.map(&elem(&1, 1)) |> IO.iodata_to_binary(),
+     rows |> Enum.map(&elem(&1, 2)) |> IO.iodata_to_binary()}
+  end
+
+  defp finished({pixels, _limits, _where}, {[], nil}, {width, height}, _context, _eyes),
+    do: Raster.from_rgba(width, height, pixels)
+
+  defp finished({pixels, limits, where}, {volumes, pass}, {width, height}, context, eyes) do
+    {px, py} = context.position
+    plan = Volume.eye_plan({px, py, context.eye}, &looking(&1, context, eyes, width), limits)
+    canvas = %{width: width, height: height, rows: rows_of(pixels, width, height)}
+
+    canvas =
+      if pass,
+        do:
+          Map.put(canvas, :where, %{
+            width: width,
+            height: height,
+            rows: rows_of(where, width, height)
+          }),
+        else: canvas
+
+    canvas
+    |> then(&Pass.shade(pass, &1))
+    |> then(fn lit ->
+      Enum.reduce(volumes, lit, fn volume, acc ->
+        Volume.paint(acc, volume, volume_box(volume, context, eyes, {width, height}), plan)
+      end)
+    end)
+    |> Canvas.to_raster()
+  end
+
+  defp rows_of(binary, width, height),
+    do: Map.new(0..(height - 1)//1, &{&1, binary_part(binary, &1 * width * 4, width * 4)})
+
+  defp lighting(nil, _context, _eyes, _view), do: nil
+
+  defp lighting(lighting, context, eyes, {width, tan_half}) do
+    {px, py} = context.position
+    plan = Volume.eye_plan({px, py, context.eye}, &looking(&1, context, eyes, width))
+
+    Pass.new(
+      lighting,
+      context.atlas,
+      context.cell,
+      frustum(context, eyes, tan_half),
+      {:eye, plan},
+      fog: {context.atlas.void, context.range, @fog_levels}
+    )
+  end
+
+  defp frustum(context, eyes, tan_half) do
+    {px, py} = context.position
+    {dx, dy} = eyes.direction
+    {rx, ry} = eyes.perpendicular
+    far = context.range
+    spread = far * tan_half
+
+    corners = [
+      {px, py},
+      {px + dx * far + rx * spread, py + dy * far + ry * spread},
+      {px + dx * far - rx * spread, py + dy * far - ry * spread}
+    ]
+
+    xs = Enum.map(corners, &elem(&1, 0))
+    ys = Enum.map(corners, &elem(&1, 1))
+
+    {floor(Enum.min(xs)) - 1, floor(Enum.min(ys)) - 1, ceil(Enum.max(xs)) + 1,
+     ceil(Enum.max(ys)) + 1}
   end
 
   defp flat(columns, {width, height}, context) do
@@ -167,36 +377,34 @@ defmodule Cauldron2D.Projection.FirstPerson do
   end
 
   defp floor_pixel(ray_x, ray_y, yc, context) do
-    {pixel, _distance} = floor_seen(ray_x, ray_y, yc, context)
+    {pixel, _distance, _surface} = floor_seen(ray_x, ray_y, yc, context)
     pixel
   end
 
-  defp seen_through(columns, volumes, {width, height}, context, eyes) do
-    {rows, reaches} =
-      Enum.map_reduce(0..(height - 1)//1, [], fn y, held ->
-        {pixels, limits} = looked_at(columns, y, width, context)
-        {{y, pixels}, [limits | held]}
-      end)
+  defp looked_at(columns, y, width, context, {limits?, where?}) do
+    seen = for x <- 0..(width - 1)//1, do: surface(elem(columns, x), y, context)
+    pixels = for {pixel, _as_far_as, _surface} <- seen, into: <<>>, do: pixel
 
-    {px, py} = context.position
-    limits = reaches |> Enum.reverse() |> IO.iodata_to_binary()
-    plan = Volume.eye_plan({px, py, context.eye}, &looking(&1, context, eyes, width), limits)
-    canvas = %{width: width, height: height, rows: Map.new(rows)}
+    limits =
+      if limits?,
+        do:
+          for(
+            {_pixel, as_far_as, _surface} <- seen,
+            into: <<>>,
+            do: <<far(as_far_as)::float-native-32>>
+          ),
+        else: <<>>
 
-    volumes
-    |> Enum.reduce(canvas, fn volume, acc ->
-      Volume.paint(acc, volume, volume_box(volume, context, eyes, {width, height}), plan)
-    end)
-    |> Canvas.to_raster()
+    where =
+      if where?,
+        do: for({_pixel, as_far_as, surface} <- seen, into: <<>>, do: shown(surface, as_far_as)),
+        else: <<>>
+
+    {pixels, limits, where}
   end
 
-  defp looked_at(columns, y, width, context) do
-    Enum.reduce(0..(width - 1)//1, {<<>>, <<>>}, fn x, {pixels, limits} ->
-      {pixel, as_far_as} = surface(elem(columns, x), y, context)
-
-      {<<pixels::binary, pixel::binary>>, <<limits::binary, far(as_far_as)::float-native-32>>}
-    end)
-  end
+  defp shown(_surface, :infinity), do: <<0, 0, 0, 0>>
+  defp shown(surface, distance), do: Where.pixel(surface, distance)
 
   defp far(:infinity), do: 1.0e18
   defp far(distance), do: distance / 1
@@ -261,7 +469,7 @@ defmodule Cauldron2D.Projection.FirstPerson do
       {ray_x, ray_y},
       %{x: map_x, y: map_y, side_x: side_x, side_y: side_y},
       {step_x, step_y, delta_x, delta_y},
-      context.horizon + 1,
+      context.height,
       0,
       []
     )
@@ -286,27 +494,41 @@ defmodule Cauldron2D.Projection.FirstPerson do
           walk(context, ray, at, stepping, top, steps + 1, spans)
 
         stack ->
-          {top, spans} = stacked(context, ray, stack, side, distance, top, spans)
+          leaving = min(at.side_x, at.side_y)
+
+          {top, spans} =
+            stacked(context, ray, stack, side, {distance, leaving, {at.x, at.y}}, top, spans)
+
           walk(context, ray, at, stepping, top, steps + 1, spans)
       end
     end
   end
 
-  defp stacked(context, ray, stack, side, distance, top, spans) do
-    {_storeys, top, spans} =
-      Enum.reduce(stack, {0, top, spans}, fn {art, height}, {from, top, spans} ->
-        span = wall_span(context, ray, art, {from, height}, side, distance)
-        {top, spans} = nearer(span, top, spans)
-        {from + height, top, spans}
+  defp stacked(context, ray, stack, side, {distance, _leaving, _cell} = crossing, top, spans) do
+    {standing, faces} =
+      Enum.reduce(stack, {0, []}, fn {art, height}, {from, faces} ->
+        {from + height, [wall_span(context, ray, art, {from, height}, side, distance) | faces]}
       end)
 
-    {top, spans}
+    column = cap(context, ray, List.last(stack), standing, crossing) ++ faces
+    shown = Enum.filter(column, &(elem(&1, 2) < top))
+
+    {Enum.reduce(column, top, &min(elem(&1, 2), &2)), shown ++ spans}
   end
 
-  defp nearer({_, _, span_top, _, _, _, _} = span, top, spans) when span_top < top,
-    do: {span_top, [span | spans]}
+  defp cap(%{eye: eye}, _ray, _art, standing, _crossing) when eye <= standing, do: []
 
-  defp nearer(_span, top, spans), do: {top, spans}
+  defp cap(context, ray, {art, _height}, standing, {distance, leaving, cell}) do
+    lift = context.eye - standing
+    near = max(distance, 1.0e-6)
+    far = max(leaving, near)
+
+    [
+      {:cap, distance, context.horizon + lift * context.vertical / far,
+       context.horizon + lift * context.vertical / near, face(context, art, :top), lift, ray,
+       cell}
+    ]
+  end
 
   defp block(context, position) do
     case context.cell.(position) do
@@ -321,7 +543,7 @@ defmodule Cauldron2D.Projection.FirstPerson do
     end
   end
 
-  defp wall_span(context, {ray_x, ray_y}, art, {from, storeys}, side, distance) do
+  defp wall_span(context, {ray_x, ray_y}, art, {from, stories}, side, distance) do
     {px, py} = context.position
     scale = context.vertical / max(distance, 1.0e-6)
     hit = if side == 0, do: py + distance * ray_y, else: px + distance * ray_x
@@ -331,18 +553,19 @@ defmodule Cauldron2D.Projection.FirstPerson do
       if (side == 0 and ray_x > 0) or (side == 1 and ray_y < 0), do: 1 - fraction, else: fraction
 
     tile = context.atlas.tile
+    face = face_hit(side, ray_x, ray_y)
 
     texture =
       shaded(
         context,
-        face(context, art, face_hit(side, ray_x, ray_y)),
+        face(context, art, face),
         fog_level(context, distance),
         if(side == 0, do: 0.72, else: 1.0)
       )
 
-    {:wall, distance, context.horizon - (from + storeys - context.eye) * scale,
+    {:wall, distance, context.horizon - (from + stories - context.eye) * scale,
      context.horizon - (from - context.eye) * scale, texture,
-     fraction |> Kernel.*(tile) |> trunc() |> min(tile - 1), distance / context.vertical}
+     fraction |> Kernel.*(tile) |> trunc() |> min(tile - 1), distance / context.vertical, face}
   end
 
   defp face_hit(0, ray_x, _ray_y), do: if(ray_x > 0, do: :west, else: :east)
@@ -365,6 +588,8 @@ defmodule Cauldron2D.Projection.FirstPerson do
     end)
   end
 
+  defp fog_level(%{lit: true}, _distance), do: 0
+
   defp fog_level(context, distance),
     do: min(@fog_levels, trunc(distance / context.range * @fog_levels))
 
@@ -379,7 +604,7 @@ defmodule Cauldron2D.Projection.FirstPerson do
         do: {art, {x + 0.5, y + 0.5}}
   end
 
-  defp billboard(mover, columns, context, {dx, dy}, {px, py}, tan_half, width) do
+  defp billboard(mover, context, %{direction: {dx, dy}, perpendicular: {px, py}}, tan_half, width) do
     {art, {sx, sy}, heading} = with_heading(mover)
     {cx, cy} = context.position
     rel_x = sx - cx
@@ -388,13 +613,13 @@ defmodule Cauldron2D.Projection.FirstPerson do
     lateral = rel_x * px + rel_y * py
 
     if depth > 0.15 and abs(lateral) <= depth * tan_half + 1 do
-      {pose, flip} = pose(heading, {rel_x, rel_y})
+      {pose, flip} = pose(context.atlas, art, heading, {rel_x, rel_y})
       sprite = Atlas.pose(context.atlas, art, pose, context.at)
       image = billboard_image(context, sprite, flip, fog_level(context, depth))
       tall = stand_tiles(context, art, image)
-      place_billboard(columns, image, tall, context, {depth, lateral}, width)
+      [placed_sprite(image, tall, context, {depth, lateral}, width)]
     else
-      columns
+      []
     end
   end
 
@@ -405,40 +630,54 @@ defmodule Cauldron2D.Projection.FirstPerson do
     end
   end
 
-  defp place_billboard(columns, image, tall_tiles, context, {depth, lateral}, width) do
+  defp placed_sprite(image, tall_tiles, context, {depth, lateral}, width) do
     scale = context.projection / depth * tall_tiles * image.width / image.height
     vertical = context.vertical / depth
     tall = vertical * tall_tiles
     left = width / 2 + lateral * context.projection / depth - scale / 2
     bottom = context.horizon + context.eye * vertical
-    top = bottom - tall
-    from = max(0, floor(left))
-    to = min(width - 1, ceil(left + scale) - 1)
+
+    %{
+      depth: depth,
+      left: left,
+      scale: scale,
+      top: bottom - tall,
+      bottom: bottom,
+      tall: tall,
+      image: image
+    }
+  end
+
+  defp place_billboard(columns, %{image: image} = sprite, width) do
+    from = max(0, floor(sprite.left))
+    to = min(width - 1, ceil(sprite.left + sprite.scale) - 1)
 
     Enum.reduce(from..to//1, columns, fn x, acc ->
-      u = ((x + 0.5 - left) / scale * image.width) |> trunc() |> min(image.width - 1) |> max(0)
-      span = {:sprite, depth, top, bottom, image.rgba, image.width, image.height, u, tall}
+      u =
+        ((x + 0.5 - sprite.left) / sprite.scale * image.width)
+        |> trunc()
+        |> min(image.width - 1)
+        |> max(0)
+
+      span =
+        {:sprite, sprite.depth, sprite.top, sprite.bottom, image.rgba, image.width, image.height,
+         u, sprite.tall}
+
       Map.update!(acc, x, fn {spans, ray} -> {[span | spans], ray} end)
     end)
   end
 
   defp with_heading({art, position}), do: {art, position, nil}
   defp with_heading({art, position, heading}), do: {art, position, heading}
+  defp with_heading({art, position, heading, _opts}), do: {art, position, heading}
 
-  defp pose(nil, _towards), do: {:front, false}
+  defp pose(_atlas, _art, nil, _towards), do: {:front, false}
 
-  defp pose(heading, {rel_x, rel_y}) do
+  defp pose(atlas, art, heading, {rel_x, rel_y}) do
     {hx, hy} = {:math.cos(heading), :math.sin(heading)}
     length = max(:math.sqrt(rel_x * rel_x + rel_y * rel_y), 1.0e-6)
     {tx, ty} = {-rel_x / length, -rel_y / length}
-    dot = hx * tx + hy * ty
-    cross = hx * ty - hy * tx
-
-    cond do
-      dot > 0.5 -> {:front, false}
-      dot < -0.5 -> {:back, false}
-      true -> {:side, cross < 0}
-    end
+    Atlas.facing(atlas, art, hx * tx + hy * ty, hx * ty - hy * tx)
   end
 
   defp billboard_image(context, sprite, flip, level) do
@@ -459,7 +698,7 @@ defmodule Cauldron2D.Projection.FirstPerson do
     case from_spans(spans, yc, context) do
       nil ->
         if yc <= context.horizon,
-          do: {elem(context.sky, y), :infinity},
+          do: {elem(context.sky, y), :infinity, :none},
           else: floor_seen(ray_x, ray_y, yc, context)
 
       found ->
@@ -472,20 +711,47 @@ defmodule Cauldron2D.Projection.FirstPerson do
   defp from_spans([span | rest], yc, context) do
     if yc >= elem(span, 2) and yc <= elem(span, 3) do
       case span_pixel(span, yc, context) do
-        <<_, _, _, alpha>> = found when alpha >= 128 -> {found, elem(span, 1)}
-        _clear -> from_spans(rest, yc, context)
+        <<_, _, _, alpha>> = found when alpha >= 128 ->
+          {found, span_distance(span, yc, context), surface_of(span)}
+
+        _clear ->
+          from_spans(rest, yc, context)
       end
     else
       from_spans(rest, yc, context)
     end
   end
 
-  defp span_pixel({:wall, _distance, _top, _bottom, texture, u, factor}, yc, context) do
+  defp span_distance({:cap, _distance, _top, _bottom, _sprite, lift, _ray, _cell}, yc, context),
+    do: lift * context.vertical / max(yc - context.horizon, 1.0e-6)
+
+  defp span_distance(span, _yc, _context), do: elem(span, 1)
+
+  defp surface_of({:wall, _distance, _top, _bottom, _texture, _u, _factor, face}), do: face
+  defp surface_of({:cap, _distance, _top, _bottom, _sprite, _lift, _ray, _cell}), do: :top
+  defp surface_of(_sprite), do: :upright
+
+  defp span_pixel({:wall, _distance, _top, _bottom, texture, u, factor, _face}, yc, context) do
     tile = context.atlas.tile
     z = context.eye + (context.horizon - yc) * factor
-    storey = trunc(z)
-    row = tile - 1 - min(tile - 1, trunc((z - storey) * tile))
+    story = trunc(z)
+    row = tile - 1 - min(tile - 1, trunc((z - story) * tile))
     binary_part(texture, (row * tile + u) * 4, 4)
+  end
+
+  defp span_pixel(
+         {:cap, _distance, _top, _bottom, sprite, _lift, ray, {cx, cy}} = cap,
+         yc,
+         context
+       ) do
+    {px, py} = context.position
+    {ray_x, ray_y} = ray
+    distance = span_distance(cap, yc, context)
+    tile = context.atlas.tile
+    texture = shaded(context, sprite, fog_level(context, min(distance, context.range)), 1.0)
+    u = (px + ray_x * distance - cx) |> Kernel.*(tile) |> trunc() |> min(tile - 1) |> max(0)
+    v = (py + ray_y * distance - cy) |> Kernel.*(tile) |> trunc() |> min(tile - 1) |> max(0)
+    binary_part(texture, (v * tile + u) * 4, 4)
   end
 
   defp span_pixel(
@@ -509,13 +775,13 @@ defmodule Cauldron2D.Projection.FirstPerson do
 
     case context.cell.({trunc(cx), trunc(cy)}) do
       :void ->
-        {Map.fetch!(context.void, level), distance}
+        {Map.fetch!(context.void, level), distance, :none}
 
       {base, _overlays, _tint} ->
         texture = shaded(context, face(context, base, :top), level, 1.0)
         u = trunc((wx - cx) * tile)
         v = trunc((wy - cy) * tile)
-        {binary_part(texture, (v * tile + u) * 4, 4), distance}
+        {binary_part(texture, (v * tile + u) * 4, 4), distance, :flat}
     end
   end
 end

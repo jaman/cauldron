@@ -86,6 +86,11 @@ defmodule Cauldron.Client.Controls do
       keymaps |> List.first({nil, %{}}) |> elem(1)
   end
 
+  @doc "The controls playing `keymap` instead, everything held by a key let go."
+  @spec keys(t(), Input.keymap()) :: t()
+  def keys(%__MODULE__{} = controls, keymap),
+    do: %{controls | input: Input.new(keymap, controls.options)}
+
   @doc "The controls with every key, button and hold let go: what a game's menu opening does."
   @spec let_go(t()) :: t()
   def let_go(%__MODULE__{} = controls) do
@@ -193,8 +198,8 @@ defmodule Cauldron.Client.Controls do
       )
       when axis in [:right_x, :right_y] and abs(value) >= 0.5 do
     with true <- nudges?(controls, axis, look),
-         {_x, _y} = centre <- focus.() do
-      {ax, ay} = controls.aim || centre
+         {_x, _y} = center <- focus.() do
+      {ax, ay} = controls.aim || center
       {dx, dy} = controls.view.world_direction(look, nudge_step(axis, value))
       %{controls | aim: {ax + dx, ay + dy}}
     else

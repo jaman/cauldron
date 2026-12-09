@@ -63,7 +63,7 @@ defmodule Cauldron.Net.ApiTest do
              %{
                "id" => "api_pit",
                "name" => "The Pit",
-               "kind" => %{"text" => "race", "colour" => "#00c800"},
+               "kind" => %{"text" => "race", "color" => "#00c800"},
                "teams" => [1, 2],
                "players" => 0
              }

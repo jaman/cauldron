@@ -4,7 +4,7 @@ defmodule Cauldron2D.CameraBoundsTest do
   alias Cauldron2D.Camera
   alias Cauldron2D.Camera.Follow
 
-  test "the view stops at the level's edges, and centres on a level narrower than it" do
+  test "the view stops at the level's edges, and centers on a level narrower than it" do
     assert Camera.within({2.0, 37.0}, {0, 0, 100, 40}, {12, 6}) == {12.0, 34.0}
     assert Camera.within({50.0, 20.0}, {0, 0, 100, 40}, {12, 6}) == {50.0, 20.0}
     assert Camera.within({3.0, 5.0}, {0, 0, 20, 40}, {12, 6}) == {10.0, 6.0}

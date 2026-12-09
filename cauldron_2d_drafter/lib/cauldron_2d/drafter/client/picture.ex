@@ -9,7 +9,7 @@ defmodule Cauldron2D.Drafter.Client.Picture do
     * `native:N` — at the game's own size times `N`
     * `size:WxH` — the game's own size is `W` by `H` pixels, over what the game declares
       (a scene's `:native`, else the look's `:native`)
-    * `png` — each frame is sent as a PNG, palette when it has at most 256 colours, in
+    * `png` — each frame is sent as a PNG, palette when it has at most 256 colors, in
       place of deflated raw pixels
     * `swap` — each frame is stored before the last is let go, so the pane never blanks
       between frames

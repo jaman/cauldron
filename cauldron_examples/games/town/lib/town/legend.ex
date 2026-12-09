@@ -4,10 +4,10 @@ defmodule Town.Legend do
 
       .  grass       =  road        ,  cobbles      ~  water       :  dirt
       T  tree        P  pine        l  lamp         o  barrel
-      h H  plaster house, one or two storeys       b B  brick house
-      s S  shop                                    w K  stone wall, keep (three storeys)
+      h H  plaster house, one or two stories       b B  brick house
+      s S  shop                                    w K  stone wall, keep (three stories)
 
-  Every building's ground storey gets a door on the side nearest a road, cobbles or
+  Every building's ground story gets a door on the side nearest a road, cobbles or
   dirt; a stone wall (`w`) has none. `install/0` builds the town once and keeps it
   under `:persistent_term`; `cell/1` is what `Cauldron2D` draws at a tile,
   `walkable?/1` whether a mover may stand on it, and `size/0` the town's extent.
@@ -111,9 +111,9 @@ defmodule Town.Legend do
 
   defp block_cell({:stone, 1}, true, _door), do: {:cobble, [:stone_wall], nil}
 
-  defp block_cell({material, storeys}, _doorless, door) do
+  defp block_cell({material, stories}, _doorless, door) do
     ground = if door, do: :"#{material}_ground_#{door}", else: :"#{material}_ground"
-    upper = List.duplicate(:"#{material}_upper", storeys - 1)
+    upper = List.duplicate(:"#{material}_upper", stories - 1)
     {:cobble, [ground | upper], nil}
   end
 
@@ -154,7 +154,7 @@ defmodule Town.Legend do
   defp grow([], pending, building, _char, _chars), do: {building, pending}
 
   defp grow([{x, y} | queue], pending, building, char, chars) do
-    neighbours =
+    neighbors =
       for {_side, {dx, dy}} <- @sides,
           position = {x + dx, y + dy},
           MapSet.member?(pending, position),
@@ -162,9 +162,9 @@ defmodule Town.Legend do
           do: position
 
     grow(
-      queue ++ neighbours,
-      Enum.reduce(neighbours, pending, &MapSet.delete(&2, &1)),
-      Enum.reduce(neighbours, building, &MapSet.put(&2, &1)),
+      queue ++ neighbors,
+      Enum.reduce(neighbors, pending, &MapSet.delete(&2, &1)),
+      Enum.reduce(neighbors, building, &MapSet.put(&2, &1)),
       char,
       chars
     )

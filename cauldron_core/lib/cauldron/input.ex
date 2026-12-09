@@ -125,7 +125,7 @@ defmodule Cauldron.Input do
   @spec new(keymap(), keyword()) :: t()
   def new(keymap, opts \\ []) do
     %__MODULE__{
-      bindings: for({action, keys} <- keymap, key <- keys, do: {normalise_spec(key), action}),
+      bindings: for({action, keys} <- keymap, key <- keys, do: {normalize_spec(key), action}),
       releases?: Keyword.get(opts, :releases?, false),
       toggles: MapSet.new(Keyword.get(opts, :toggles, [])),
       steering: MapSet.new(Keyword.get(opts, :steering, [])),
@@ -280,8 +280,8 @@ defmodule Cauldron.Input do
   @doc "Whether `spec` is bound to any action."
   @spec binds?(t(), key_spec()) :: boolean()
   def binds?(%__MODULE__{bindings: bindings}, spec) do
-    normalised = normalise_spec(spec)
-    Enum.any?(bindings, &(elem(&1, 0) == normalised))
+    normalized = normalize_spec(spec)
+    Enum.any?(bindings, &(elem(&1, 0) == normalized))
   end
 
   @doc "Whether pressing a key for any of `actions` drops the aim."
@@ -375,9 +375,9 @@ defmodule Cauldron.Input do
     for {{:mouse, ^button}, action} <- input.bindings, do: action
   end
 
-  defp normalise_spec({:mouse, button}), do: {:mouse, button}
-  defp normalise_spec({key, mods}), do: {base_key(key), Enum.sort(mods) -- [:shift]}
-  defp normalise_spec(key), do: {base_key(key), :any}
+  defp normalize_spec({:mouse, button}), do: {:mouse, button}
+  defp normalize_spec({key, mods}), do: {base_key(key), Enum.sort(mods) -- [:shift]}
+  defp normalize_spec(key), do: {base_key(key), :any}
 
   defp base_key(key) when is_atom(key) do
     case Atom.to_string(key) do

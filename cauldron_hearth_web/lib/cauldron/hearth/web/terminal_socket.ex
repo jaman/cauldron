@@ -1,0 +1,13 @@
+defmodule Cauldron.Hearth.Web.TerminalSocket do
+  @moduledoc "The editor's `/terminal` socket, carrying the play pane's terminal picture (`Cauldron.Hearth.Web.Terminal`)."
+
+  use Phoenix.Socket
+
+  channel "terminal:play", Cauldron.Hearth.Web.Terminal
+
+  @impl Phoenix.Socket
+  def connect(_params, socket, _connect_info), do: {:ok, socket}
+
+  @impl Phoenix.Socket
+  def id(_socket), do: nil
+end

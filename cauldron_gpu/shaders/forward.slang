@@ -9,7 +9,7 @@ struct Varyings {
   float3 normal;
   float2 uv;
   float4 lightmap_uv;
-  float4 colour;
+  float4 color;
 }
 
 [shader("vertex")]
@@ -26,7 +26,7 @@ Varyings vertex_main(uint vertex_id : SV_VertexID, uint item : SV_InstanceID) {
   out.normal = mul(instance.normal, float4(normal, 0)).xyz;
   out.uv = uv;
   out.lightmap_uv = vertex.lightmap_uv;
-  out.colour = vertex_colour(push.colors, vertex_id);
+  out.color = vertex_color(push.colors, vertex_id);
   return out;
 }
 
@@ -112,7 +112,7 @@ float4 surface(Varyings input, bool front) {
   if (instance.standing.z > 0 && hidden_while_standing(frame, instance, input.position)) discard;
   if ((material.flags.x & MATERIAL_LIQUID) != 0) return liquid(frame, material, input, front);
   input.uv = surface_uv(frame, material, input.uv, input.world, normalize(input.normal));
-  float4 base = material.base_color * material.base_texture.Sample(material.sampler, input.uv) * input.colour;
+  float4 base = material.base_color * material.base_texture.Sample(material.sampler, input.uv) * input.color;
   float smear = asfloat(material.flags.z);
   if (smear > 0) {
     if (base.a < material.params.z) discard;

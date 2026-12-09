@@ -23,7 +23,9 @@ defmodule CauldronNative.Build.Nifs do
   libraries), on one line.
 
   A dependency with a `c_src` folder and no `static` target is reported: its NIF is
-  not in the app, and the module that loads it runs without it.
+  not in the app, and the module that loads it runs without it. On macOS such a
+  dependency's dynamic library comes along in the release instead (see
+  `CauldronNative.Build.MacLibraries`), and nothing is reported.
   """
 
   alias CauldronNative.Build.{Otp, Platform, Shell}
@@ -47,7 +49,7 @@ defmodule CauldronNative.Build.Nifs do
       File.exists?(makefile) and static_target?(makefile) ->
         build_dependency!(path, platform, otp, Path.join(folder, Atom.to_string(app)))
 
-      File.dir?(Path.join(path, "c_src")) ->
+      File.dir?(Path.join(path, "c_src")) and platform.os != :macos ->
         Mix.shell().info(
           "#{app} has native code but no static target in its Makefile; it is left out of the app"
         )

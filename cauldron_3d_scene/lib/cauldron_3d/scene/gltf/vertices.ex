@@ -24,7 +24,7 @@ defmodule Cauldron3D.Scene.Gltf.Vertices do
     |> IO.iodata_to_binary()
   end
 
-  @doc "The primitive's vertex colours as four bytes each, or opaque white for none."
+  @doc "The primitive's vertex colors as four bytes each, or opaque white for none."
   @spec colors(map()) :: binary()
   def colors(%{colors: nil, positions: positions}),
     do: :binary.copy(<<255, 255, 255, 255>>, div(byte_size(positions), 12))

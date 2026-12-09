@@ -1,7 +1,7 @@
 defmodule Linocut.Pixelate do
   @moduledoc """
   A painted or generated picture made into pixel art: its background keyed out, its true
-  pixel grid found and sampled, its colours held to a palette, dithered where asked, and
+  pixel grid found and sampled, its colors held to a palette, dithered where asked, and
   outlined.
 
       Linocut.Pixelate.finish(picture,
@@ -13,22 +13,22 @@ defmodule Linocut.Pixelate do
       )
 
   A picture a model drew "in pixel art" is usually pixel art drawn large and blurred:
-  blocks of near-equal colour several pixels across, not always on whole-number edges.
+  blocks of near-equal color several pixels across, not always on whole-number edges.
   `grid/1` finds the size and offset of those blocks; `sample/3` takes each block's
-  commonest colour, so a block becomes one clean pixel.
+  commonest color, so a block becomes one clean pixel.
 
   ## Options of `finish/2`
 
-    * `:key` — the background to make clear: `{r, g, b}`, that colour wherever it is,
-      or `:border`, the commonest colour of the picture's edge, cleared only where it
-      reaches the edge, so the same colour inside the subject stays. `:tolerance`
-      (0–441, the distance in RGB within which a colour counts as the key; default 60)
+    * `:key` — the background to make clear: `{r, g, b}`, that color wherever it is,
+      or `:border`, the commonest color of the picture's edge, cleared only where it
+      reaches the edge, so the same color inside the subject stays. `:tolerance`
+      (0–441, the distance in RGB within which a color counts as the key; default 60)
     * `:size` — `{width, height}` of the result, or `:grid` (default) to sample at the
       grid `grid/1` finds
-    * `:palette` — a list of `{r, g, b}` to hold every colour to, or a count of colours to
-      choose from the picture (`Linocut.Quantise`). Default: the picture's own colours
+    * `:palette` — a list of `{r, g, b}` to hold every color to, or a count of colors to
+      choose from the picture (`Linocut.Quantize`). Default: the picture's own colors
     * `:dither` — `:none` (default), `:bayer2` or `:bayer4`: ordered dithering between the
-      two nearest palette colours, for gradients a small palette cannot hold
+      two nearest palette colors, for gradients a small palette cannot hold
     * `:alpha` — the alpha at or above which a pixel stays; below it, it is clear.
       Default `128`; every pixel left is made fully opaque
     * `:outline` — `{r, g, b}` drawn on every clear pixel beside an opaque one. Default none
@@ -38,7 +38,7 @@ defmodule Linocut.Pixelate do
   """
 
   alias FrenchCurve.Raster
-  alias Linocut.Quantise
+  alias Linocut.Quantize
 
   @fringe 2.4
   @fringe_reach 4
@@ -96,7 +96,7 @@ defmodule Linocut.Pixelate do
   @doc """
   The block size and offset of the pixel art drawn large in `raster`, each way: the
   period, from 2 to `:most` (default 32) pixels and not always a whole number, at which
-  the picture's colour changes repeat most strongly, and where the first block starts.
+  the picture's color changes repeat most strongly, and where the first block starts.
   A picture with no such period has cells of one pixel. With `square: true` (the
   default) the pixels are taken to be square, and both ways take the period found
   the more clearly.
@@ -128,7 +128,7 @@ defmodule Linocut.Pixelate do
   end
 
   @doc """
-  `raster` sampled down to one pixel per cell of `grid`, each the commonest opaque colour
+  `raster` sampled down to one pixel per cell of `grid`, each the commonest opaque color
   in its cell, or clear where most of the cell is clear.
   """
   @spec sample(Raster.t(), grid()) :: Raster.t()
@@ -171,10 +171,10 @@ defmodule Linocut.Pixelate do
     Raster.from_rgba(raster.width, raster.height, rgba)
   end
 
-  @doc "`raster` with every opaque colour moved to `palette`, dithered by `pattern` (`:none`, `:bayer2`, `:bayer4`)."
+  @doc "`raster` with every opaque color moved to `palette`, dithered by `pattern` (`:none`, `:bayer2`, `:bayer4`)."
   @spec to_palette(Raster.t(), [rgb()], :none | :bayer2 | :bayer4) :: Raster.t()
   def to_palette(%Raster{} = raster, palette, :none),
-    do: Quantise.to_palette(raster, palette, alpha: 1)
+    do: Quantize.to_palette(raster, palette, alpha: 1)
 
   def to_palette(%Raster{width: width} = raster, palette, pattern) do
     matrix = matrix(pattern)
@@ -201,7 +201,7 @@ defmodule Linocut.Pixelate do
     Raster.from_rgba(width, raster.height, rgba)
   end
 
-  @doc "`raster` with `colour` on every clear pixel that touches an opaque one across or down."
+  @doc "`raster` with `color` on every clear pixel that touches an opaque one across or down."
   @spec outline(Raster.t(), rgb()) :: Raster.t()
   def outline(%Raster{width: width, height: height} = raster, {r, g, b}) do
     pixels = pixels(raster)
@@ -227,7 +227,7 @@ defmodule Linocut.Pixelate do
   defp keyed(raster, key, tolerance), do: key_out(raster, key, tolerance)
 
   @doc """
-  `raster` with its background cleared: the commonest colour on its edge, and every
+  `raster` with its background cleared: the commonest color on its edge, and every
   pixel within `tolerance` of it that is joined to the edge through others like it, and
   every pixel anywhere very close to it, background caught inside the subject, and
   then the fringe a model blends between background and subject — up to four pixels in
@@ -351,27 +351,27 @@ defmodule Linocut.Pixelate do
   defp paletted(raster, nil, _dither), do: raster
 
   defp paletted(raster, count, dither) when is_integer(count),
-    do: paletted(raster, Quantise.palette(raster, count), dither)
+    do: paletted(raster, Quantize.palette(raster, count), dither)
 
   defp paletted(raster, palette, dither) when is_list(palette),
     do: to_palette(raster, palette, dither)
 
   defp outlined(raster, nil), do: raster
-  defp outlined(raster, colour), do: outline(raster, colour)
+  defp outlined(raster, color), do: outline(raster, color)
 
   defp matrix(:bayer2), do: @bayer2
   defp matrix(:bayer4), do: @bayer4
 
-  defp dithered(palette, colour, threshold) do
-    [first, second | _] = Enum.sort_by(palette, &distance(&1, colour)) ++ [nil]
+  defp dithered(palette, color, threshold) do
+    [first, second | _] = Enum.sort_by(palette, &distance(&1, color)) ++ [nil]
 
     case second do
       nil ->
         first
 
       second ->
-        near = :math.sqrt(distance(first, colour))
-        far = :math.sqrt(distance(second, colour))
+        near = :math.sqrt(distance(first, color))
+        far = :math.sqrt(distance(second, color))
         share = if near + far == 0, do: 0.0, else: near / (near + far)
         if share > threshold, do: second, else: first
     end

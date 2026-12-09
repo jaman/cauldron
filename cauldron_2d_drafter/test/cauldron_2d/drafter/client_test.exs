@@ -20,6 +20,7 @@ defmodule Cauldron2D.Drafter.ClientTest do
     use Cauldron2D.Client.Game
 
     def title, do: %{name: "DOTS", tagline: "little dots"}
+    def start, do: :lobby
     def home, do: :dots
     def atlas, do: :dots
     def actions, do: [:left, :right]
@@ -116,6 +117,7 @@ defmodule Cauldron2D.Drafter.ClientTest do
     @moduledoc false
     use Cauldron2D.Client.Game
 
+    def start, do: :lobby
     defdelegate title, to: DotsClient
     defdelegate atlas, to: DotsClient
     defdelegate actions, to: DotsClient
@@ -445,7 +447,7 @@ defmodule Cauldron2D.Drafter.ClientTest do
     assert DT.get_state(ctx).zoom == 1
   end
 
-  test "watching, the arrows and a drag pan the view and the wheel zooms about the pointer; 0 recentres",
+  test "watching, the arrows and a drag pan the view and the wheel zooms about the pointer; 0 recenters",
        %{ctx: ctx, world: world} do
     DT.send_key(ctx, :enter)
     DT.send_key(ctx, :w)
@@ -790,16 +792,20 @@ defmodule Cauldron2D.Drafter.ClientTest do
     assert :ok == DT.wait_for(ctx, fn c -> not Process.alive?(c.app_pid) end)
   end
 
-  test "q leaves the world for the lobby, and the lobby for the title", %{ctx: ctx, world: world} do
+  test "^Q leaves the world for the lobby, and the lobby for the title", %{ctx: ctx, world: world} do
     DT.send_key(ctx, :enter)
     DT.send_key(ctx, :enter)
     assert :ok == DT.wait_for(ctx, fn _ -> World.players(world) == ["alice"] end)
 
     DT.send_key(ctx, :q)
+    DT.sync(ctx)
+    assert World.players(world) == ["alice"]
+
+    DT.send_key(ctx, :q, [:ctrl])
     assert :ok == DT.wait_for(ctx, fn _ -> World.players(world) == [] end)
     assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "Worlds" end)
 
-    DT.send_key(ctx, :q)
+    DT.send_key(ctx, :q, [:ctrl])
     assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "little dots" end)
   end
 
@@ -1018,7 +1024,7 @@ defmodule Cauldron2D.Drafter.ClientTest do
   test "every settings item is reachable with the cursor and changed with the arrows", %{ctx: ctx} do
     DT.send_key(ctx, :s)
     assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "Controls" end)
-    assert DT.screen_text(ctx) =~ "↑ ↓  choose"
+    assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "↑ ↓  choose" end)
 
     DT.send_key(ctx, :right)
     assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "[arrows]" end)
@@ -1031,6 +1037,22 @@ defmodule Cauldron2D.Drafter.ClientTest do
     DT.send_key(ctx, :down)
     DT.send_key(ctx, :right)
     assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "45%" end)
+    DT.send_key(ctx, :down)
+    DT.send_key(ctx, :left)
+
+    assert :ok ==
+             DT.wait_for(ctx, fn c ->
+               DT.screen_text(c) =~ "▶ Voices" and DT.screen_text(c) =~ "90%"
+             end)
+
+    DT.send_key(ctx, :down)
+    DT.send_key(ctx, :left)
+
+    assert :ok ==
+             DT.wait_for(ctx, fn c ->
+               DT.screen_text(c) =~ "▶ Ambience" and DT.screen_text(c) =~ "60%"
+             end)
+
     DT.send_key(ctx, :down)
     assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "▶ Display   glyphs" end)
     DT.send_key(ctx, :right)
@@ -1068,7 +1090,7 @@ defmodule Cauldron2D.Drafter.ClientTest do
 
   test "braille is a display choice the world draws with", %{ctx: ctx, world: world} do
     DT.send_key(ctx, :s)
-    for _ <- 1..6, do: DT.send_key(ctx, :down)
+    for _ <- 1..8, do: DT.send_key(ctx, :down)
     DT.send_key(ctx, :right)
     DT.send_key(ctx, :right)
     assert :ok == DT.wait_for(ctx, fn c -> DT.screen_text(c) =~ "Display   braille" end)
@@ -1316,7 +1338,7 @@ defmodule Cauldron2D.Drafter.ClientControllerTest do
     assert MapSet.size(DT.get_state(ctx).last_input.held) == 0
   end
 
-  test "a stick bound to aim aims a fixed way ahead of the focus in the direction it is pushed, and lets go when centred",
+  test "a stick bound to aim aims a fixed way ahead of the focus in the direction it is pushed, and lets go when centered",
        %{ctx: plain, world: world} do
     DT.stop(plain)
 
@@ -1793,6 +1815,24 @@ defmodule Cauldron2D.Drafter.ClientFlowTest do
     def start, do: {:play, :other}
   end
 
+  defmodule Plain do
+    @moduledoc false
+    use Cauldron2D.Client.Game
+
+    defdelegate title, to: DotsClient
+    defdelegate atlas, to: DotsClient
+    defdelegate actions, to: DotsClient
+    defdelegate keymaps, to: DotsClient
+    defdelegate toggles, to: DotsClient
+    defdelegate worlds(props), to: DotsClient
+    defdelegate scene(view), to: DotsClient
+    defdelegate hud(view), to: DotsClient
+    defdelegate listener(view), to: DotsClient
+    defdelegate sounds, to: DotsClient
+    defdelegate music, to: DotsClient
+    defdelegate cue(view, screen), to: DotsClient
+  end
+
   defmodule Custom do
     @moduledoc false
     use Cauldron2D.Client.Game
@@ -1863,7 +1903,20 @@ defmodule Cauldron2D.Drafter.ClientFlowTest do
     ctx
   end
 
-  test "the default flow is the title, then the lobby, then the world, and back retraces it",
+  test "a game that names no start opens on its title, plays its first world, and back returns to the title",
+       %{world: world} do
+    ctx = start(Plain)
+    assert DT.get_state(ctx).screen == :title
+
+    DT.send_key(ctx, :enter)
+    assert :ok == DT.wait_for(ctx, fn _ -> World.players(world) == ["alice"] end)
+    assert DT.get_state(ctx).screen == :play
+
+    DT.send_key(ctx, :escape)
+    assert DT.get_state(ctx).screen == :title
+  end
+
+  test "the lobby flow is the title, then the lobby, then the world, and back retraces it",
        %{world: world} do
     ctx = start(DotsClient)
     assert DT.get_state(ctx).screen == :title

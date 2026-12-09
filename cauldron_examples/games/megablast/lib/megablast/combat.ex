@@ -208,7 +208,7 @@ defmodule Megablast.Combat do
 
   defp bomb_boss({world, events}, by) do
     Enum.reduce(Boss.pieces(world.boss), {world, events}, fn piece, acc ->
-      if piece.armoured?, do: acc, else: piece_struck(acc, %{damage: 4, by: by}, piece)
+      if piece.armored?, do: acc, else: piece_struck(acc, %{damage: 4, by: by}, piece)
     end)
   end
 

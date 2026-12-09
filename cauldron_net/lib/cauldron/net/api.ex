@@ -116,9 +116,9 @@ defmodule Cauldron.Net.Api do
   end
 
   defp kind({text, {r, g, b}}),
-    do: %{text: text, colour: "#" <> Base.encode16(<<r, g, b>>, case: :lower)}
+    do: %{text: text, color: "#" <> Base.encode16(<<r, g, b>>, case: :lower)}
 
-  defp kind(text) when is_binary(text), do: %{text: text, colour: nil}
+  defp kind(text) when is_binary(text), do: %{text: text, color: nil}
   defp kind(_none), do: nil
 
   defp period("day"), do: :day

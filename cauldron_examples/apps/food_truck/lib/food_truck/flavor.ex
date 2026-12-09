@@ -1,7 +1,7 @@
 defmodule FoodTruck.Flavor do
   @moduledoc """
-  The six flavours a donut's ingredients add up to, and a flavour profile: how much of
-  each, as a map of flavour to strength (`profile/1`, `add/2`, `most_potent/1`).
+  The six flavors a donut's ingredients add up to, and a flavor profile: how much of
+  each, as a map of flavor to strength (`profile/1`, `add/2`, `most_potent/1`).
   """
 
   @type t :: :salty | :sweet | :bitter | :sour | :savory | :spicy
@@ -9,7 +9,7 @@ defmodule FoodTruck.Flavor do
 
   @all [:salty, :sweet, :bitter, :sour, :savory, :spicy]
 
-  @doc "The flavours, in the order the editor lists them."
+  @doc "The flavors, in the order the editor lists them."
   @spec all() :: [t()]
   def all, do: @all
 
@@ -21,7 +21,7 @@ defmodule FoodTruck.Flavor do
   @spec add(profile(), profile()) :: profile()
   def add(one, other), do: Map.merge(one, other, fn _flavor, a, b -> a + b end)
 
-  @doc "The strongest flavour of `profile` and its strength; sweet when none is above 0."
+  @doc "The strongest flavor of `profile` and its strength; sweet when none is above 0."
   @spec most_potent(profile()) :: {t(), integer()}
   def most_potent(profile) do
     Enum.reduce(@all, {:sweet, 0}, fn flavor, {_best, strength} = best ->
@@ -29,7 +29,7 @@ defmodule FoodTruck.Flavor do
     end)
   end
 
-  @doc "The flavour's name."
+  @doc "The flavor's name."
   @spec name(t()) :: String.t()
   def name(:salty), do: "Salty"
   def name(:sweet), do: "Sweet"
@@ -39,7 +39,7 @@ defmodule FoodTruck.Flavor do
   def name(:spicy), do: "Spicy"
 
   @doc """
-  The flavour's symbol, as `CauldronNative.UI.image/2` or `icon/2` options take it: an
+  The flavor's symbol, as `CauldronNative.UI.image/2` or `icon/2` options take it: an
   asset of the app's catalog, or for savory the platforms' smiling face.
   """
   @spec symbol(t()) :: {:asset, String.t()} | {:icon, keyword()}

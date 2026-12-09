@@ -30,7 +30,7 @@ defmodule Cauldron.Audio.Voice do
 
   @doc """
   Drive the sample through a soft clipper, `amount` deciding how hard. `nil` or 0.0 leaves
-  it alone; the gain is normalised out afterwards.
+  it alone; the gain is normalized out afterwards.
 
       iex> Cauldron.Audio.Voice.distort(0.5, 0.0)
       0.5

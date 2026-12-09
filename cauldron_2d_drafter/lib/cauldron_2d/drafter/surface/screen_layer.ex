@@ -52,7 +52,7 @@ defmodule Cauldron2D.Drafter.Surface.ScreenLayer do
   end
 
   @doc """
-  Glyph `rows` — rows of `{glyph, colour}` cells two characters wide — with `items` written
+  Glyph `rows` — rows of `{glyph, color}` cells two characters wide — with `items` written
   over them, a tile `tile` pixels square drawn as one row and two characters.
   """
   @spec glyphs([[{String.t(), term()}]], Atlas.name(), [Screen.item()], pos_integer()) ::
@@ -66,7 +66,7 @@ defmodule Cauldron2D.Drafter.Surface.ScreenLayer do
     Enum.reduce(items, rows, fn item, acc ->
       case lettering(atlas, item) do
         nil -> acc
-        {text, colour} -> write(acc, text, colour, cell_of(atlas, item, pane, tile))
+        {text, color} -> write(acc, text, color, cell_of(atlas, item, pane, tile))
       end
     end)
   end
@@ -79,7 +79,7 @@ defmodule Cauldron2D.Drafter.Surface.ScreenLayer do
   defp place(image, fit), do: Kitty.place(image, placement: @placement, fit: fit, z: @layer)
 
   defp lettering(_atlas, {:text, _font, text, _at}), do: {text, nil}
-  defp lettering(_atlas, {:text, _font, text, _at, opts}), do: {text, rgb(opts[:colour])}
+  defp lettering(_atlas, {:text, _font, text, _at, opts}), do: {text, rgb(opts[:color])}
   defp lettering(atlas, {:art, art, _at}), do: art_glyph(atlas, art)
   defp lettering(atlas, {:art, art, _at, _opts}), do: art_glyph(atlas, art)
   defp lettering(_atlas, _item), do: nil
@@ -97,23 +97,23 @@ defmodule Cauldron2D.Drafter.Surface.ScreenLayer do
     {round(left * 2 / tile), round(top / tile)}
   end
 
-  defp write(rows, text, colour, {column, row}) when row >= 0 and row < length(rows),
-    do: List.update_at(rows, row, &lettered(&1, text, colour, column))
+  defp write(rows, text, color, {column, row}) when row >= 0 and row < length(rows),
+    do: List.update_at(rows, row, &lettered(&1, text, color, column))
 
-  defp write(rows, _text, _colour, _cell), do: rows
+  defp write(rows, _text, _color, _cell), do: rows
 
-  defp lettered(cells, text, colour, column) do
+  defp lettered(cells, text, color, column) do
     chars =
       Enum.flat_map(cells, fn {glyph, c} -> for char <- String.graphemes(glyph), do: {char, c} end)
 
     text
     |> String.graphemes()
     |> Enum.with_index(column)
-    |> Enum.reduce(chars, &put_char(&1, &2, colour))
+    |> Enum.reduce(chars, &put_char(&1, &2, color))
   end
 
-  defp put_char({char, index}, chars, colour) when index >= 0 and index < length(chars),
-    do: List.replace_at(chars, index, {char, colour || elem(Enum.at(chars, index), 1)})
+  defp put_char({char, index}, chars, color) when index >= 0 and index < length(chars),
+    do: List.replace_at(chars, index, {char, color || elem(Enum.at(chars, index), 1)})
 
-  defp put_char(_char, chars, _colour), do: chars
+  defp put_char(_char, chars, _color), do: chars
 end

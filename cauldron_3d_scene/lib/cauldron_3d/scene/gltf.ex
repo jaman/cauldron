@@ -35,7 +35,7 @@ defmodule Cauldron3D.Scene.Gltf do
 
   A material's `KHR_texture_transform` on its base texture is applied to the texture
   coordinates of the parts that use it. Occlusion strength other than one, texture
-  coordinate sets other than the first for colour textures, and glTF's lights and cameras
+  coordinate sets other than the first for color textures, and glTF's lights and cameras
   are not read.
   """
 
@@ -44,7 +44,7 @@ defmodule Cauldron3D.Scene.Gltf do
   alias Cauldron3D.Scene.Target
 
   @linear [:metallic_roughness_texture, :normal_texture, :occlusion_texture]
-  @colour [:base_texture, :emissive_texture]
+  @color [:base_texture, :emissive_texture]
   @max_morphs 64
 
   @type result :: %{
@@ -147,7 +147,7 @@ defmodule Cauldron3D.Scene.Gltf do
   end
 
   defp texture_uses(material) do
-    for {field, format} <- Enum.map(@colour, &{&1, :srgb}) ++ Enum.map(@linear, &{&1, :linear}),
+    for {field, format} <- Enum.map(@color, &{&1, :srgb}) ++ Enum.map(@linear, &{&1, :linear}),
         reference = Map.get(material, field),
         reference != nil,
         do: {texture_key(reference), format}

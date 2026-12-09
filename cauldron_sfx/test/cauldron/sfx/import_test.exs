@@ -26,7 +26,7 @@ defmodule Cauldron.SFX.ImportTest do
 
   defp target_peak, do: round(@full_scale * :math.pow(10, @peak / 20))
 
-  test "cuts at silence, normalises each cut and writes one event with a variant per cut",
+  test "cuts at silence, normalizes each cut and writes one event with a variant per cut",
        %{tmp_dir: dir} do
     wav = Path.join(dir, "Woodpecker.wav")
 
@@ -89,7 +89,7 @@ defmodule Cauldron.SFX.ImportTest do
     end
   end
 
-  test "the level each cut is normalised to is the option's", %{tmp_dir: dir} do
+  test "the level each cut is normalized to is the option's", %{tmp_dir: dir} do
     wav = Path.join(dir, "quiet.wav")
     File.write!(wav, Import.wave(@rate, 1, burst(100, 2000)))
 

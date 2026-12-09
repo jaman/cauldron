@@ -51,7 +51,7 @@ static int get_camera(ErlNifEnv *env, ERL_NIF_TERM term, camera *out) {
   return 1;
 }
 
-static int get_colour(ErlNifEnv *env, ERL_NIF_TERM term, unsigned char *out) {
+static int get_color(ErlNifEnv *env, ERL_NIF_TERM term, unsigned char *out) {
   const ERL_NIF_TERM *field;
   int arity, index, value;
 
@@ -127,8 +127,8 @@ static ERL_NIF_TERM plane(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[]) {
   if (!get_camera(env, argv[5], &view)) return enif_make_badarg(env);
   if (view.projection == 0.0 || view.range <= 0.0) return enif_make_badarg(env);
 
-  if (!get_colour(env, argv[6], empty)) return enif_make_badarg(env);
-  if (!enif_get_int(env, argv[7], &levels) || levels <= 0) return enif_make_badarg(env);
+  if (!get_color(env, argv[6], empty)) return enif_make_badarg(env);
+  if (!enif_get_int(env, argv[7], &levels) || levels < 0) return enif_make_badarg(env);
 
   out = enif_make_new_binary(env, (size_t)width * height * 4, &result);
   if (out == NULL) return enif_make_badarg(env);
@@ -146,7 +146,7 @@ static ERL_NIF_TERM plane(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[]) {
     depth = view.eye * view.vertical / ((double)y - view.horizon);
     fog = (int)((depth < 0.0 ? 0.0 : depth) / view.range * (double)levels);
     if (fog > levels) fog = levels;
-    mix = (double)fog / (double)levels;
+    mix = levels == 0 ? 0.0 : (double)fog / (double)levels;
     far = depth > view.range;
     step = depth / view.projection;
     wx = view.fx + view.dx * depth - view.rx * (double)width / 2.0 * step;

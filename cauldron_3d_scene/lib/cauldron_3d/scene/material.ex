@@ -18,9 +18,9 @@ defmodule Cauldron3D.Scene.Material do
 
   Pixels whose base alpha is below `alpha_cutoff` are not drawn. `alpha_mode: :blend`
   draws the surface see-through by its base alpha, after the opaque scene, farthest
-  instances first; it casts no shadow. `:add` adds its colour times its alpha to what is
-  behind it, and `:multiply` multiplies what is behind it by its colour, as far as its alpha
-  goes; both are drawn as `:blend` surfaces are. `unlit` surfaces show their base colour as is.
+  instances first; it casts no shadow. `:add` adds its color times its alpha to what is
+  behind it, and `:multiply` multiplies what is behind it by its color, as far as its alpha
+  goes; both are drawn as `:blend` surfaces are. `unlit` surfaces show their base color as is.
 
   `uv_scroll`, `{u, v}` in repeats a second, moves the texture coordinates over time.
   `uv_from: :reflection` takes them from the view reflected in the surface instead of the
@@ -29,13 +29,13 @@ defmodule Cauldron3D.Scene.Material do
   `double_sided` surfaces are drawn from behind too.
 
   A `sky` surface shows the environment's sky (`Cauldron3D.Scene.Environment`) seen along the
-  view through it, in place of its own colours; it casts no shadow, and rays that reach it
+  view through it, in place of its own colors; it casts no shadow, and rays that reach it
   see the sky. A `warp` surface's texture ripples: each texel is moved by up to 8 texels
   along `sin(texel / 8 + seconds)` of the other axis, as liquids do.
 
-  `layers`, up to four textures, make the base colour a mix of them in place of
-  `base_texture`: each vertex colour channel (red, green, blue, alpha) is how much of the
-  matching layer shows there, and a mesh without vertex colours shows the first. Layers are
+  `layers`, up to four textures, make the base color a mix of them in place of
+  `base_texture`: each vertex color channel (red, green, blue, alpha) is how much of the
+  matching layer shows there, and a mesh without vertex colors shows the first. Layers are
   tiled over the ground plane by position, `layer_scale` repeats for each unit, and over
   the upright planes where the surface is steep; they are filtered as the first layer is.
 
@@ -46,7 +46,7 @@ defmodule Cauldron3D.Scene.Material do
   the surface: none is drawn round it or across it.
 
   A surface with `smear` above 0 shows the finished picture behind it instead of its
-  texture, times its base colour: the frame is cut into square blocks `smear` of its height
+  texture, times its base color: the frame is cut into square blocks `smear` of its height
   tall, and each block shows the picture `smear` above or below it, the choice changing
   every frame. Its base texture's alpha below
   `alpha_cutoff` still cuts it out. It is drawn after the opaque scene, as see-through

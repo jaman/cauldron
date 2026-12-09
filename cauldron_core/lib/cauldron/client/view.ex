@@ -38,6 +38,12 @@ defmodule Cauldron.Client.View do
   @doc "The look turned by `amount` steps."
   @callback turn(look(), amount :: number()) :: look()
 
+  @doc "Whether a held turn key turns the look for as long as it is held, rather than a step a press."
+  @callback turns_while_held?(look()) :: boolean()
+
+  @doc "The look turned for a turn key held `seconds`, `direction` `1` to the right and `-1` to the left."
+  @callback held_turn(look(), direction :: -1 | 0 | 1, seconds :: number()) :: look()
+
   @doc "The look tilted by `amount` steps."
   @callback tilt(look(), amount :: number()) :: look()
 

@@ -1,6 +1,6 @@
 defmodule Cauldron2D.Collision.Buckets do
   @moduledoc """
-  Bodies sorted into square buckets, so that only neighbours are compared.
+  Bodies sorted into square buckets, so that only neighbors are compared.
 
       buckets =
         Cauldron2D.Collision.Buckets.new(4)
@@ -55,16 +55,16 @@ defmodule Cauldron2D.Collision.Buckets do
   def pairs(%__MODULE__{} = buckets) do
     for {key, entries} <- buckets.cells,
         {id, pos, radius} <- entries,
-        {other_id, other_pos, other_radius} <- neighbours(buckets, key),
+        {other_id, other_pos, other_radius} <- neighbors(buckets, key),
         id < other_id,
         Collision.circles_overlap?(pos, radius, other_pos, other_radius),
         uniq: true,
         do: {id, other_id}
   end
 
-  defp around(buckets, pos), do: neighbours(buckets, key_of(buckets, pos))
+  defp around(buckets, pos), do: neighbors(buckets, key_of(buckets, pos))
 
-  defp neighbours(buckets, {kx, ky}) do
+  defp neighbors(buckets, {kx, ky}) do
     for dx <- -1..1,
         dy <- -1..1,
         entry <- Map.get(buckets.cells, {kx + dx, ky + dy}, []),

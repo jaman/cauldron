@@ -8,7 +8,7 @@ Mix.install([
 
 ## What this notebook shows
 
-Cauldron2D draws a game from an **atlas**: a catalogue of tiles, each a small picture
+Cauldron2D draws a game from an **atlas**: a catalog of tiles, each a small picture
 with a name. The pictures live in an art directory as `.pic` files — text, with a palette
 and a grid of letters — or as `.png` files. This notebook opens the editor in a cell,
 makes a static tile and an animated one with `Cauldron2D.Easel`, looks at them with
@@ -23,7 +23,7 @@ call the same functions.
 
 `Cauldron2D.Easel.Kino.Editor.new/2` is the atlas editor as a cell. Paint with the
 pointer; the buttons are the tools, the palette, the frames and the history. A new
-picture starts with no colours: choose one in the colour input and press **add colour**,
+picture starts with no colors: choose one in the color input and press **add color**,
 and the brush paints with it. With more than one frame, **onion** shows the previous frame
 faintly under the current one and **play** runs them at the rate set.
 
@@ -49,7 +49,7 @@ further down.
 
 ## A picture as text
 
-A `.pic` is a palette — one character and a colour a line — a blank line, and the
+A `.pic` is a palette — one character and a color a line — a blank line, and the
 picture. `.` is transparent.
 
 ```elixir
@@ -133,7 +133,7 @@ Cauldron2D.Easel.Kino.image(flame, scale: 6)
 ## An art directory
 
 A game keeps its pictures in a directory; here a temporary one. `Cauldron2D.Easel.Project`
-saves each easel as `<name>.pic` and keeps the glyph and colour the text renderer draws
+saves each easel as `<name>.pic` and keeps the glyph and color the text renderer draws
 for each art in `atlas.txt` beside them.
 
 ```elixir
@@ -173,11 +173,11 @@ Editor.new(Path.join(dir, "flame.pic"), atlas: :notebook, tile: 16)
 
 A picture's keys mean something — `W` the face, `B` the eyes — so a second view is a line
 of operations on the keys rather than a second drawing: `Cauldron2D.Easel.derive/3` takes
-the operations `Linocut.Derive` reads (`colour`, `swap`, `flip`, `turn`, `shift`, `frame`,
+the operations `Linocut.Derive` reads (`color`, `swap`, `flip`, `turn`, `shift`, `frame`,
 `reverse`, `over`) and gives a new easel.
 
 ```elixir
-{:ok, green_eyed} = Easel.derive(face, "colour B #20c040; flip h")
+{:ok, green_eyed} = Easel.derive(face, "color B #20c040; flip h")
 Cauldron2D.Easel.Kino.image(green_eyed, scale: 12)
 ```
 
@@ -214,7 +214,7 @@ In an art directory the same line lives in `atlas.txt`, so the atlas builds the 
 from the drawn one every time it loads — change the drawing and every view follows:
 
 ```elixir
-{:ok, project} = Project.derive(project, :face_green, "from face; colour B #20c040")
+{:ok, project} = Project.derive(project, :face_green, "from face; color B #20c040")
 {:ok, project} = Project.derive(project, :face_left, "from face_green; flip h")
 Project.arts(project) |> Enum.map(&{&1.name, Map.get(&1, :derived, Map.get(&1, :file))})
 ```
@@ -225,7 +225,7 @@ Cauldron2D.Easel.Kino.sheet(dir, tile: 16, scale: 4)
 
 ## Deriving art with Linocut
 
-`Linocut` is what the engine draws pictures with: headings of a shape, a recoloured
+`Linocut` is what the engine draws pictures with: headings of a shape, a recolored
 sprite, a scaled or turned one. Its results are rasters, so `image/2` shows them too.
 
 ```elixir
@@ -239,7 +239,7 @@ ship
 ```elixir
 face
 |> Easel.raster(0)
-|> Linocut.recolour(%{{59, 91, 219, 255} => {230, 60, 60, 255}})
+|> Linocut.recolor(%{{59, 91, 219, 255} => {230, 60, 60, 255}})
 |> Cauldron2D.Easel.Kino.image(scale: 12)
 ```
 

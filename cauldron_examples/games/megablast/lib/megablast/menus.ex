@@ -79,7 +79,7 @@ defmodule Megablast.Menus do
           Item.note("EVERY FIVE ADD TO THE MULTIPLIER."),
           Item.note("GATHER THE GREEN CREDITS."),
           Item.note("BREAK A BOSS'S PARTS FIRST - ITS"),
-          Item.note("CORE IS ARMOURED UNTIL THEN."),
+          Item.note("CORE IS ARMORED UNTIL THEN."),
           Item.note("THE TRADER SELLS GUNS BETWEEN"),
           Item.note("STAGES. A BOMB CLEARS THE SKY."),
           Item.gap(),

@@ -44,7 +44,7 @@ struct LayerDraw {
   LayerKind kind;
   cg_texture *target;
   bool clear;
-  float clear_colour[4];
+  float clear_color[4];
   uint64_t layer;
   uint64_t items;
   std::vector<SpriteRun> runs;
@@ -60,8 +60,10 @@ struct FrameInputs {
   uint64_t materials;
   uint64_t lights;
   bool shadows;
+  bool shadow_maps_needed;
   uint32_t effects;
   cg_accel *scene;
+  bool transient_scene;
   uint64_t traced;
   bool upscale;
   bool generate;
@@ -177,6 +179,7 @@ class Passes {
   cg_interpolator *interpolator_ = nullptr;
   bool generated_ready_ = false;
   bool generated_valid_ = false;
+  bool shadow_maps_initialized_ = false;
   void interpolate(cg_cmd *cmd, const FrameInputs &inputs);
   void upscale(cg_cmd *cmd, const FrameInputs &inputs);
   DrawPush push_for(const FrameInputs &inputs) const;

@@ -23,14 +23,14 @@ defmodule Cauldron3D.Scene.Stream do
     * `%Cauldron3D.Scene.Camera{}`
     * `%Cauldron3D.Scene.Environment{}`
     * `{:light_styles, [scale | {r, g, b}]}` — the brightness of light styles 0, 1, …, a
-      number for all three colours or one each (1.0 normal, up to 64 styles; styles not
+      number for all three colors or one each (1.0 normal, up to 64 styles; styles not
       listed stay as they were, 1.0 at first)
     * `{:overlay, texture_handle | nil}` — a picture drawn over the finished frame, stretched
       to it, see-through by its alpha (a HUD, menus); `nil` removes it.
-      `{:overlay, texture_handle, :premultiplied}` takes its colours as already multiplied by
-      its alpha, so a pixel with colour and no alpha adds its colour (an additive HUD)
-    * `{:screen_tint, {r, g, b, a}}` — the finished frame's display colours blended towards
-      the display colour `{r, g, b}` by `a`; the overlay is blended over display colours too
+      `{:overlay, texture_handle, :premultiplied}` takes its colors as already multiplied by
+      its alpha, so a pixel with color and no alpha adds its color (an additive HUD)
+    * `{:screen_tint, {r, g, b, a}}` — the finished frame's display colors blended towards
+      the display color `{r, g, b}` by `a`; the overlay is blended over display colors too
     * `{:layers, [layer]}` — the 2D layers drawn each frame, in order, until the next
       `:layers` change; a layer is a `Cauldron3D.Scene.SpriteLayer`, a
       `Cauldron3D.Scene.ColumnLayer`, a `Cauldron3D.Scene.TileLayer`, a `Cauldron3D.Scene.ShadowLayer` or a `Cauldron3D.Scene.PriorityLayer`, and
@@ -182,7 +182,7 @@ defmodule Cauldron3D.Scene.Stream do
   defp op({:scatter, id, %Scatter{} = scatter}) do
     [
       <<@op.scatter, id::little-32, scatter.count::little-32>>,
-      floats(Tuple.to_list(scatter.centre) ++ [scatter.radius]),
+      floats(Tuple.to_list(scatter.center) ++ [scatter.radius]),
       scatter.placements
     ]
   end
@@ -211,7 +211,7 @@ defmodule Cauldron3D.Scene.Stream do
   defp op({:screen_tint, {r, g, b, a}}), do: [<<@op.screen_tint>>, floats([r, g, b, a])]
 
   defp op({:light_styles, scales}),
-    do: [<<@op.light_styles, length(scales)::little-32>>, Enum.map(scales, &style_colour/1)]
+    do: [<<@op.light_styles, length(scales)::little-32>>, Enum.map(scales, &style_color/1)]
 
   defp op({:remove_instance, id}), do: <<@op.remove_instance, id::little-32>>
   defp op({:light, id, %Light{} = light}), do: light(id, light)
@@ -332,7 +332,7 @@ defmodule Cauldron3D.Scene.Stream do
     {origin_x, origin_y} = sprite.origin
     {scale_x, scale_y} = sprite.scale
     {cos, sin} = turn(sprite.angle)
-    {red, green, blue} = sprite.colour
+    {red, green, blue} = sprite.color
 
     [
       <<handle_id(sprite.texture)::little-32, sprite_mode(sprite.mode)::little-32>>,
@@ -369,8 +369,8 @@ defmodule Cauldron3D.Scene.Stream do
   defp colors(nil), do: <<0::little-32>>
   defp colors(colors), do: [<<1::little-32>>, colors]
 
-  defp style_colour({r, g, b}), do: floats([r, g, b])
-  defp style_colour(scale), do: floats([scale, scale, scale])
+  defp style_color({r, g, b}), do: floats([r, g, b])
+  defp style_color(scale), do: floats([scale, scale, scale])
 
   defp pose(id, %Pose{blend_to: blend_to, blend: blend, bones: bones, weights: weights}) do
     [

@@ -1,6 +1,6 @@
 defmodule Cauldron.States do
   @moduledoc """
-  State tables: an actor's animation and behaviour as data, each state a picture shown for
+  State tables: an actor's animation and behavior as data, each state a picture shown for
   a number of ticks, an action run on entering it, and the state that follows.
 
       table = %{

@@ -48,7 +48,7 @@ defmodule Parade.ClientTest do
         |> scene()
 
       assert length(built.labels) > 1
-      assert {"×", _goal, _colour} = List.last(built.labels)
+      assert {"×", _goal, _color} = List.last(built.labels)
     end
 
     test "with an area marked out in squares" do

@@ -56,13 +56,34 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 enum UIHost {
-    private static var shown = false
+    private static var host: UIHostingController<RootView>?
+
+    static var isShown: Bool { host != nil }
 
     static func show() {
-        guard !shown, let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let window = scene.windows.first else { return }
-        shown = true
-        window.rootViewController = UIHostingController(rootView: RootView())
+        guard host == nil else { return }
+        Screen.shared.loadViewIfNeeded()
+        let controller = UIHostingController(rootView: RootView())
+        controller.view.frame = Screen.shared.view.bounds
+        controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        Screen.shared.addChild(controller)
+        Screen.shared.view.addSubview(controller.view)
+        controller.didMove(toParent: Screen.shared)
+        host = controller
+        syncBackground()
+    }
+
+    static func syncBackground() {
+        guard let view = host?.view else { return }
+        let metalVisible = !Screen.shared.metalLayer.isHidden
+        #if os(tvOS)
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        #else
+        view.backgroundColor = metalVisible ? .clear : .systemBackground
+        view.isOpaque = !metalVisible
+        Screen.shared.setNeedsStatusBarAppearanceUpdate()
+        #endif
     }
 }
 

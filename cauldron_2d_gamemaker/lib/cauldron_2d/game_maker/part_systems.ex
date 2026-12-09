@@ -17,7 +17,7 @@ defmodule Cauldron2D.GameMaker.PartSystems do
         |> PartSystems.emitter_burst(system, emitter, dust, 1)
 
   A particle starts with a speed, direction, angle, size and life drawn from its type's
-  ranges, its type's first colour and alpha, and, for a type with a random start frame,
+  ranges, its type's first color and alpha, and, for a type with a random start frame,
   a frame drawn from 0–9999. `system_update/2` then, for every particle:
 
     1. ages it a step; one whose life is up dies, setting loose its type's death
@@ -25,7 +25,7 @@ defmodule Cauldron2D.GameMaker.PartSystems do
     2. adds the type's speed increment (never below 0), direction increment and angle
        increment, turns its motion by the type's gravity, and moves it by its speed and
        direction, each shaken by its wiggle
-    3. adds the size increment (never below 0), sets its colour, and fades its alpha
+    3. adds the size increment (never below 0), sets its color, and fades its alpha
        along the type's three alphas, the second at half its life
 
   and then lets every emitter with a stream burst. A wiggle is a triangle wave from −1
@@ -37,7 +37,7 @@ defmodule Cauldron2D.GameMaker.PartSystems do
   updated automatically is updated with each step.
   """
 
-  alias Cauldron2D.GameMaker.Colour
+  alias Cauldron2D.GameMaker.Color
   alias Cauldron2D.GameMaker.Random
   alias Cauldron2D.GameMaker.World
 
@@ -58,7 +58,7 @@ defmodule Cauldron2D.GameMaker.PartSystems do
     direction: {0.0, 0.0, 0.0, 0.0},
     gravity: {0.0, 270.0},
     orientation: {0.0, 0.0, 0.0, 0.0, false},
-    colour: {:one, {255, 255, 255}},
+    color: {:one, {255, 255, 255}},
     alpha: {1.0, 1.0, 1.0},
     additive: false
   }
@@ -189,22 +189,22 @@ defmodule Cauldron2D.GameMaker.PartSystems do
     do: put_type(world, type, :orientation, {low, high, increment, wiggle, relative})
 
   @doc """
-  Type `type` coloured from hue, saturation and value each drawn from its range when a
+  Type `type` colored from hue, saturation and value each drawn from its range when a
   particle is made, 0–255 (`part_type_colour_hsv`).
   """
-  @spec type_colour_hsv(
+  @spec type_color_hsv(
           World.t(),
           non_neg_integer(),
           {number(), number()},
           {number(), number()},
           {number(), number()}
         ) :: World.t()
-  def type_colour_hsv(world, type, hue, saturation, value),
-    do: put_type(world, type, :colour, {:hsv, hue, saturation, value})
+  def type_color_hsv(world, type, hue, saturation, value),
+    do: put_type(world, type, :color, {:hsv, hue, saturation, value})
 
-  @doc "Type `type` coloured `colour` `{r, g, b}` (`part_type_colour1`)."
-  @spec type_colour1(World.t(), non_neg_integer(), {byte(), byte(), byte()}) :: World.t()
-  def type_colour1(world, type, colour), do: put_type(world, type, :colour, {:one, colour})
+  @doc "Type `type` colored `color` `{r, g, b}` (`part_type_colour1`)."
+  @spec type_color1(World.t(), non_neg_integer(), {byte(), byte(), byte()}) :: World.t()
+  def type_color1(world, type, color), do: put_type(world, type, :color, {:one, color})
 
   @doc "Type `type`'s alpha, the same all its life (`part_type_alpha1`)."
   @spec type_alpha1(World.t(), non_neg_integer(), number()) :: World.t()
@@ -387,7 +387,7 @@ defmodule Cauldron2D.GameMaker.PartSystems do
     {angle, world} = between(world, elem(settings.orientation, 0), elem(settings.orientation, 1))
     {life_low, life_high} = settings.life
     {life, world} = between(world, life_low, life_high)
-    {colour, world} = first_colour(world, settings.colour)
+    {color, world} = first_color(world, settings.color)
     {size, world} = between(world, elem(settings.size, 0), elem(settings.size, 1))
     {frame, world} = start_frame(world, settings.random_frame)
     {ran, world} = draw_int(world, 100_000)
@@ -403,7 +403,7 @@ defmodule Cauldron2D.GameMaker.PartSystems do
       speed: speed,
       direction: direction,
       angle: angle,
-      colour: colour,
+      color: color,
       alpha: elem(settings.alpha, 0),
       size: size,
       frame: frame,
@@ -416,13 +416,13 @@ defmodule Cauldron2D.GameMaker.PartSystems do
   defp start_frame(world, false), do: {0, world}
   defp start_frame(world, true), do: draw_int(world, 10_000)
 
-  defp first_colour(world, {:one, colour}), do: {colour, world}
+  defp first_color(world, {:one, color}), do: {color, world}
 
-  defp first_colour(world, {:hsv, {h_low, h_high}, {s_low, s_high}, {v_low, v_high}}) do
+  defp first_color(world, {:hsv, {h_low, h_high}, {s_low, s_high}, {v_low, v_high}}) do
     {hue, world} = between(world, h_low, h_high)
     {saturation, world} = between(world, s_low, s_high)
     {value, world} = between(world, v_low, v_high)
-    {Colour.hsv(trunc(hue), trunc(saturation), trunc(value)), world}
+    {Color.hsv(trunc(hue), trunc(saturation), trunc(value)), world}
   end
 
   defp age(world, system) do
@@ -602,7 +602,7 @@ defmodule Cauldron2D.GameMaker.PartSystems do
           position: {particle.x + offset_x, particle.y + offset_y},
           scale: {scale_x * size, scale_y * size},
           angle: angle,
-          blend: particle.colour,
+          blend: particle.color,
           alpha: particle.alpha,
           mode: if(settings.additive, do: :add, else: :over),
           depth: system.depth

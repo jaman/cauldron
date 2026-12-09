@@ -53,7 +53,7 @@ defmodule Cauldron2D.RenderTest do
     assert Raster.to_rgba_binary(frame) == backdrop
   end
 
-  test "pictures and backgrounds of the wrong size, and malformed colours, are refused" do
+  test "pictures and backgrounds of the wrong size, and malformed colors, are refused" do
     assert_raise ArgumentError, fn ->
       Render.render({2, 2}, [], background: {3, 2, <<0::192>>})
     end
@@ -161,7 +161,7 @@ defmodule Cauldron2D.RenderTest do
     end
   end
 
-  test "subtractive drawing scales the canvas by one less colour times alpha, keeping its alpha, the same in C and Elixir" do
+  test "subtractive drawing scales the canvas by one less color times alpha, keeping its alpha, the same in C and Elixir" do
     base = :binary.copy(<<200, 100, 50, 128>>, 4)
     picture = :binary.copy(<<255, 0, 51, 255>>, 4)
     half = %{position: {0, 0}, scale: {2, 2}, alpha: 0.5, mode: :subtract}
@@ -172,7 +172,7 @@ defmodule Cauldron2D.RenderTest do
     end
   end
 
-  test "additive drawing adds colour times alpha to the canvas, held at 255, the same in C and Elixir" do
+  test "additive drawing adds color times alpha to the canvas, held at 255, the same in C and Elixir" do
     base = :binary.copy(<<10, 10, 10, 255>>, 4)
     picture = :binary.copy(<<200, 100, 50, 255>>, 4)
     half = %{position: {0, 0}, scale: {2, 2}, alpha: 0.5, mode: :add}

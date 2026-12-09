@@ -56,11 +56,11 @@ defmodule Cauldron2D.ScreenTest do
     assert lit(raster) |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> Enum.sort() == [0, 1]
   end
 
-  test "centred text in a colour covers its glyph's pixels", %{atlas: atlas} do
+  test "centered text in a color covers its glyph's pixels", %{atlas: atlas} do
     raster =
       Screen.compose(
         atlas,
-        [{:text, :tiny, "A", {0, 0}, anchor: :centre, colour: {0, 255, 0}}],
+        [{:text, :tiny, "A", {0, 0}, anchor: :center, color: {0, 255, 0}}],
         {6, 6}
       )
 

@@ -1,7 +1,7 @@
 defmodule FoodTruck.City do
   @moduledoc """
   A city the truck parks in, with its parking spots: each a name, a place, and how far
-  away the map's camera looks at it from, in metres.
+  away the map's camera looks at it from, in meters.
   """
 
   @enforce_keys [:id, :name, :spots]

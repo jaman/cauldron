@@ -32,7 +32,7 @@ defmodule Cauldron2D.Wx.View do
     * `:scale` — screen pixels a picture pixel, default `2`
     * `:hud` — where the hud rows go: `:right` (default), `:bottom`, or `:none` for no hud panel
     * `:hud_size` — the hud panel's width (right) or height (bottom) in pixels, default `300`
-    * `:hud_colours` — `%{background: rgb, text: rgb}` for the hud panel, default a dark panel with light text
+    * `:hud_colors` — `%{background: rgb, text: rgb}` for the hud panel, default a dark panel with light text
     * `:font` — the hud's font in points, default `12`
     * `:on_over` — called with the outcome when the round is over for this player
     * `:on_closed` — called with the reason when the link ends
@@ -81,7 +81,7 @@ defmodule Cauldron2D.Wx.View do
   @doc """
   Join a world through a link: `{:socket, opts}` or `{:local, opts}`, the options of the
   link module less `:owner`; the `:drawer` is `Cauldron2D.Net.Drawer` unless given. Option `:opening` is rows of runs (`Cauldron.Client.Hud`)
-  drawn centred on the canvas until the world's first picture arrives; default none.
+  drawn centered on the canvas until the world's first picture arrives; default none.
   Option `:watching` — `true` for a player who joined to watch — makes the arrow keys
   and a drag with the left button move the view (the link's `pan/2`) instead of
   reaching the world; default `false`.
@@ -113,6 +113,10 @@ defmodule Cauldron2D.Wx.View do
   @spec levels(term(), number(), number()) :: :ok
   def levels(world, sfx, music), do: :wx_object.cast(world, {:levels, sfx, music})
 
+  @doc "The voice and ambience levels."
+  @spec bus_levels(term(), map()) :: :ok
+  def bus_levels(world, levels), do: :wx_object.cast(world, {:bus_levels, levels})
+
   @doc "The panel's wx window."
   @spec window(term()) :: term()
   def window(world), do: :wx_object.call(world, :window)
@@ -131,10 +135,10 @@ defmodule Cauldron2D.Wx.View do
     placement = Keyword.get(opts, :hud, :right)
     hud_size = Keyword.get(opts, :hud_size, 300)
 
-    colours =
+    colors =
       Map.merge(
         %{background: {15, 19, 38}, text: {228, 231, 243}},
-        Keyword.get(opts, :hud_colours, %{})
+        Keyword.get(opts, :hud_colors, %{})
       )
 
     panel = :wxPanel.new(parent, style: Const.wants_chars())
@@ -162,7 +166,7 @@ defmodule Cauldron2D.Wx.View do
         Const.fontweight_normal()
       )
 
-    hud = hud_panel(panel, sizer, placement, hud_size, {width, height}, scene, font, colours)
+    hud = hud_panel(panel, sizer, placement, hud_size, {width, height}, scene, font, colors)
     :wxPanel.setSizer(panel, sizer)
 
     for event <- [
@@ -239,9 +243,9 @@ defmodule Cauldron2D.Wx.View do
     {panel, state}
   end
 
-  defp hud_panel(_panel, _sizer, :none, _size, _canvas, _scene, _font, _colours), do: nil
+  defp hud_panel(_panel, _sizer, :none, _size, _canvas, _scene, _font, _colors), do: nil
 
-  defp hud_panel(panel, sizer, placement, size, {width, height}, scene, font, colours) do
+  defp hud_panel(panel, sizer, placement, size, {width, height}, scene, font, colors) do
     dimensions = if placement == :bottom, do: {width, size}, else: {size, height}
     hud = :wxPanel.new(panel, size: dimensions)
     :wxWindow.setBackgroundStyle(hud, Const.bg_style_paint())
@@ -249,7 +253,7 @@ defmodule Cauldron2D.Wx.View do
     :wxSizer.add(sizer, hud, flag: Const.all() ||| Const.expand(), border: 8)
 
     :wxPanel.connect(hud, :paint,
-      callback: fn _event, _obj -> paint_hud(hud, scene, font, colours) end
+      callback: fn _event, _obj -> paint_hud(hud, scene, font, colors) end
     )
 
     hud
@@ -335,6 +339,11 @@ defmodule Cauldron2D.Wx.View do
   end
 
   def handle_cast({:configure, _changes}, state), do: {:noreply, state}
+
+  def handle_cast({:bus_levels, levels}, %{link: {module, link}} = state) do
+    module.bus_levels(link, levels)
+    {:noreply, state}
+  end
 
   def handle_cast({:levels, sfx, music}, %{link: {module, link}} = state) do
     module.levels(link, sfx, music)
@@ -751,7 +760,7 @@ defmodule Cauldron2D.Wx.View do
         draw_run(
           dc,
           text,
-          Hud.colour(run, &Cauldron2D.Palette.rgb/1) || {255, 255, 255},
+          Hud.color(run, &Cauldron2D.Palette.rgb/1) || {255, 255, 255},
           {x, top + index * line}
         )
       end)
@@ -768,31 +777,31 @@ defmodule Cauldron2D.Wx.View do
 
   defp draw_stats(_dc, _font, _none), do: :ok
 
-  defp paint_hud(hud, table, font, colours) do
+  defp paint_hud(hud, table, font, colors) do
     dc = :wxBufferedPaintDC.new(hud)
-    :wxDC.setBackground(dc, :wxBrush.new(colours.background))
+    :wxDC.setBackground(dc, :wxBrush.new(colors.background))
     :wxDC.clear(dc)
     :wxDC.setFont(dc, font)
 
     rows = table |> lookup(:status) |> hud_rows()
-    rows |> Enum.with_index() |> Enum.each(&draw_row(dc, &1, colours.text))
+    rows |> Enum.with_index() |> Enum.each(&draw_row(dc, &1, colors.text))
     {messages, typing} = lookup(table, :chat)
 
     (Enum.map(messages, &[{&1.from <> " ", "#7fd6ff"}, {&1.text, nil}]) ++ typing_row(typing))
     |> Enum.with_index(length(rows) + 1)
-    |> Enum.each(&draw_row(dc, &1, colours.text))
+    |> Enum.each(&draw_row(dc, &1, colors.text))
 
     :wxBufferedPaintDC.destroy(dc)
   end
 
   defp draw_row(dc, {row, index}, default) do
-    Enum.reduce(row, 8, fn {text, colour}, x ->
-      draw_run(dc, text, rgb(colour, default), {x, 6 + index * @hud_line})
+    Enum.reduce(row, 8, fn {text, color}, x ->
+      draw_run(dc, text, rgb(color, default), {x, 6 + index * @hud_line})
     end)
   end
 
-  defp draw_run(dc, text, colour, {x, y}) do
-    :wxDC.setTextForeground(dc, colour)
+  defp draw_run(dc, text, color, {x, y}) do
+    :wxDC.setTextForeground(dc, color)
     :wxDC.drawText(dc, text, {x, y})
     {width, _height} = :wxDC.getTextExtent(dc, text)
     x + width

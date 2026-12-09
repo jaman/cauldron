@@ -5,7 +5,7 @@ defmodule Cauldron2D.GameMaker.Text do
   (`Cauldron2D.GameMaker.Pictures.table/2`).
 
       items = Cauldron2D.GameMaker.Text.items(data, "fMenu", "PRESS START", {160, 150},
-        halign: :center, colour: {255, 255, 255})
+        halign: :center, color: {255, 255, 255})
 
   A `#` or a newline starts a new line, as in GameMaker Studio 1; `\\#` is a `#`; a
   carriage return is dropped. Lines are as tall as the font's tallest glyph unless
@@ -17,7 +17,7 @@ defmodule Cauldron2D.GameMaker.Text do
 
     * `:halign` — `:left` (the default), `:center` or `:right` of `x`, line by line
     * `:valign` — `:top` (the default), `:middle` or `:bottom` of `y`, for the whole block
-    * `:colour` — `{r, g, b}` blended into every glyph; white by default
+    * `:color` — `{r, g, b}` blended into every glyph; white by default
     * `:alpha` — `0.0`–`1.0`
     * `:mode` — the blend mode, as a draw list item takes it
     * `:depth` — the items' depth
@@ -111,7 +111,7 @@ defmodule Cauldron2D.GameMaker.Text do
     opts
     |> Keyword.take([:alpha, :depth, :scale, :angle, :mode])
     |> Map.new()
-    |> Map.put(:blend, Keyword.get(opts, :colour, {255, 255, 255}))
+    |> Map.put(:blend, Keyword.get(opts, :color, {255, 255, 255}))
   end
 
   defp lines(font, string, opts) do

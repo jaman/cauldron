@@ -177,7 +177,7 @@ starts after an install or update.
   main thread to UIKit or the Android activity. The release boots with `-mode embedded`.
   On iOS the emulator has no JIT, as Apple does not allow one; on Android it has it.
 * **The screen.** `CauldronNative.present/3` shows a picture, scaled by whole pixels where
-  it fits, centred, nearest-neighbour; `CauldronNative.overlay/1` draws circles with
+  it fits, centered, nearest-neighbor; `CauldronNative.overlay/1` draws circles with
   labels over it. Events arrive as `{:cauldron_native, kind, payload}`: `:screen`,
   `:touches`, `:lifecycle`, `:back` (Android) and `:pad` (game controllers). `CauldronNative`
   documents each.
@@ -232,6 +232,14 @@ finds a static NIF by the module that loads it. A dependency with a `c_src` fold
 `static` target is named in the build's output and left out; its module must run without
 its NIF. `CauldronNative.Build.Nifs` documents the convention.
 
+A Mac app also carries the dynamic NIFs and libraries its dependencies compiled for the
+Mac (`priv/**/*.so` and `*.dylib`, such as a library that links Apple's Metal through its
+own `.dylib`), so a dependency without a `static` target still works there. The build
+makes each one load from inside the app: its install name becomes `@rpath/<file>`, search
+paths into this machine's `_build` are removed, and `@loader_path` search paths point at
+the libraries it loads from the release. The Xcode project signs them with the app's
+identity. `CauldronNative.Build.MacLibraries` documents it.
+
 ## Apps with native controls
 
 An app that is not a game is written as a `CauldronNative.App` and named in the config:
@@ -265,7 +273,7 @@ keeps the status bar and draws under it, as the platform's own apps do.
 * **Text fields** keep their own text, cursor and selection while the user types. The app
   is sent each edit, and may still replace the text, such as clearing it after a send.
 * **Modifiers.** `modifiers:` adjusts a control with the platform's own adjustments:
-  padding, a text style, a colour role, a frame, rounded corners, opacity, bold, and any
+  padding, a text style, a color role, a frame, rounded corners, opacity, bold, and any
   under `ios:` or `android:` for one platform.
 * **Video and the camera.** `video/2` plays a file or a web address in the platform's
   player (AVKit on iOS, Media3 on Android), with its controls, full screen and picture in
@@ -328,11 +336,11 @@ Android's manifest. A request that needs a permission the app does not name answ
 
 ### The app's own art and size
 
-An app's images, colours and symbols are an Xcode asset catalog, named by `assets:` in
+An app's images, colors and symbols are an Xcode asset catalog, named by `assets:` in
 its config. Apple's systems use it as an Xcode project's own catalog (its `AccentColor`
-is the app's accent), and Android takes it converted into drawables, colours and vector
+is the app's accent), and Android takes it converted into drawables, colors and vector
 drawables (`CauldronNative.Build.Assets`). Elixir shows an image of it with
-`image({:asset, "dough/blue-full"})`, a label or icon with `asset:`, and a colour with
+`image({:asset, "dough/blue-full"})`, a label or icon with `asset:`, and a color with
 `{:asset, "AccentColorDimmed"}`. The app's own Swift reads `Image("dough/blue-full")`; its
 Kotlin reads `cauldronAsset("dough/blue-full")`.
 
@@ -375,7 +383,7 @@ refresh as `{:cauldron_native, :background, :refresh}`, to be ended with
 A widget kind's sizes may include the Lock Screen's `:circular`, `:rectangular` and
 `:inline` on iOS. Its content may differ per size (`%{small: …, circular: …}`) and change on
 a timeline (`CauldronNative.Widget.timeline/2`). A Live Activity can count down to a time
-and show the app's own pictures and colours, and open a link when tapped.
+and show the app's own pictures and colors, and open a link when tapped.
 
 WeatherKit needs a paid Apple Developer Program membership; App Groups (which the
 widget extension needs) and in-app purchases work with a personal team too. `xcodebuild`
@@ -405,7 +413,7 @@ With `config :cauldron_2d_native, game: MyGame.Client` the app plays the game:
   world rather than a larger picture
 * an on-screen controller laid out as phone games lay theirs out: a thumbstick that sets
   down where the thumb lands, the buttons fanned in the opposite bottom corner and
-  labelled with the game's actions, faint until held, left- or right-handed
+  labeled with the game's actions, faint until held, left- or right-handed
 * game controllers connected to the device, which hide the on-screen controller
 * taps on the picture as clicks, the app's lifecycle opening the game's menu, Android's
   back gesture as Escape
@@ -425,7 +433,7 @@ the app. Music is the usual weight; compressed audio, such as MP3 decoded on the
 | --- | --- |
 | `No iOS device is ready to install on` and a list | Each device's line says what it lacks: connect and unlock it, pair it, or turn on Developer Mode |
 | `Your team has no devices from which to generate a provisioning profile` | The device was not connected and ready while building; connect it and build again |
-| `<dependency> has native code but no static target` | That dependency's NIF is not in the app; add a `static` target to its Makefile |
+| `<dependency> has native code but no static target` | That dependency's NIF is not in an iOS, tvOS or Android app; add a `static` target to its Makefile (a Mac app carries its dynamic library instead) |
 | The app closes as it starts | Build without `--run`, then start it with `--run` to see what the device reports. Missing OTP applications or a module that needs a program on the machine are the usual causes |
 | `adb lists no device or emulator` | Start the emulator, or connect a phone with USB debugging on and accept the prompt on it |
 | A `cauldron_gpu` app shows black on an Android emulator on a Mac, and a `--log` build reports `pipeline_create failed` | The emulator's default Vulkan driver (MoltenVK) cannot place `cauldron_gpu`'s texture arrays. Start the emulator with Mesa's KosmicKrisp driver: `ANDROID_EMU_VK_SELECT_ICD=kosmickrisp emulator -avd <name> -gpu host`. Phones are not affected |

@@ -6,7 +6,7 @@ defmodule NowInAndroid.App do
   Three places, For You, Saved and Interests, sit in the navigation bar (a rail or drawer
   on a wide Android screen, a tab bar or sidebar on an iPad). Each is a stack of screens:
   a topic opens from a chip or a row, and Search from the top bar. The settings choose the
-  theme, Android's Dynamic colour and dark mode, applied to the whole app.
+  theme, Android's Dynamic color and dark mode, applied to the whole app.
 
   The news syncs from the news server (`NowInAndroid.Sync`) when the app comes to the
   front and when the system wakes it for a background refresh, and new resources in the

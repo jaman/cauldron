@@ -18,7 +18,7 @@ with three.js, and a desktop or phone client with its graphics card.
 The character is the VRoid Project's CC0 avatar AvatarSample_D (Darkness), a VRM file
 (`mix courtyard.fetch character`, 17 MB). She walks and runs with a gait made from sines
 (`lib/courtyard/gait.ex`); her hair, sleeves and skirt swing with the spring bones the VRM
-file describes. Walls stop her and keep the camera on her side of them: each scene has a
+file describes, run by `sinew`. Walls stop her and keep the camera on her side of them: each scene has a
 walk grid built from its triangles, kept beside the scene's files after the first run.
 
 The scenes:

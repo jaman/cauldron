@@ -11,7 +11,7 @@ defmodule Cauldron2D.Projection.Volume.Shapes do
       {:cells, MapSet.new([{0, 0}, {1, 0}]), 2.0}   two whole tiles
 
   Everything is measured from the volume's own place on the ground, with `z` running up.
-  A sphere's second number is how far its centre floats; at `0.0` it is a dome. A cone
+  A sphere's second number is how far its center floats; at `0.0` it is a dome. A cone
   and a beam run along a heading in radians, `0` along `+x`, and a cone's spread is the
   angle it opens to, less than half a turn. `:cells` covers whole tiles of the grid the
   volume stands on, named by their offset from it, which is how a table that plays by

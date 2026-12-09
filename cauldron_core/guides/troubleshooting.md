@@ -33,7 +33,7 @@ each time a player's input arrives. A turn-based game is meant to sit still. Sen
 and look again: `steps` moves by one per input.
 
 **The `:tick` option is not one of the two words.** Only `:fixed` and `:on_input` are
-recognised. `tick: :oninput`, `tick: false` or a string is neither: no clock is started
+recognized. `tick: :oninput`, `tick: false` or a string is neither: no clock is started
 and no input steps the game. The default is `:fixed`; leave the option out if in doubt.
 
 **It is paused.** `Cauldron.World.paused?/1` says. `pause/1` stops a clocked world
@@ -165,7 +165,7 @@ render.
 
 ## A client module missing a callback
 
-The behaviour's required callbacks are `title/0`, `view/0`, `actions/0`, `keymaps/0`,
+The behavior's required callbacks are `title/0`, `view/0`, `actions/0`, `keymaps/0`,
 `toggles/0`, `worlds/1`, `scene/1`, `hud/1`, `listener/1`, `sounds/0`, `music/0` and
 `cue/2`. `use Cauldron.Client.Game` defines the ones most games write the same way:
 `toggles/0`, `hud/1`, `listener/1`, `sounds/0`, `music/0`, `cue/2` and `scene/1`. A
@@ -180,13 +180,13 @@ first frame raises `UndefinedFunctionError` for `scene/2`. Write `scene/2`, or w
 The compiler names the rest:
 
 ```
-warning: function title/0 required by behaviour Cauldron.Client.Game is not implemented
+warning: function title/0 required by behavior Cauldron.Client.Game is not implemented
 ```
 
 Warnings appear when the module is compiled, so a module carried over from an old build
 can fail only at runtime. `mix compile --warnings-as-errors` turns them into build
 failures. `@impl true` on a function that is not a callback is a warning too: the
-attribute says the function implements the behaviour, and nothing does.
+attribute says the function implements the behavior, and nothing does.
 
 Every other callback is optional, and a front end asks for it through
 `Cauldron.Client.Game.optional/4`. A game with no `fronts/1` gets the client's own title,

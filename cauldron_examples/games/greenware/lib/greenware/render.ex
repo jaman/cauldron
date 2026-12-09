@@ -65,8 +65,8 @@ defmodule Greenware.Render do
     x = div(@w - width, 2)
 
     canvas
-    |> UI.panel({x, 292, width, 24}, colour: {54, 37, 25, 242}, border: Palette.a(:gold, 0.5))
-    |> Canvas.text(Fonts.body(), text, {x + 12, 294}, colour: Palette.c(:gold), wrap: width - 24)
+    |> UI.panel({x, 292, width, 24}, color: {54, 37, 25, 242}, border: Palette.a(:gold, 0.5))
+    |> Canvas.text(Fonts.body(), text, {x + 12, 294}, color: Palette.c(:gold), wrap: width - 24)
   end
 
   # -- hub -----------------------------------------------------------------
@@ -96,7 +96,7 @@ defmodule Greenware.Render do
       c =
         c
         |> UI.panel({x, y, width, height},
-          colour: if(selected?, do: {73, 50, 35, 250}, else: {43, 31, 25, 245}),
+          color: if(selected?, do: {73, 50, 35, 250}, else: {43, 31, 25, 245}),
           border: if(selected?, do: Palette.c(:amber), else: {22, 16, 13, 255})
         )
 
@@ -116,14 +116,14 @@ defmodule Greenware.Render do
           alpha: if(available?, do: 1.0, else: 0.25)
         )
 
-      label_colour = if available?, do: UI.paper(), else: Palette.a(:parchment, 0.4)
+      label_color = if available?, do: UI.paper(), else: Palette.a(:parchment, 0.4)
 
       c =
         c
         |> Canvas.text(Fonts.body(), entry.label, {x + 8, y + 68},
-          colour: label_colour,
+          color: label_color,
           wrap: width - 16,
-          align: :centre
+          align: :center
         )
         |> Canvas.text(
           Fonts.body(),
@@ -134,8 +134,8 @@ defmodule Greenware.Render do
             true -> "READY"
           end,
           {x + 8, y + 98},
-          colour: if(done?, do: Palette.c(:gold), else: Palette.a(:sage, 0.85)),
-          align: :centre,
+          color: if(done?, do: Palette.c(:gold), else: Palette.a(:sage, 0.85)),
+          align: :center,
           wrap: width - 16
         )
 
@@ -143,7 +143,7 @@ defmodule Greenware.Render do
         if done? do
           c
           |> Canvas.circle({x + width - 18, y + 18}, 10, Palette.a(:gold, 0.2))
-          |> Canvas.text(Fonts.body(), "M", {x + width - 22, y + 9}, colour: Palette.c(:gold))
+          |> Canvas.text(Fonts.body(), "M", {x + width - 22, y + 9}, color: Palette.c(:gold))
         else
           c
         end
@@ -306,7 +306,7 @@ defmodule Greenware.Render do
   end
 
   defp use_fx(canvas, effect, x, y, _width, height) do
-    colour =
+    color =
       case effect do
         :open -> Palette.c(:gold)
         :arm -> Palette.c(:sage)
@@ -320,7 +320,7 @@ defmodule Greenware.Render do
       end
 
     Enum.reduce(1..4, canvas, fn i, c ->
-      Canvas.circle(c, {x + i * 7, y - height - i * 7}, 2 + rem(i, 2), Palette.a(colour, 0.5))
+      Canvas.circle(c, {x + i * 7, y - height - i * 7}, 2 + rem(i, 2), Palette.a(color, 0.5))
     end)
   end
 
@@ -336,7 +336,7 @@ defmodule Greenware.Render do
         completed? ->
           canvas
           |> Canvas.circle({x + width - 12, y + 12}, 10, Palette.a(:gold, 0.2))
-          |> Canvas.text(Fonts.body(), "M", {x + width - 16, y + 3}, colour: Palette.c(:gold))
+          |> Canvas.text(Fonts.body(), "M", {x + width - 16, y + 3}, color: Palette.c(:gold))
 
         hovered? or view.guided ->
           canvas
@@ -361,12 +361,12 @@ defmodule Greenware.Render do
     cond do
       hovered? and kind == :use and not completed? ->
         Canvas.text(canvas, Fonts.body(), "USE", {x + width - 4, y + height + 2},
-          colour: Palette.c(:gold)
+          color: Palette.c(:gold)
         )
 
       hovered? and kind == :mend and not completed? ->
         Canvas.text(canvas, Fonts.body(), "MEND", {x + width - 4, y + height + 2},
-          colour: Palette.c(:gold)
+          color: Palette.c(:gold)
         )
 
       true ->
@@ -378,8 +378,8 @@ defmodule Greenware.Render do
     width = Fonts.body_width(label) + 12
 
     canvas
-    |> UI.panel({x, y, width, 18}, colour: {38, 27, 21, 230}, border: {20, 14, 11, 255})
-    |> Canvas.text(Fonts.body(), label, {x + 6, y + 0}, colour: Palette.c(:gold))
+    |> UI.panel({x, y, width, 18}, color: {38, 27, 21, 230}, border: {20, 14, 11, 255})
+    |> Canvas.text(Fonts.body(), label, {x + 6, y + 0}, color: Palette.c(:gold))
   end
 
   # -- mending -------------------------------------------------------------
@@ -391,12 +391,12 @@ defmodule Greenware.Render do
     canvas
     |> Canvas.background(Art.background((view.scene && view.scene.bg) || :workshop))
     |> Canvas.rect({0, 0}, {@w, @h}, {8, 6, 5, 176})
-    |> UI.panel({8, 8, 624, 344}, colour: {39, 28, 22, 248})
+    |> UI.panel({8, 8, 624, 344}, color: {39, 28, 22, 248})
     |> Canvas.text(Fonts.body(), String.upcase(puzzle.title), {24, 16},
-      colour: Palette.c(:gold),
+      color: Palette.c(:gold),
       shadow: Palette.a(:soot, 0.8)
     )
-    |> Canvas.text(Fonts.body(), puzzle.goal, {24, 42}, colour: Palette.c(:parchment), wrap: 590)
+    |> Canvas.text(Fonts.body(), puzzle.goal, {24, 42}, color: Palette.c(:parchment), wrap: 590)
     |> mend_thumbnail(puzzle)
     |> mend_field(mend, view)
     |> mend_tools(mend, view)
@@ -410,7 +410,7 @@ defmodule Greenware.Render do
     scale = min(80 / w, 80 / h)
 
     canvas
-    |> UI.panel({14, 96, 88, 88}, colour: {31, 22, 17, 220})
+    |> UI.panel({14, 96, 88, 88}, color: {31, 22, 17, 220})
     |> Canvas.art(prop, {18, 100}, scale: {scale, scale})
   end
 
@@ -452,9 +452,9 @@ defmodule Greenware.Render do
           if(selected?, do: Palette.c(:amber), else: {26, 19, 15, 255})
         )
         |> Canvas.text(Fonts.body(), label, {x + 8, y + 2},
-          colour: if(selected?, do: Palette.c(:gold), else: Palette.c(:bone))
+          color: if(selected?, do: Palette.c(:gold), else: Palette.c(:bone))
         )
-        |> Canvas.text(Fonts.body(), key, {x + width - 18, y + 2}, colour: Palette.a(:sage, 0.9))
+        |> Canvas.text(Fonts.body(), key, {x + width - 18, y + 2}, color: Palette.a(:sage, 0.9))
       end)
 
     c
@@ -469,10 +469,10 @@ defmodule Greenware.Render do
       Fonts.body(),
       "CLAY #{round(mend.clay)}   WATER #{round(mend.water)}",
       {fx, fy + 220},
-      colour: Palette.a(:sage, 0.95)
+      color: Palette.a(:sage, 0.95)
     )
     |> Canvas.text(Fonts.body(), "FIRE #{round(mend.fired)}   WET #{wet}", {fx, fy + 240},
-      colour: Palette.a(:sage, 0.85)
+      color: Palette.a(:sage, 0.85)
     )
     |> UI.button(Layout.test_button(), "TEST", focused?: false)
     |> UI.button(Layout.reset_button(), "RESET", focused?: false)
@@ -498,15 +498,15 @@ defmodule Greenware.Render do
 
     c =
       canvas
-      |> UI.panel({left, top, panel_width, panel_height}, colour: {33, 24, 19, 248})
+      |> UI.panel({left, top, panel_width, panel_height}, color: {33, 24, 19, 248})
       |> Canvas.text(Fonts.body(), if(ok?, do: "IT HOLDS", else: "NOT YET"), {left + 14, top + 8},
-        colour: if(ok?, do: Palette.c(:gold), else: Palette.c(:rose))
+        color: if(ok?, do: Palette.c(:gold), else: Palette.c(:rose))
       )
       |> Canvas.text(
         Fonts.body(),
         if(ok?, do: "ENTER TO KEEP THE MEND", else: "T TO TEST AGAIN"),
         {left + 14, top + panel_height - 20},
-        colour: Palette.a(:parchment, 0.7)
+        color: Palette.a(:parchment, 0.7)
       )
 
     Enum.reduce(Enum.with_index(rows), c, fn {row, index}, c ->
@@ -515,10 +515,10 @@ defmodule Greenware.Render do
         Fonts.body(),
         "#{if(row.ok?, do: "+", else: "-")} #{row.label}",
         {left + 14, top + 32 + index * 22},
-        colour: if(row.ok?, do: Palette.c(:sage), else: Palette.a(:rose, 0.9))
+        color: if(row.ok?, do: Palette.c(:sage), else: Palette.a(:rose, 0.9))
       )
       |> Canvas.text(Fonts.body(), row.detail, {left + panel_width - 88, top + 32 + index * 22},
-        colour: Palette.a(:parchment, 0.8)
+        color: Palette.a(:parchment, 0.8)
       )
     end)
   end
@@ -544,11 +544,11 @@ defmodule Greenware.Render do
       canvas
       |> Canvas.rect({0, 0}, {@w, @h}, {8, 6, 5, 160})
       |> Canvas.text(Fonts.display(), title, {40, 92},
-        colour: Palette.c(:gold),
+        color: Palette.c(:gold),
         shadow: Palette.a(:soot, 0.8)
       )
       |> Canvas.text(Fonts.body(), "Three ways to finish the story.", {40, 142},
-        colour: Palette.c(:parchment)
+        color: Palette.c(:parchment)
       )
 
     Enum.reduce(Enum.with_index(options), c, fn {option, index}, c ->
@@ -557,15 +557,15 @@ defmodule Greenware.Render do
 
       c
       |> UI.panel({x, y, width, height},
-        colour: if(focused?, do: {78, 52, 35, 250}, else: {42, 31, 25, 245}),
+        color: if(focused?, do: {78, 52, 35, 250}, else: {42, 31, 25, 245}),
         border: if(focused?, do: Palette.c(:amber), else: {22, 16, 13, 255})
       )
       |> Canvas.text(Fonts.body(), option.label, {x + 10, y + 10},
-        colour: if(focused?, do: Palette.c(:gold), else: Palette.c(:bone)),
+        color: if(focused?, do: Palette.c(:gold), else: Palette.c(:bone)),
         wrap: width - 20
       )
       |> Canvas.text(Fonts.body(), option.description, {x + 10, y + 42},
-        colour: Palette.a(:parchment, 0.8),
+        color: Palette.a(:parchment, 0.8),
         wrap: width - 20
       )
       |> then(fn c ->
@@ -573,7 +573,7 @@ defmodule Greenware.Render do
       end)
     end)
     |> Canvas.text(Fonts.body(), "LEFT / RIGHT CHOOSE    ENTER DECIDES", {40, 330},
-      colour: Palette.a(:parchment, 0.75)
+      color: Palette.a(:parchment, 0.75)
     )
   end
 
@@ -585,7 +585,7 @@ defmodule Greenware.Render do
     |> Canvas.background(Art.background(bg))
     |> Canvas.rect({0, 0}, {@w, @h}, {8, 6, 5, 120})
     |> Canvas.text(Fonts.display(), (view.ending && view.ending.title) || "GREENWARE", {44, 42},
-      colour: Palette.c(:gold),
+      color: Palette.c(:gold),
       shadow: Palette.a(:soot, 0.8)
     )
   end
@@ -596,19 +596,19 @@ defmodule Greenware.Render do
     canvas
     |> Canvas.rect({0, 0}, {@w, @h}, {8, 6, 5, 120})
     |> Canvas.text(Fonts.body(), ending.text, {44, 150},
-      colour: Palette.c(:paper),
+      color: Palette.c(:paper),
       wrap: 552
     )
     |> then(fn c ->
       if ending.speaker && ending.speaker != :narrator do
         Canvas.text(c, Fonts.body(), String.upcase(UI.speaker(ending.speaker) || ""), {44, 138},
-          colour: Palette.c(:amber)
+          color: Palette.c(:amber)
         )
       else
         c
       end
     end)
-    |> Canvas.text(Fonts.body(), "ENTER", {44, 320}, colour: Palette.a(:parchment, 0.7))
+    |> Canvas.text(Fonts.body(), "ENTER", {44, 320}, color: Palette.a(:parchment, 0.7))
   end
 
   # -- title and summary ---------------------------------------------------
@@ -620,17 +620,17 @@ defmodule Greenware.Render do
       |> dust(state.clock, 54)
       |> Canvas.rect({0, 0}, {@w, @h}, {6, 5, 4, 72})
       |> Canvas.text(Fonts.display(), "GREENWARE", {46, 44},
-        colour: Palette.c(:gold),
+        color: Palette.c(:gold),
         shadow: Palette.a(:soot, 0.9)
       )
       |> Canvas.text(Fonts.body(), "A STOP-MOTION STORY ABOUT MENDING", {50, 104},
-        colour: Palette.c(:parchment)
+        color: Palette.c(:parchment)
       )
       |> Canvas.text(
         Fonts.body(),
         "a small clay figure, a cold kiln, and a world that is drying out",
         {50, 146},
-        colour: Palette.a(:sage, 0.9),
+        color: Palette.a(:sage, 0.9),
         wrap: 300
       )
       |> Canvas.art(Art.figure_binary(:greenware), {60, 214}, alpha: 0.96)
@@ -649,24 +649,24 @@ defmodule Greenware.Render do
       Canvas.new(@w, @h, Art.background(:workshop))
       |> Canvas.rect({0, 0}, {@w, @h}, {6, 5, 4, 110})
       |> Canvas.text(Fonts.display(), ending.title, {44, 40},
-        colour: Palette.c(:gold),
+        color: Palette.c(:gold),
         shadow: Palette.a(:soot, 0.8)
       )
-      |> Canvas.text(Fonts.body(), "THE BAKE IS QUIET.", {46, 100}, colour: Palette.c(:parchment))
+      |> Canvas.text(Fonts.body(), "THE BAKE IS QUIET.", {46, 100}, color: Palette.c(:parchment))
 
     canvas =
       Enum.reduce(Enum.with_index(outcome.lines), canvas, fn {line, index}, c ->
         Canvas.text(c, Fonts.body(), line, {46, 132 + index * 24},
-          colour: Palette.c(:paper),
+          color: Palette.c(:paper),
           wrap: 548
         )
       end)
 
     canvas
     |> Canvas.art(Art.figure_binary(:greenware), {18, 188}, alpha: 0.9, scale: {0.55, 0.55})
-    |> Canvas.text(Fonts.body(), "THANK YOU FOR MENDING.", {46, 306}, colour: Palette.c(:amber))
+    |> Canvas.text(Fonts.body(), "THANK YOU FOR MENDING.", {46, 306}, color: Palette.c(:amber))
     |> Canvas.text(Fonts.body(), "ENTER RETURNS TO THE TITLE", {46, 330},
-      colour: Palette.a(:parchment, 0.65)
+      color: Palette.a(:parchment, 0.65)
     )
     |> then(fn c ->
       case Map.get(context, :menu) do
@@ -682,16 +682,16 @@ defmodule Greenware.Render do
   defp top_bar(canvas, view, title, subtitle) do
     canvas
     |> Canvas.rect({0, 0}, {@w, 46}, {10, 8, 6, 150})
-    |> Canvas.text(Fonts.body(), "ACT #{view.act}", {18, 8}, colour: Palette.c(:amber))
+    |> Canvas.text(Fonts.body(), "ACT #{view.act}", {18, 8}, color: Palette.c(:amber))
     |> Canvas.text(Fonts.body(), String.upcase(title), {96, 4},
-      colour: Palette.c(:gold),
+      color: Palette.c(:gold),
       shadow: Palette.a(:soot, 0.7)
     )
-    |> Canvas.text(Fonts.body(), subtitle, {98, 26}, colour: Palette.a(:parchment, 0.8))
+    |> Canvas.text(Fonts.body(), subtitle, {98, 26}, color: Palette.a(:parchment, 0.8))
   end
 
   defp objective(canvas, scene, view) do
-    {label, colour, text} =
+    {label, color, text} =
       case view.scene.stage do
         :fixed -> {"USE", Palette.c(:gold), view.scene.use.label}
         :used -> {"DONE", Palette.c(:sage), "The thing is mended and used."}
@@ -700,19 +700,19 @@ defmodule Greenware.Render do
 
     canvas
     |> Canvas.rect({0, 46}, {@w, 50}, {9, 7, 5, 150})
-    |> Canvas.text(Fonts.body(), label, {10, 51}, colour: colour)
-    |> Canvas.text(Fonts.body(), text, {98, 51}, colour: Palette.c(:parchment), wrap: 534)
+    |> Canvas.text(Fonts.body(), label, {10, 51}, color: color)
+    |> Canvas.text(Fonts.body(), text, {98, 51}, color: Palette.c(:parchment), wrap: 534)
   end
 
   defp footer(canvas, text) do
-    Canvas.text(canvas, Fonts.body(), text, {18, 338}, colour: Palette.a(:parchment, 0.6))
+    Canvas.text(canvas, Fonts.body(), text, {18, 338}, color: Palette.a(:parchment, 0.6))
   end
 
   defp pause_overlay(canvas, menu) do
     canvas
     |> Canvas.rect({0, 0}, {@w, @h}, {8, 6, 5, 176})
     |> Canvas.text(Fonts.display(), "PAUSED", {44, 28},
-      colour: Palette.c(:gold),
+      color: Palette.c(:gold),
       shadow: Palette.a(:soot, 0.8)
     )
     |> UI.menu(menu, {44, 80}, 260, rows: 7)
@@ -757,7 +757,7 @@ defmodule Greenware.Render do
     width = cells_w * 2
     height = cells_h * 2
     puzzle = mend.puzzle
-    base = Palette.c(puzzle.colour)
+    base = Palette.c(puzzle.color)
     dark = Palette.shade(base, -0.62)
     light = Palette.shade(base, 0.38)
     holes = puzzle.holes

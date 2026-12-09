@@ -11,17 +11,17 @@ if Code.ensure_loaded?(Cauldron3D.Bsp) do
     its number in the map (`*N` in an entity's model is number `N`).
 
     Vertices stay in the map's own units and axes (+Z up); `transform/1` turns them into the
-    renderer's frame (+Y up) at `:scale` metres a unit, and `point/2` does the same for a
+    renderer's frame (+Y up) at `:scale` meters a unit, and `point/2` does the same for a
     single point such as a spawn spot.
 
     Texture kinds follow `Cauldron3D.Bsp`: `:solid` and `:masked` faces are lit by their
-    lightmaps (every light style, each scaled by `{:light_styles, …}`, times `:light_scale`), `:masked` texels of colour 255 are cut
+    lightmaps (every light style, each scaled by `{:light_styles, …}`, times `:light_scale`), `:masked` texels of color 255 are cut
     out, `:sky` faces show the environment's sky (`sky_layers/3` gives a Quake world's),
     `:liquid` faces are drawn unlit and rippling, `:hidden` faces are left out. In a
-    `:quake` world, palette colours 224 and up glow at full brightness.
+    `:quake` world, palette colors 224 and up glow at full brightness.
 
     Options:
-      * `:scale` — metres per map unit, default `1 / 32`
+      * `:scale` — meters per map unit, default `1 / 32`
       * `:light_scale` — lightmap multiplier, default `2.0`
       * `:filter` — texture filtering, `:linear` (default) or `:nearest`
       * `:page_size` — lightmap atlas page size in luxels, default `2048`
@@ -102,7 +102,7 @@ if Code.ensure_loaded?(Cauldron3D.Bsp) do
     @doc """
     The sky picture of a `:quake` world, for `Cauldron3D.Scene.Environment`'s `sky_picture`:
     its first `:sky` texture split into the back layer (the right half) and the front layer
-    (the left half, colour 0 see-through), uploaded through `target`. `nil` when the world
+    (the left half, color 0 see-through), uploaded through `target`. `nil` when the world
     has no indexed sky texture. The caller keeps the two handles.
     """
     @spec sky_layers(Target.t(), World.t(), binary()) ::
@@ -110,10 +110,10 @@ if Code.ensure_loaded?(Cauldron3D.Bsp) do
     def sky_layers(target, %World{textures: textures}, palette) do
       case Enum.find(Tuple.to_list(textures), &(&1.kind == :sky)) do
         %{mips: [%{format: :indexed} = picture | _]} ->
-          colours = picture_colours(picture.palette || palette)
+          colors = picture_colors(picture.palette || palette)
           half = div(picture.width, 2)
-          front = layer(picture, colours, 0, half, true)
-          back = layer(picture, colours, half, half, false)
+          front = layer(picture, colors, 0, half, true)
+          back = layer(picture, colors, half, half, false)
 
           {:layers, Target.texture(target, back), Target.texture(target, front)}
 
@@ -161,15 +161,15 @@ if Code.ensure_loaded?(Cauldron3D.Bsp) do
       })
     end
 
-    defp picture_colours(palette),
+    defp picture_colors(palette),
       do: List.to_tuple(for <<r, g, b <- palette>>, do: <<r, g, b, 255>>)
 
-    defp layer(picture, colours, from, width, see_through?) do
+    defp layer(picture, colors, from, width, see_through?) do
       pixels =
         for row <- 0..(picture.height - 1),
             <<index <- binary_part(picture.pixels, row * picture.width + from, width)>>,
             into: <<>>,
-            do: if(see_through? and index == 0, do: <<0, 0, 0, 0>>, else: elem(colours, index))
+            do: if(see_through? and index == 0, do: <<0, 0, 0, 0>>, else: elem(colors, index))
 
       %Cauldron3D.Scene.Texture{width: width, height: picture.height, pixels: pixels}
     end

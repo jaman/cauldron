@@ -1,7 +1,7 @@
 defmodule Cauldron.SFX.Import do
   @moduledoc """
   Turns a recording into a bank's sound effects: the WAV is cut into sounds,
-  each sound normalised, written beside the bank and listed as a variant of
+  each sound normalized, written beside the bank and listed as a variant of
   one event.
 
       {:ok, bank} =
@@ -48,7 +48,7 @@ defmodule Cauldron.SFX.Import do
     * `:gap_ms` - how long a silence cuts. Defaults to `120`
     * `:pad_ms` - how much of the silence either side of a cut to keep.
       Defaults to `10`
-    * `:peak_db` - the level each cut is normalised to, in dBFS. Defaults
+    * `:peak_db` - the level each cut is normalized to, in dBFS. Defaults
       to `-1.0`
     * `:gain` - the variants' gain in the bank. Defaults to `0.8`
   """
@@ -143,7 +143,7 @@ defmodule Cauldron.SFX.Import do
         count when count > 0 -> equal_parts(pcm, frame_bytes, count)
       end
 
-    Enum.map(segments, &normalise(&1, opts[:peak_db]))
+    Enum.map(segments, &normalize(&1, opts[:peak_db]))
   end
 
   defp equal_parts(pcm, frame_bytes, count) do
@@ -222,7 +222,7 @@ defmodule Cauldron.SFX.Import do
     for <<sample::little-signed-16 <- frame>>, do: sample
   end
 
-  defp normalise(pcm, peak_db) do
+  defp normalize(pcm, peak_db) do
     case peak(pcm) do
       0 ->
         pcm

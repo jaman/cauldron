@@ -2,7 +2,7 @@ defmodule Cauldron3D.Scene.Placement do
   @moduledoc """
   Transforms standing a model made in map axes (x forward, y left, z up) at a point of a
   map, in the renderer's frame, matching `Cauldron3D.Scene.Bsp.transform/1` and
-  `Cauldron3D.Scene.Bsp.point/2`: map units times `scale` metres, +Z up turned to +Y up.
+  `Cauldron3D.Scene.Bsp.point/2`: map units times `scale` meters, +Z up turned to +Y up.
 
       Cauldron3D.Scene.Placement.transform(1 / 32, {480.0, -352.0, 88.0}, 90)
   """

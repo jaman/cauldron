@@ -1,9 +1,9 @@
 /**
  * `Cauldron2D.Projection.Volume` and `Cauldron2D.Projection.Volume.Shapes` in the browser:
- * coloured regions of space that tint whatever is seen through them.
+ * colored regions of space that tint whatever is seen through them.
  *
  * A volume as `list` and `new` give it is
- * `{at: [x, y], shape, colour: [r, g, b], strength, falloff, thickness, density, cells}`,
+ * `{at: [x, y], shape, color: [r, g, b], strength, falloff, thickness, density, cells}`,
  * `shape` one of `["sphere", radius, height]`, `["cylinder", radius, height]`,
  * `["cone", length, spread, heading, height]`, `["beam", length, width, heading, height]`
  * or `["cells", [[x, y], ...], height]`, `falloff` `"depth"`, `"flat"` or `"shell"`, and
@@ -27,7 +27,7 @@
   var S = V.shapes = V.shapes || {};
 
   var FAR = 1.0e18, FLAT = 1.0e-12, NUDGE = 1.0e-9, MAX_SPANS = 96, CLEAREST = 0.99;
-  var DEFAULT_SHAPE = ["sphere", 1.0, 0.0], DEFAULT_COLOUR = [255, 255, 255], DEFAULT_STRENGTH = 0.5;
+  var DEFAULT_SHAPE = ["sphere", 1.0, 0.0], DEFAULT_COLOR = [255, 255, 255], DEFAULT_STRENGTH = 0.5;
   var KINDS = ["sphere", "cylinder", "cone", "beam", "cells"];
 
   var SPLITTER = 134217729, LN2 = [0.6931471805599453, 2.3190468138462996e-17], LN2_REST = 5.707708438416212e-34;
@@ -167,7 +167,7 @@
     var volume = {
       at: [fields.at[0], fields.at[1]],
       shape: shape,
-      colour: fields.colour || DEFAULT_COLOUR,
+      color: fields.color || DEFAULT_COLOR,
       strength: strength,
       falloff: fields.falloff || "depth",
       thickness: thickness,
@@ -194,11 +194,11 @@
     return steps * Math.sqrt(dx * dx + dy * dy + dz * dz);
   };
 
-  /** `Volume.mix/3`: `pixel` (`[r, g, b, a]`) with as much of the volume's colour as `length` calls for; a new array. */
+  /** `Volume.mix/3`: `pixel` (`[r, g, b, a]`) with as much of the volume's color as `length` calls for; a new array. */
   V.mix = function (pixel, volume, length) {
     if (length <= 0) return pixel.slice();
-    var weight = weightOf(volume, length), colour = volume.colour;
-    return [blend(pixel[0], colour[0], weight), blend(pixel[1], colour[1], weight), blend(pixel[2], colour[2], weight), pixel[3]];
+    var weight = weightOf(volume, length), color = volume.color;
+    return [blend(pixel[0], color[0], weight), blend(pixel[1], color[1], weight), blend(pixel[2], color[2], weight), pixel[3]];
   };
 
   /** `Volume.eyeline/3`: the direction towards the viewer every ray of an axonometric projection runs in. */
@@ -240,8 +240,8 @@
 
   /** `Volume.ground_plan/2`: rays starting on the ground under each pixel (`at([px, py])` gives `[x, y]`), all along `direction`. */
   V.groundPlan = function (at, direction) {
-    var centre = at([0.5, 0.5]), across = at([1.5, 0.5]), down = at([0.5, 1.5]);
-    var x = centre[0], y = centre[1];
+    var center = at([0.5, 0.5]), across = at([1.5, 0.5]), down = at([0.5, 1.5]);
+    var x = center[0], y = center[1];
     return {
       origin: [x, y, 0.0], originX: [across[0] - x, across[1] - y, 0.0], originY: [down[0] - x, down[1] - y, 0.0],
       direction: direction, directionX: [0.0, 0.0, 0.0], directionY: [0.0, 0.0, 0.0], limits: null
@@ -455,7 +455,7 @@
     return canvas;
   }
 
-  function nativeColour(channel) { return Math.max(0, Math.min(255, channel)); }
+  function nativeColor(channel) { return Math.max(0, Math.min(255, channel)); }
 
   function bitmap(cells) {
     if (cells.count === 0) return { x: 0, y: 0, w: 1, h: 1, bits: new Uint8Array(1) };
@@ -469,7 +469,7 @@
     var shape = volume.shape, kind = KINDS.indexOf(shape[0]), params = shape[0] === "cells" ? [shape[2]] : shape.slice(1);
     var v = {
       kind: kind, falloff: volume.falloff, atX: volume.at[0], atY: volume.at[1],
-      colour: [nativeColour(volume.colour[0]), nativeColour(volume.colour[1]), nativeColour(volume.colour[2])],
+      color: [nativeColor(volume.color[0]), nativeColor(volume.color[1]), nativeColor(volume.color[2])],
       strength: volume.strength, density: volume.density, thickness: volume.thickness,
       params: [params[0] || 0.0, params[1] || 0.0, params[2] || 0.0, params[3] || 0.0],
       bits: kind === 4 ? bitmap(volume.cells) : null,
@@ -660,7 +660,7 @@
         var weight = nativeWeight(v, nativeThrough(v, origin, direction, limit));
         if (weight <= 0.0) continue;
         var offset = index * 4;
-        for (var channel = 0; channel < 3; channel++) data[offset + channel] = blend(data[offset + channel], v.colour[channel], weight);
+        for (var channel = 0; channel < 3; channel++) data[offset + channel] = blend(data[offset + channel], v.color[channel], weight);
       }
     }
     return canvas;

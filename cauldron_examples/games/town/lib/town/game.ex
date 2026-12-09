@@ -191,7 +191,7 @@ defmodule Town.Game do
         %{player | selected?: false}
 
       {path, _distance} ->
-        %{player | selected?: false, mover: %{player.mover | route: Enum.map(path, &centre/1)}}
+        %{player | selected?: false, mover: %{player.mover | route: Enum.map(path, &center/1)}}
     end
   end
 
@@ -212,7 +212,7 @@ defmodule Town.Game do
     distance = Rules.distance(ruler, from, to)
 
     with true <- range == nil or distance <= range,
-         {:ok, path} <- Path.find(&Legend.walkable?(centre(&1)), from, to, size: Legend.size()) do
+         {:ok, path} <- Path.find(&Legend.walkable?(center(&1)), from, to, size: Legend.size()) do
       {path, distance}
     else
       _no_way -> nil
@@ -301,9 +301,9 @@ defmodule Town.Game do
     {wait, rng} = Rng.roll(rng, 4)
     from = tile({mover.x, mover.y})
 
-    case Path.find(&Legend.walkable?(centre(&1)), from, {x, y}, size: Legend.size(), limit: 400) do
+    case Path.find(&Legend.walkable?(center(&1)), from, {x, y}, size: Legend.size(), limit: 400) do
       {:ok, path} ->
-        {%{villager | mover: %{mover | route: Enum.map(path, &centre/1)}, wait: wait / 1}, rng}
+        {%{villager | mover: %{mover | route: Enum.map(path, &center/1)}, wait: wait / 1}, rng}
 
       :none ->
         {%{villager | wait: wait / 1}, rng}
@@ -314,9 +314,9 @@ defmodule Town.Game do
   @spec tile({number(), number()}) :: Legend.position()
   def tile({x, y}), do: {floor(x), floor(y)}
 
-  @doc "The centre of a tile."
-  @spec centre(Legend.position()) :: {float(), float()}
-  def centre({x, y}), do: {x + 0.5, y + 0.5}
+  @doc "The center of a tile."
+  @spec center(Legend.position()) :: {float(), float()}
+  def center({x, y}), do: {x + 0.5, y + 0.5}
 
   @impl true
   def view(%__MODULE__{} = game, id) do

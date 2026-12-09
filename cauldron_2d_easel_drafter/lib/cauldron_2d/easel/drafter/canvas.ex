@@ -1,7 +1,7 @@
 defmodule Cauldron2D.Easel.Drafter.Canvas do
   @moduledoc """
   A drafter widget that draws an easel's frame zoomed, every pixel a block of cells in
-  its colour, and reports where the pointer paints.
+  its color, and reports where the pointer paints.
 
       {:easel_canvas, [id: :canvas, easel: easel, zoom: 4, on_paint: :paint, flex: 1]}
 
@@ -85,7 +85,7 @@ defmodule Cauldron2D.Easel.Drafter.Canvas do
 
     for y <- 0..(easel.height - 1)//1, _row <- 1..rows//1 do
       for x <- 0..(easel.width - 1)//1 do
-        Segment.new(String.duplicate(" ", columns), %{bg: colour_of(easel, frame, under, {x, y})})
+        Segment.new(String.duplicate(" ", columns), %{bg: color_of(easel, frame, under, {x, y})})
       end
       |> Strip.new()
       |> Strip.fit_to_width(max(rect.width, 1))
@@ -109,12 +109,12 @@ defmodule Cauldron2D.Easel.Drafter.Canvas do
       )
   end
 
-  defp colour_of(easel, frame, under, {x, y}) do
+  defp color_of(easel, frame, under, {x, y}) do
     case {elem(elem(frame, y), x), under && elem(elem(under, y), x)} do
       {".", nil} -> checker({x, y})
       {".", "."} -> checker({x, y})
-      {".", ghost} -> easel |> Easel.colour(ghost) |> over(checker({x, y}), 0.35)
-      {key, _} -> easel |> Easel.colour(key) |> over(checker({x, y}), 1.0)
+      {".", ghost} -> easel |> Easel.color(ghost) |> over(checker({x, y}), 0.35)
+      {key, _} -> easel |> Easel.color(key) |> over(checker({x, y}), 1.0)
     end
   end
 

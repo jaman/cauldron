@@ -13,8 +13,8 @@ defmodule Cauldron2D.Projection.Iso do
       )
 
   A tile of `t` pixels is drawn as a diamond `2t` wide and `t * tilt` tall, rounded to an
-  even number of pixels so neighbouring diamonds meet, and a storey is `t` tall. The
-  focus sits at the centre of the picture. `facing` turns the world a quarter turn at a
+  even number of pixels so neighboring diamonds meet, and a story is `t` tall. The
+  focus sits at the center of the picture. `facing` turns the world a quarter turn at a
   time by default: at facing `0` world `+x` runs down-right and `+y` down-left.
   `facings` makes a turn out of more steps than four.
 
@@ -26,7 +26,7 @@ defmodule Cauldron2D.Projection.Iso do
 
   ## Options
 
-    * `:focus` — `{x, y}` in tiles, the world point at the picture's centre, required
+    * `:focus` — `{x, y}` in tiles, the world point at the picture's center, required
     * `:cell` — `fn {x, y} -> cell end`, as `Cauldron2D.Surface` takes cells, required
     * `:size` — `{width, height}` of the picture in pixels, required
     * `:facing` — which step of a turn the view is at, `0` to `facings - 1`, clockwise.
@@ -40,12 +40,20 @@ defmodule Cauldron2D.Projection.Iso do
       the same pixels show that many more tiles. Default `1`
     * `:movers` — `[{art, {x, y}}]` or `[{art, {x, y}, heading}]` in tiles, `heading` in
       radians with `0` along `+x`. A mover shows its `:front` pose when heading
-      towards the camera and `:back` when away, mirrored when heading left; with no
-      heading it faces the camera. Default `[]`
-    * `:labels` — `[{text, {x, y}, colour}]` or with a fourth element of options as
+      towards the camera and `:back` when away, mirrored when heading left, and an art
+      with three-quarter poses shows eight directions (`Cauldron2D.Atlas.Facing`); with
+      no heading it faces the camera. Default `[]`
+    * `:labels` — `[{text, {x, y}, color}]` or with a fourth element of options as
       `Cauldron2D.Surface.compose/4` takes them, positioned by the tile. Default `[]`
-    * `:volumes` — coloured regions of space, as `Cauldron2D.Projection.Volume`
+    * `:volumes` — colored regions of space, as `Cauldron2D.Projection.Volume`
       describes them, each tinting what is drawn behind it. Default `[]`
+    * `:lighting` — the light the picture is drawn in, as
+      `Cauldron2D.Projection.Lighting` describes it: floors and the tops and faces of
+      blocks are lit where they are, movers and flat overlays as upright figures. Labels
+      are not lit. Default `nil`, unlit
+    * `:reveal` — keeps movers in sight behind what stands in front of them, as
+      `Cauldron2D.Projection.Reveal` describes it; a mover may be given as
+      `{art, {x, y}, heading, %{reveal: true}}` to be one of them. Default `nil`
     * `:at` — the time in milliseconds an animated art's frame is chosen for. Default `0`
 
   `project/3`, `unproject/3` and `tile_at/3` map between picture pixels and world tiles
@@ -53,7 +61,8 @@ defmodule Cauldron2D.Projection.Iso do
   """
 
   alias Cauldron2D.Atlas
-  alias Cauldron2D.Projection.{Canvas, Volume}
+  alias Cauldron2D.Projection.{Canvas, Reveal, Volume}
+  alias Cauldron2D.Projection.Lighting.{Pass, Where}
   alias Cauldron2D.Raster
 
   @left_shade 0.62
@@ -61,7 +70,7 @@ defmodule Cauldron2D.Projection.Iso do
   @stamped_facings 32
   @seam 1.0
   @spread 1.0
-  @storeys 4
+  @stories 4
 
   @type option ::
           {:focus, {number(), number()}}
@@ -73,6 +82,8 @@ defmodule Cauldron2D.Projection.Iso do
           | {:movers, [tuple()]}
           | {:labels, [tuple()]}
           | {:volumes, [map()]}
+          | {:lighting, Cauldron2D.Projection.Lighting.t() | keyword() | nil}
+          | {:reveal, Reveal.t() | keyword() | nil}
           | {:at, integer()}
 
   @doc "The picture, as the module documentation describes."
@@ -80,50 +91,88 @@ defmodule Cauldron2D.Projection.Iso do
   def compose(atlas, opts) do
     atlas = Atlas.fetch(atlas)
     geometry = geometry(atlas, opts)
+    pass = lighting(atlas, geometry, opts)
+    reveal = Reveal.new(Keyword.get(opts, :reveal))
 
     if geometry.stamps?,
-      do: stamped(atlas, geometry, opts),
-      else: sampled(atlas, geometry, opts)
+      do: stamped(atlas, geometry, opts, {pass, reveal}),
+      else: sampled(atlas, geometry, opts, {pass, reveal})
   end
 
-  defp stamped(atlas, geometry, opts) do
-    {width, height} = geometry.size
+  defp lighting(atlas, geometry, opts) do
+    plan =
+      Volume.ground_plan(
+        &unprojected(&1, geometry),
+        Volume.eyeline(geometry.across, geometry.down, geometry.block_h)
+      )
+
+    Pass.new(
+      Keyword.get(opts, :lighting),
+      atlas,
+      Keyword.fetch!(opts, :cell),
+      world_bounds(geometry),
+      {:ground, plan}
+    )
+  end
+
+  defp blank_canvas(atlas, {width, height}, nil),
+    do: width |> Canvas.new(height, atlas.void) |> Canvas.deferred()
+
+  defp blank_canvas(atlas, {width, height}, _pass),
+    do: width |> Canvas.new(height, atlas.void) |> Where.grounded() |> Canvas.deferred()
+
+  defp stamped(atlas, geometry, opts, {pass, reveal}) do
     cell = Keyword.fetch!(opts, :cell)
     at = Keyword.get(opts, :at, 0)
+    lit? = pass != nil
 
     cells = visible_cells(cell, geometry)
+    present = if lit?, do: MapSet.new(cells, &elem(&1, 0))
 
     canvas =
-      Enum.reduce(cells, Canvas.new(width, height, atlas.void), fn {position, tile}, acc ->
-        floor(acc, atlas, position, tile, geometry, at)
+      Enum.reduce(cells, Reveal.held(blank_canvas(atlas, geometry.size, pass), reveal), fn
+        {position, tile}, acc ->
+          floor(acc, atlas, {position, present}, tile, geometry, at)
       end)
 
     items =
-      standing_items(atlas, cells, geometry, at) ++
-        mover_items(atlas, Keyword.get(opts, :movers, []), geometry, at) ++
-        volume_items(opts, geometry)
+      standing_items(atlas, cells, geometry, at, lit?) ++
+        mover_items(atlas, Keyword.get(opts, :movers, []), geometry, {at, lit?, reveal}) ++
+        volume_items(opts, geometry, pass)
 
-    canvas = items |> Enum.sort_by(& &1.depth) |> Enum.reduce(canvas, &painted/2)
+    canvas =
+      items
+      |> Enum.sort_by(& &1.depth)
+      |> Enum.reduce(canvas, &painted/2)
+      |> Reveal.ghosts()
+      |> then(&Pass.shade(pass, &1))
+      |> Reveal.silhouettes()
 
     Keyword.get(opts, :labels, [])
     |> Enum.reduce(canvas, &label(&2, &1, geometry))
     |> Canvas.to_raster()
   end
 
-  defp sampled(atlas, geometry, opts) do
+  defp sampled(atlas, geometry, opts, {pass, reveal}) do
     cell = Keyword.fetch!(opts, :cell)
     at = Keyword.get(opts, :at, 0)
     cells = visible_cells(cell, geometry)
 
     items =
       standing_blocks(atlas, cells, geometry, at) ++
-        walking_movers(atlas, Keyword.get(opts, :movers, []), geometry, at) ++
-        volume_items(opts, geometry)
+        walking_movers(atlas, Keyword.get(opts, :movers, []), geometry, {at, reveal}) ++
+        volume_items(opts, geometry, pass)
 
     canvas =
       items
       |> Enum.sort_by(& &1.depth)
-      |> Enum.reduce(ground(geometry, atlas, cell, at), &painted/2)
+      |> Enum.reduce(
+        ground(geometry, atlas, cell, at, pass) |> Canvas.deferred() |> Reveal.held(reveal),
+        &painted/2
+      )
+      |> Reveal.ghosts()
+      |> then(&Pass.shade(pass, &1))
+      |> Reveal.silhouettes()
 
     opts
     |> Keyword.get(:labels, [])
@@ -132,43 +181,52 @@ defmodule Cauldron2D.Projection.Iso do
   end
 
   defp painted(%{stamps: stamps}, canvas),
-    do: Enum.reduce(stamps, canvas, fn {stamp, at}, acc -> Canvas.paint(acc, stamp, at) end)
+    do:
+      Enum.reduce(stamps, canvas, fn {kind, stamp, at, where}, acc ->
+        Reveal.paint(acc, kind, stamp, at, where)
+      end)
 
   defp painted(%{paint: paint}, canvas), do: paint.(canvas)
 
-  defp volume_items(opts, geometry) do
+  defp volume_items(opts, geometry, pass) do
     for volume <- Volume.list(Keyword.get(opts, :volumes, [])) do
-      %{depth: depth_of(volume.at, geometry), paint: &volume(&1, volume, geometry)}
+      %{depth: depth_of(volume.at, geometry), paint: &volume(&1, volume, geometry, pass)}
     end
   end
 
-  defp volume(canvas, volume, geometry) do
+  defp volume(canvas, volume, geometry, pass) do
     direction = Volume.eyeline(geometry.across, geometry.down, geometry.block_h)
     plan = Volume.ground_plan(&unprojected(&1, geometry), direction)
+    box = Volume.box(volume, &solid(&1, geometry))
 
-    Volume.paint(canvas, volume, Volume.box(volume, &solid(&1, geometry)), plan)
+    canvas
+    |> then(&Pass.shade(pass, &1, rect(box)))
+    |> Volume.paint(volume, box, plan)
   end
+
+  defp rect(nil), do: {0, 0, 0, 0}
+  defp rect({left, top, right, bottom}), do: {left, top, right - left + 1, bottom - top + 1}
 
   defp solid({x, y, z}, geometry), do: raised(place({x, y}, geometry), z * geometry.block_h)
 
-  defp ground(geometry, atlas, cell, at) do
+  defp ground(geometry, atlas, cell, at, pass) do
     {width, height} = geometry.size
-    {_cx, cy} = geometry.centre
+    {_cx, cy} = geometry.center
 
     {rows, _textures} =
       Enum.map_reduce(0..(height - 1)//1, %{}, fn py, textures ->
-        {pixels, textures} =
-          ground_row(geometry, atlas, cell, at, (py + 0.5 - cy) / geometry.half_h, textures)
-
+        v = (py + 0.5 - cy) / geometry.half_h
+        {pixels, textures} = ground_row(geometry, {atlas, cell, at}, v, textures)
         {{py, pixels}, textures}
       end)
 
-    %{width: width, height: height, rows: Map.new(rows)}
+    canvas = %{width: width, height: height, rows: Map.new(rows)}
+    if pass, do: Where.grounded(canvas), else: canvas
   end
 
-  defp ground_row(geometry, atlas, cell, at, v, textures) do
+  defp ground_row(geometry, {atlas, cell, at}, v, textures) do
     {width, _height} = geometry.size
-    {cx, _cy} = geometry.centre
+    {cx, _cy} = geometry.center
     {fx, fy} = geometry.focus
 
     {pixels, textures} =
@@ -212,26 +270,79 @@ defmodule Cauldron2D.Projection.Iso do
         arts = for(art <- [base | overlays], Atlas.entry(atlas, art).height > 0, do: art),
         arts != [] do
       %{
-        depth: depth_of(centre_of(position), geometry),
-        paint: &stack_blocks(&1, atlas, arts, tint, position, geometry, at)
+        depth: depth_of(center_of(position), geometry),
+        paint: &blocks(&1, atlas, {arts, tint, position}, geometry, at)
       }
     end
   end
 
+  defp blocks(canvas, atlas, {arts, tint, position} = stack, geometry, at) do
+    {width, height} = geometry.size
+    {left, top, right, bottom} = block_box(atlas, arts, position, geometry)
+    box = {max(left, 0), max(top, 0), min(right, width), min(bottom, height)}
+
+    if Reveal.covers?(canvas, :wall, box),
+      do: block_stamp(canvas, atlas, stack, {geometry, at}, box),
+      else: stack_blocks(canvas, atlas, arts, tint, position, geometry, at)
+  end
+
+  defp block_box(atlas, arts, {x, y}, geometry) do
+    lift =
+      arts |> Enum.map(&Atlas.entry(atlas, &1).height) |> Enum.sum() |> Kernel.*(geometry.block_h)
+
+    corners =
+      for cx <- [x, x + 1],
+          cy <- [y, y + 1],
+          z <- [0, lift],
+          do: raised(place({cx, cy}, geometry), z)
+
+    xs = Enum.map(corners, &elem(&1, 0))
+    ys = Enum.map(corners, &elem(&1, 1))
+
+    {Kernel.floor(Enum.min(xs)) - 1, Kernel.floor(Enum.min(ys)) - 1, ceil(Enum.max(xs)) + 2,
+     ceil(Enum.max(ys)) + 2}
+  end
+
+  defp block_stamp(
+         canvas,
+         atlas,
+         {arts, tint, position},
+         {geometry, at},
+         {left, top, right, bottom}
+       ) do
+    {width, height} = geometry.size
+    blank = Canvas.blank(width, height)
+
+    blank =
+      if Map.has_key?(canvas, :where),
+        do: Map.put(blank, :where, Canvas.blank(width, height)),
+        else: blank
+
+    drawn = stack_blocks(blank, atlas, arts, tint, position, geometry, at)
+    region = {right - left, bottom - top}
+
+    cut = fn picture ->
+      picture |> Canvas.crop({left, top}, region) |> Canvas.to_image() |> Canvas.stamp()
+    end
+
+    where = if Map.has_key?(drawn, :where), do: cut.(drawn.where)
+    Reveal.paint(canvas, :wall, cut.(drawn), {left, top}, where)
+  end
+
   defp stack_blocks(canvas, atlas, arts, tint, position, geometry, at) do
     arts
-    |> Enum.reduce({canvas, 0}, fn art, {painted, storeys} ->
+    |> Enum.reduce({canvas, 0}, fn art, {painted, stories} ->
       height = Atlas.entry(atlas, art).height
-      {block(painted, atlas, art, tint, position, storeys, geometry, at), storeys + height}
+      {block(painted, atlas, art, tint, position, stories, geometry, at), stories + height}
     end)
     |> elem(0)
   end
 
-  defp centre_of({x, y}), do: {x + 0.5, y + 0.5}
+  defp center_of({x, y}), do: {x + 0.5, y + 0.5}
 
-  defp block(canvas, atlas, art, tint, {x, y}, storeys, geometry, at) do
+  defp block(canvas, atlas, art, tint, {x, y}, stories, geometry, at) do
     height = Atlas.entry(atlas, art).height
-    base = storeys * geometry.block_h
+    base = stories * geometry.block_h
     top = base + height * geometry.block_h
 
     canvas
@@ -245,11 +356,25 @@ defmodule Cauldron2D.Projection.Iso do
     {ox, oy} = raised(place({x, y}, geometry), lift)
     {ax, ay} = raised(place({x + 1, y}, geometry), lift)
     {dx, dy} = raised(place({x, y + 1}, geometry), lift)
+    edges = {{ox, oy}, {ax - ox, ay - oy}, {dx - ox, dy - oy}}
 
-    Canvas.quad(canvas, {ox, oy}, {ax - ox, ay - oy}, {dx - ox, dy - oy}, fn u, v ->
-      Canvas.texel(texture, tile, u, v)
+    canvas
+    |> quad(edges, fn u, v -> Canvas.texel(texture, tile, u, v) end)
+    |> where_quad(edges, fn u, v ->
+      opaque_where(Canvas.texel(texture, tile, u, v), :top, lift / geometry.block_h)
     end)
   end
+
+  defp quad(canvas, {origin, across, down}, texel),
+    do: Canvas.quad(canvas, origin, across, down, texel)
+
+  defp where_quad(%{where: where} = canvas, {origin, across, down}, texel),
+    do: %{canvas | where: Canvas.quad(where, origin, across, down, texel)}
+
+  defp where_quad(canvas, _edges, _texel), do: canvas
+
+  defp opaque_where(<<_, _, _, alpha>>, _surface, _value) when alpha < 128, do: nil
+  defp opaque_where(_texel, surface, value), do: Where.pixel(surface, value)
 
   defp raised({sx, sy}, lift), do: {sx, sy - lift}
 
@@ -286,10 +411,14 @@ defmodule Cauldron2D.Projection.Iso do
         shade = face_shade(normal, geometry)
         {sx, sy} = raised(place(corner(block.position, from), geometry), block.top)
         {ex, ey} = raised(place(corner(block.position, to), geometry), block.top)
+        edges = {{sx, sy}, {ex - sx, ey - sy}, {0, block.top - block.base}}
+        texel = fn u, v -> Canvas.texel(texture, block.tile, u, rem_one(v * block.height)) end
 
-        Canvas.quad(canvas, {sx, sy}, {ex - sx, ey - sy}, {0, block.top - block.base}, fn u, v ->
-          texel = Canvas.texel(texture, block.tile, u, rem_one(v * block.height))
-          Canvas.shade(texel, shade, {0, 0, 0}, 0)
+        canvas
+        |> quad(edges, fn u, v -> Canvas.shade(texel.(u, v), shade, {0, 0, 0}, 0) end)
+        |> where_quad(edges, fn u, v ->
+          z = (block.top - v * (block.top - block.base)) / geometry.block_h
+          opaque_where(texel.(u, v), name, z)
         end)
     end
   end
@@ -310,24 +439,27 @@ defmodule Cauldron2D.Projection.Iso do
     @left_shade + (@right_shade - @left_shade) * min(1.0, max(0.0, mix))
   end
 
-  defp walking_movers(atlas, movers, geometry, at) do
+  defp walking_movers(atlas, movers, geometry, {at, reveal}) do
     for mover <- movers do
-      {_art, position, _heading} = walker = with_heading(mover)
-      %{depth: depth_of(position, geometry), paint: &place_mover(&1, atlas, walker, geometry, at)}
+      {_art, position, _heading, _opts} = walker = with_heading(mover)
+
+      %{
+        depth: depth_of(position, geometry),
+        paint: &place_mover(&1, atlas, walker, geometry, {at, reveal})
+      }
     end
   end
 
-  defp place_mover(canvas, atlas, {art, {x, y}, heading}, geometry, at) do
-    {pose, flip} = pose(heading, geometry)
+  defp place_mover(canvas, atlas, {art, {x, y}, heading, opts}, geometry, {at, reveal}) do
+    {pose, flip} = pose(atlas, art, heading, geometry)
     sprite = Atlas.pose(atlas, art, pose, at)
-
-    stamp =
-      stamp(atlas, {:upright, sprite.id, nil, flip}, geometry, fn ->
-        upright(atlas, sprite, nil, flip)
-      end)
-
+    key = {:upright, sprite.id, nil, flip}
+    build = fn -> upright(atlas, sprite, nil, flip) end
+    stamp = stamp(atlas, key, geometry, build)
     {stamp, at_px} = standing(stamp, place({x, y}, geometry), geometry)
-    Canvas.paint(canvas, stamp, at_px)
+    where = if Map.has_key?(canvas, :where), do: upright_where(atlas, key, geometry, build)
+
+    Reveal.paint(canvas, Reveal.kind(reveal, opts), stamp, at_px, where)
   end
 
   @doc "Where world point `{x, y}` lands in the picture, in pixels from its top-left corner."
@@ -337,7 +469,7 @@ defmodule Cauldron2D.Projection.Iso do
   defp place({x, y}, geometry) do
     {fx, fy} = geometry.focus
     {rx, ry} = rotate({x - fx, y - fy}, geometry)
-    {cx, cy} = geometry.centre
+    {cx, cy} = geometry.center
     {cx + (rx - ry) * geometry.half_w, cy + (rx + ry) * geometry.half_h}
   end
 
@@ -347,7 +479,7 @@ defmodule Cauldron2D.Projection.Iso do
   def unproject(atlas, pixel, opts), do: unprojected(pixel, geometry(Atlas.fetch(atlas), opts))
 
   defp unprojected({px, py}, geometry) do
-    {cx, cy} = geometry.centre
+    {cx, cy} = geometry.center
     u = (px - cx) / geometry.half_w
     v = (py - cy) / geometry.half_h
     {dx, dy} = unrotate({(u + v) / 2, (v - u) / 2}, geometry)
@@ -437,7 +569,7 @@ defmodule Cauldron2D.Projection.Iso do
       down: edge({0, 1}, angle, tile / shrink, tile_h / 2 / shrink),
       focus: Keyword.fetch!(opts, :focus),
       size: {width, height},
-      centre: {width / 2, height / 2}
+      center: {width / 2, height / 2}
     }
   end
 
@@ -488,7 +620,7 @@ defmodule Cauldron2D.Projection.Iso do
 
   defp world_bounds(geometry) do
     {width, height} = geometry.size
-    rise = @storeys * geometry.block_h
+    rise = @stories * geometry.block_h
 
     corners =
       for px <- [0, width], py <- [-rise, height + rise], do: unprojected({px, py}, geometry)
@@ -510,7 +642,7 @@ defmodule Cauldron2D.Projection.Iso do
 
     px + Enum.max(xs) > -@seam and px + Enum.min(xs) < width + @seam and
       py + Enum.max(ys) > -@seam and
-      py + Enum.min(ys) - @storeys * geometry.block_h < height + @seam
+      py + Enum.min(ys) - @stories * geometry.block_h < height + @seam
   end
 
   defp depth_of({x, y}, geometry) do
@@ -519,16 +651,38 @@ defmodule Cauldron2D.Projection.Iso do
     rx + ry
   end
 
-  defp floor(canvas, atlas, position, {base, _overlays, tint}, geometry, at) do
+  defp floor(canvas, atlas, {position, present}, {base, _overlays, tint}, geometry, at) do
     top = face_at(atlas, base, :top, at)
+    key = {:tile, top.id, tint}
+    build = fn -> tile_image(atlas, top, tint, geometry) end
 
-    %{stamp: stamp, offset: {left, above}} =
-      turned(atlas, {:tile, top.id, tint}, geometry, fn ->
-        tile_image(atlas, top, tint, geometry)
-      end)
+    %{stamp: stamp, offset: {left, above}} = turned(atlas, key, geometry, build)
 
     {px, py} = place(position, geometry)
-    Canvas.paint(canvas, stamp, {round(px + left), round(py + above)})
+    at_px = {round(px + left), round(py + above)}
+
+    canvas
+    |> Canvas.paint(stamp, at_px)
+    |> edge_where(atlas, {position, present}, {key, stamp}, {geometry, at_px})
+  end
+
+  defp edge_where(canvas, _atlas, {_position, nil}, _stamp, _placed), do: canvas
+
+  defp edge_where(canvas, atlas, {{x, y}, present}, {key, stamp}, {geometry, at_px}) do
+    neighbors = for dx <- -1..1, dy <- -1..1, {dx, dy} != {0, 0}, do: {x + dx, y + dy}
+
+    if Enum.all?(neighbors, &MapSet.member?(present, &1)),
+      do: canvas,
+      else: Where.paint(canvas, floor_where(atlas, key, geometry, stamp), at_px)
+  end
+
+  defp floor_where(atlas, key, geometry, stamp) do
+    Canvas.memo(
+      Atlas.cache(atlas.name),
+      {:iso_where, key, geometry.stamp_tile_h, geometry.shrink, geometry.facing,
+       geometry.facings},
+      fn -> Where.even_stamp(stamp, :top, 0) end
+    )
   end
 
   defp tile_image(atlas, top, tint, geometry) do
@@ -545,14 +699,13 @@ defmodule Cauldron2D.Projection.Iso do
     {across, down, origin} = grown(geometry.across, geometry.down)
 
     sides =
-      for {sprite, normal, from, to} <- faces,
+      for {sprite, _name, normal, from, to} <- faces,
+          side_texture = tinted(atlas, sprite, tint),
+          shade = face_shade(normal, geometry),
           quad =
-            side_quad(
-              tinted(atlas, sprite, tint),
-              face_shade(normal, geometry),
-              {from, to},
-              geometry
-            ),
+            side_quad({from, to}, geometry, fn u, v ->
+              Canvas.shade(Canvas.texel(side_texture, tile, u, v), shade, {0, 0, 0}, 0)
+            end),
           quad != nil,
           do: quad
 
@@ -562,9 +715,33 @@ defmodule Cauldron2D.Projection.Iso do
     )
   end
 
-  defp side_quad(texture, shade, {from, to}, geometry) do
-    lift = geometry.block_h
+  defp block_where(atlas, faces, cap, tint, geometry, story) do
     tile = geometry.tile
+    lift = geometry.block_h
+    texture = tinted(atlas, cap, tint)
+    {across, down, origin} = grown(geometry.across, geometry.down)
+
+    sides =
+      for {sprite, name, _normal, from, to} <- faces,
+          side_texture = tinted(atlas, sprite, tint),
+          quad =
+            side_quad({from, to}, geometry, fn u, v ->
+              opaque_where(Canvas.texel(side_texture, tile, u, v), name, story + 1 - v)
+            end),
+          quad != nil,
+          do: quad
+
+    drawn(
+      sides ++
+        [
+          {raised(origin, lift), across, down,
+           fn u, v -> opaque_where(Canvas.texel(texture, tile, u, v), :top, story + 1) end}
+        ]
+    )
+  end
+
+  defp side_quad({from, to}, geometry, texel) do
+    lift = geometry.block_h
     {sx, sy} = corner_at(from, geometry)
     {ex, ey} = corner_at(to, geometry)
 
@@ -572,9 +749,7 @@ defmodule Cauldron2D.Projection.Iso do
       nil
     else
       {along, downward, {gx, gy}} = grown({ex - sx, ey - sy}, {0, lift})
-
-      {{sx + gx, sy - lift + gy}, along, downward,
-       fn u, v -> Canvas.shade(Canvas.texel(texture, tile, u, v), shade, {0, 0, 0}, 0) end}
+      {{sx + gx, sy - lift + gy}, along, downward, texel}
     end
   end
 
@@ -617,7 +792,7 @@ defmodule Cauldron2D.Projection.Iso do
     %{offset: {left, above}, image: Canvas.to_image(canvas)}
   end
 
-  defp standing_items(atlas, cells, geometry, at) do
+  defp standing_items(atlas, cells, geometry, at, lit?) do
     for {position, {base, overlays, tint}} <- cells,
         arts =
           for(
@@ -626,76 +801,88 @@ defmodule Cauldron2D.Projection.Iso do
             do: art
           ),
         arts != [] do
-      {stamps, _storeys} =
-        Enum.reduce(arts, {[], 0}, &stack(atlas, &1, tint, position, geometry, at, &2))
+      {stamps, _stories} =
+        Enum.reduce(arts, {[], 0}, &stack(atlas, &1, tint, position, {geometry, at, lit?}, &2))
 
-      %{depth: depth_of(centre_of(position), geometry), stamps: stamps}
+      %{depth: depth_of(center_of(position), geometry), stamps: stamps}
     end
   end
 
-  defp stack(atlas, art, tint, position, geometry, at, {stamps, storeys}) do
+  defp stack(atlas, art, tint, position, {geometry, at, lit?}, {stamps, stories}) do
     case Atlas.entry(atlas, art) do
       %{height: 0} ->
-        stamp =
-          stamp(atlas, {:upright, Atlas.frame_at(atlas, art, at).id, tint, false}, geometry, fn ->
-            upright(atlas, Atlas.frame_at(atlas, art, at), tint, false)
-          end)
-
-        foot = place(centre_of(position), geometry)
-        {stamps ++ [standing(stamp, foot, geometry)], storeys}
+        sprite = Atlas.frame_at(atlas, art, at)
+        key = {:upright, sprite.id, tint, false}
+        build = fn -> upright(atlas, sprite, tint, false) end
+        stamp = stamp(atlas, key, geometry, build)
+        {stamp, at_px} = standing(stamp, place(center_of(position), geometry), geometry)
+        where = lit? && upright_where(atlas, key, geometry, build)
+        {stamps ++ [placed(:sprite, stamp, at_px, where)], stories}
 
       %{height: height} ->
         cap = face_at(atlas, art, :top, at)
         faces = facing_sides(atlas, art, at, geometry)
+        key = {:block, cap.id, Enum.map(faces, &elem(&1, 0).id), tint}
 
         %{stamp: cube, offset: {left, above}} =
-          turned(atlas, {:block, cap.id, Enum.map(faces, &elem(&1, 0).id), tint}, geometry, fn ->
-            block_image(atlas, faces, cap, tint, geometry)
-          end)
+          turned(atlas, key, geometry, fn -> block_image(atlas, faces, cap, tint, geometry) end)
 
         {px, py} = place(position, geometry)
 
         placed =
-          for storey <- storeys..(storeys + height - 1)//1,
-              do: {cube, {round(px + left), round(py + above - storey * geometry.block_h)}}
+          for story <- stories..(stories + height - 1)//1 do
+            at_px = {round(px + left), round(py + above - story * geometry.block_h)}
 
-        {stamps ++ placed, storeys + height}
+            where =
+              lit? &&
+                turned_where(atlas, {key, story}, geometry, fn ->
+                  block_where(atlas, faces, cap, tint, geometry, story).image
+                end)
+
+            placed(:wall, cube, at_px, where)
+          end
+
+        {stamps ++ placed, stories + height}
     end
   end
+
+  defp placed(kind, stamp, at_px, false), do: {kind, stamp, at_px, nil}
+  defp placed(kind, stamp, at_px, where), do: {kind, stamp, at_px, where}
 
   defp facing_sides(atlas, art, at, geometry) do
     for {name, normal, from, to} <- @faces,
         {_nx, ny} = screen_normal(normal, geometry),
         ny > 0,
-        do: {face_at(atlas, art, name, at), normal, from, to}
+        do: {face_at(atlas, art, name, at), name, normal, from, to}
   end
 
-  defp mover_items(atlas, movers, geometry, at) do
+  defp mover_items(atlas, movers, geometry, {at, lit?, reveal}) do
     for mover <- movers do
-      {art, {x, y}, heading} = with_heading(mover)
-      {pose, flip} = pose(heading, geometry)
+      {art, {x, y}, heading, opts} = with_heading(mover)
+      {pose, flip} = pose(atlas, art, heading, geometry)
       sprite = Atlas.pose(atlas, art, pose, at)
+      key = {:upright, sprite.id, nil, flip}
+      build = fn -> upright(atlas, sprite, nil, flip) end
+      stamp = stamp(atlas, key, geometry, build)
+      {stamp, at_px} = standing(stamp, place({x, y}, geometry), geometry)
+      where = lit? && upright_where(atlas, key, geometry, build)
 
-      stamp =
-        stamp(atlas, {:upright, sprite.id, nil, flip}, geometry, fn ->
-          upright(atlas, sprite, nil, flip)
-        end)
-
-      %{
-        depth: depth_of({x, y}, geometry),
-        stamps: [standing(stamp, place({x, y}, geometry), geometry)]
-      }
+      stamps = [placed(Reveal.kind(reveal, opts), stamp, at_px, where)]
+      %{depth: depth_of({x, y}, geometry), stamps: stamps}
     end
   end
 
-  defp with_heading({art, position}), do: {art, position, nil}
-  defp with_heading({art, position, heading}), do: {art, position, heading}
+  defp with_heading({art, position}), do: {art, position, nil, %{}}
+  defp with_heading({art, position, heading}), do: {art, position, heading, %{}}
 
-  defp pose(nil, _facing), do: {:front, false}
+  defp with_heading({art, position, heading, opts}) when is_map(opts),
+    do: {art, position, heading, opts}
 
-  defp pose(heading, geometry) do
+  defp pose(_atlas, _art, nil, _geometry), do: {:front, false}
+
+  defp pose(atlas, art, heading, geometry) do
     {hx, hy} = rotate({:math.cos(heading), :math.sin(heading)}, geometry)
-    {if(hx + hy >= 0, do: :front, else: :back), hx - hy < 0}
+    Atlas.facing(atlas, art, hx + hy, hx - hy, :diagonal)
   end
 
   defp standing(stamp, {foot_x, foot_y}, geometry),
@@ -703,12 +890,12 @@ defmodule Cauldron2D.Projection.Iso do
       {stamp,
        {round(foot_x - stamp.width / 2), round(foot_y + geometry.half_h / 4 - stamp.height)}}
 
-  defp label(canvas, {text, position, colour}, geometry),
-    do: label(canvas, {text, position, colour, []}, geometry)
+  defp label(canvas, {text, position, color}, geometry),
+    do: label(canvas, {text, position, color, []}, geometry)
 
-  defp label(canvas, {text, position, colour, opts}, geometry) do
+  defp label(canvas, {text, position, color, opts}, geometry) do
     rendered =
-      Raster.finalize(Linocut.Font.render(text, colour, scale: Keyword.get(opts, :scale, 1)))
+      Raster.finalize(Linocut.Font.render(text, color, scale: Keyword.get(opts, :scale, 1)))
 
     {px, py} = place(position, geometry)
 
@@ -732,6 +919,20 @@ defmodule Cauldron2D.Projection.Iso do
     )
   end
 
+  defp upright_where(atlas, key, geometry, build) do
+    Canvas.memo(
+      Atlas.cache(atlas.name),
+      {:iso_where, key, geometry.stamp_tile_h, geometry.shrink},
+      fn ->
+        image = build.() |> Canvas.shrink(geometry.shrink)
+
+        image
+        |> Where.upright(image.height - geometry.half_h / 4, geometry.block_h)
+        |> Canvas.stamp()
+      end
+    )
+  end
+
   defp turned(atlas, key, geometry, build) do
     Canvas.memo(
       Atlas.cache(atlas.name),
@@ -740,6 +941,15 @@ defmodule Cauldron2D.Projection.Iso do
         %{offset: offset, image: image} = build.()
         %{stamp: Canvas.stamp(image), offset: offset}
       end
+    )
+  end
+
+  defp turned_where(atlas, key, geometry, build) do
+    Canvas.memo(
+      Atlas.cache(atlas.name),
+      {:iso_where, key, geometry.stamp_tile_h, geometry.shrink, geometry.facing,
+       geometry.facings},
+      fn -> Canvas.stamp(build.()) end
     )
   end
 

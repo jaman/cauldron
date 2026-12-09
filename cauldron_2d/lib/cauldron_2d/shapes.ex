@@ -6,7 +6,7 @@ defmodule Cauldron2D.Shapes do
   Every function takes a raster as its first argument and returns a new one, so calls
   compose in a pipeline. Coordinates are integer pixels, `{0, 0}` at the top left, and may
   fall outside the raster: the parts that land inside are drawn and the rest is clipped.
-  Colours are `{r, g, b, a}` byte tuples written opaquely, with no blending against what
+  Colors are `{r, g, b, a}` byte tuples written opaquely, with no blending against what
   is already there.
 
   Outlines are written as one batch of pixels and filled shapes as one batch of
@@ -21,7 +21,7 @@ defmodule Cauldron2D.Shapes do
   @type coord() :: FrenchCurve.Draw.coord()
 
   @doc """
-  Draws a one-pixel-wide circle outline of `radius` pixels around the centre `{cx, cy}`.
+  Draws a one-pixel-wide circle outline of `radius` pixels around the center `{cx, cy}`.
 
   `radius` must be a non-negative integer. The interior is untouched.
   """
@@ -30,7 +30,7 @@ defmodule Cauldron2D.Shapes do
   def circle(raster, arg, radius, color), do: FrenchCurve.Draw.circle(raster, arg, radius, color)
 
   @doc """
-  Fills a disc of `radius` pixels around the centre `{cx, cy}`.
+  Fills a disc of `radius` pixels around the center `{cx, cy}`.
 
   `radius` must be a non-negative integer.
   """
@@ -55,7 +55,7 @@ defmodule Cauldron2D.Shapes do
   Fills the polygon whose corners are `points`, edges included.
 
   The polygon is closed from the last point back to the first. Points may be fractional;
-  a pixel is filled when its centre lies inside, using the even-odd rule, and the outline
+  a pixel is filled when its center lies inside, using the even-odd rule, and the outline
   is drawn as well so thin shapes are never lost. Fewer than three points draw as a
   polyline.
   """

@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron2D.Easel.Drafter.Swatches` takes `:colors` in place of `:colours`.
+  - Labels, key help and messages say "color".
+
 ## [0.4.0]
 
 ### Breaking changes

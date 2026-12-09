@@ -13,7 +13,7 @@ defmodule Cauldron3D.Setup do
   The attributes are `:near` (grows toward the camera), `:w` (see `Cauldron3D.View`),
   `:uw` and `:vw` (the paint position times `w`), `:light` (carried straight across
   the picture, or `nil`) and `:tint` (four planes, each of red, green, blue and alpha
-  times `w`, or `nil`). Rows are sampled at their centres.
+  times `w`, or `nil`). Rows are sampled at their centers.
 
   A polygon drawn with `depth: :near_third` has its `:near` plane moved into the nearest
   third of the depth range: `0.333 * near + 0.6665 / view.near`.
@@ -111,7 +111,7 @@ defmodule Cauldron3D.Setup do
     end
   end
 
-  @doc "The value of an attribute plane at the centre of pixel `{x, y}`."
+  @doc "The value of an attribute plane at the center of pixel `{x, y}`."
   @spec at(plane(), number(), number()) :: float()
   def at({origin, per_x, per_y}, x, y), do: origin + per_x * (x + 0.5) + per_y * (y + 0.5)
 

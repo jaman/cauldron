@@ -1,7 +1,7 @@
 defmodule Courtyard.Scenes.Courtyard do
   @moduledoc """
   The courtyard, made in code: a checkered floor, a mirror-smooth gold sphere, a blue
-  plastic one, a lamp, a sun with shadows, coloured lights and a ring of turning crates,
+  plastic one, a lamp, a sun with shadows, colored lights and a ring of turning crates,
   as many as the view asks for. A `Courtyard.Scene`; it needs nothing downloaded.
 
       {:ok, placed} = Courtyard.Scenes.Courtyard.upload(target, [])

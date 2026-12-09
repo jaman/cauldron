@@ -127,7 +127,7 @@ defmodule CisternComplete.Summary do
       {"STORM #{state.outcome.best} AT THE MOST", @water, -27}
     ]
 
-    Enum.map(lines, fn {words, colour, y} -> centred(words, colour, y) end) ++
+    Enum.map(lines, fn {words, color, y} -> centered(words, color, y) end) ++
       table(state.table) ++
       Layout.items(state.menu, Art.name(),
         font: :pixel,
@@ -139,7 +139,7 @@ defmodule CisternComplete.Summary do
         row: 12,
         padding: 8,
         outline: @ink,
-        colours: %{text: @cream, focused: @gold, value: @water, title: @gold, prompt: @gold}
+        colors: %{text: @cream, focused: @gold, value: @water, title: @gold, prompt: @gold}
       )
   end
 
@@ -150,14 +150,14 @@ defmodule CisternComplete.Summary do
       words =
         "#{place}. #{String.pad_trailing(entry.initials, 3)}  #{entry.score}  STORM #{entry.storm}"
 
-      centred(words, if(place == 1, do: @gold, else: @cream), -12 + place * 9)
+      centered(words, if(place == 1, do: @gold, else: @cream), -12 + place * 9)
     end)
   end
 
-  defp centred(words, colour, y) do
+  defp centered(words, color, y) do
     width = Cauldron2D.Font.width(Cauldron2D.Atlas.font!(Art.name(), :pixel), words)
 
     {:text, :pixel, words, {-div(width, 2), y},
-     anchor: :centre, pivot: :top_left, colour: colour, outline: @ink}
+     anchor: :center, pivot: :top_left, color: color, outline: @ink}
   end
 end

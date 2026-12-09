@@ -133,10 +133,10 @@
     if (st.mode >= 10) {
       var kind = Math.trunc(st.mode - 10), baseA = ba / 255, tints = [st.br, st.bg, st.bb], above = [tr, tg, tb], beneath = [br, bgc, bb];
       for (var k = 0; k < 3; k++) {
-        var colour = above[k] / 255 * tints[k], under = beneath[k] / 255, result;
-        if (kind === 2) result = under * (1 - colour);
-        else if (kind === 1) result = colour * top + under;
-        else result = colour * top + under * (1 - top);
+        var color = above[k] / 255 * tints[k], under = beneath[k] / 255, result;
+        if (kind === 2) result = under * (1 - color);
+        else if (kind === 1) result = color * top + under;
+        else result = color * top + under * (1 - top);
         c[i + k] = byte(result * 255);
       }
       var alpha = kind === 2 ? baseA * (1 - top) : kind === 1 ? top * top + baseA : top * top + baseA * (1 - top);
@@ -180,8 +180,8 @@
     return canvas;
   };
 
-  function hex(colour) {
-    var n = parseInt(colour.slice(1), 16);
+  function hex(color) {
+    var n = parseInt(color.slice(1), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 

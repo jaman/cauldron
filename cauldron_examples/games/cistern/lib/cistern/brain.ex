@@ -23,8 +23,8 @@ defmodule Cistern.Brain do
 
     held =
       cond do
-        target < me.centre - @dead_zone -> MapSet.new([:left])
-        target > me.centre + @dead_zone -> MapSet.new([:right])
+        target < me.center - @dead_zone -> MapSet.new([:left])
+        target > me.center + @dead_zone -> MapSet.new([:right])
         true -> MapSet.new()
       end
 

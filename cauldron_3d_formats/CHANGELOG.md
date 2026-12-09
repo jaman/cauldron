@@ -1,5 +1,29 @@
 # Changelog
 
+## [Unreleased]
+
+### Breaking changes
+
+- `Cauldron3D.Formats.Vrm.spring_bones/3` gives a `Sinew` body, stepped with `Sinew.step/4`,
+  in place of a `Cauldron3D.SpringBones`; avatars swing as before. The package depends on
+  `sinew`.
+- `Cauldron3D.Formats.Gltf.Rig` has `names`, its bones' names.
+
+### Added
+
+- `Cauldron3D.Formats.Physics`: the bone physics a document carries, its `SINEW_physics`
+  extension's rules or a VRM avatar's spring chains, as a `Sinew` body, and `live_clip/2`,
+  the clip to play while running them live.
+- `Cauldron3D.Formats.Vrm.rules/2`: an avatar's spring chains as `"sinew-1"` rules.
+- `Cauldron3D.Formats.Gltf.Rig.skeleton/1` and `sample_locals/2`: the rig as a
+  `Sinew.Skeleton`, and a clip sample's local places with their scales.
+
+### Changed
+
+- Names use American spelling, and the old names are gone:
+  - The `:colour` and `:colours` keys of SPR pictures and Studio models are `:color` and `:colors`.
+  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+
 ## [0.4.0]
 
 ### Breaking changes

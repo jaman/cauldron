@@ -2,7 +2,7 @@
 
 This package is the atlas editor in the terminal, built on [drafter](https://hexdocs.pm/drafter). It
 lists the arts of a directory. It opens one on a zoomed canvas, with the palette, the
-tools and the frames beside it. The pointer paints, and every tool and colour has a
+tools and the frames beside it. The pointer paints, and every tool and color has a
 key. The package also holds the sector map editor.
 
 ## Installation
@@ -35,14 +35,14 @@ To start the editor from code, pass the same options as mount props:
 Drafter.run(Cauldron2D.Easel.Drafter, props: %{dir: "priv/art", tile: 16, atlas: :my_game})
 ```
 
-Each pixel is drawn as a block of cells in its colour. This works in any terminal,
-over ssh too. The pointer paints. Every tool, colour and frame in the side panel is a
+Each pixel is drawn as a block of cells in its color. This works in any terminal,
+over ssh too. The pointer paints. Every tool, color and frame in the side panel is a
 button. Press `?` to see every key.
 
 * Tools: `b` brush, `l` line, `r` rectangle, `R` filled rectangle, `f` fill, `e` eraser,
   `i` eyedropper.
-* `c` opens the colour picker. It shows a chart of hues and greys with the palette
-  under it. Choose with the pointer or the arrows. The colour goes under the next free key.
+* `c` opens the color picker. It shows a chart of hues and grays with the palette
+  under it. Choose with the pointer or the arrows. The color goes under the next free key.
 * `o` shows the frame before as onion skin. `p` plays the frames.
 * `u` undoes and `U` redoes.
 * `s` saves. `w` saves and installs the directory as the atlas named by `--atlas`.
@@ -54,16 +54,16 @@ The side panel shows the picture at actual size. It is drawn by
 [`cauldron_2d_drafter`](https://hexdocs.pm/cauldron_2d_drafter)'s surface widget, the same way a game
 draws it. A terminal with graphics (kitty, sixel, iTerm2) shows the picture, animated at
 its rate. Other terminals show its glyph. Press `m` to tile the picture, to check one
-that repeats. Press `g` to set the glyph and colour the text renderer draws.
+that repeats. Press `g` to set the glyph and color the text renderer draws.
 
 On the arts screen, press `D` to derive an art from the one chosen. You type a line
-that `Linocut.Derive` reads, such as `name = from ART; colour K #rrggbb; flip h; over HAT 0 -2`.
+that `Linocut.Derive` reads, such as `name = from ART; color K #rrggbb; flip h; over HAT 0 -2`.
 The line is kept in `atlas.txt`. The derived art is rebuilt from the drawing every time
 the atlas loads. Press `y` to clone an art into a picture of its own.
 
-This is a pixel-art tool. A picture has a palette of up to ninety colours and a grid of
+This is a pixel-art tool. A picture has a palette of up to ninety colors and a grid of
 keys. That is what `.pic` holds and what every renderer draws. A `.png` with more
-colours is refused on load. It is not quantised.
+colors is refused on load. It is not quantized.
 
 ## The widgets
 
@@ -76,7 +76,7 @@ it. Call `Cauldron2D.Easel.Drafter.register_widgets/0` first, then add:
 
 A press or a drag sends the application `{:paint, %{x: x, y: y, phase: :start | :drag | :end}}`.
 
-`Cauldron2D.Easel.Drafter.Swatches` is the colour chart widget, `:easel_swatches`.
+`Cauldron2D.Easel.Drafter.Swatches` is the color chart widget, `:easel_swatches`.
 `Cauldron2D.Easel.Drafter.ActualSize` installs the picture being edited as an atlas
 with one art. A `Cauldron2D.Drafter.Surface` then draws it.
 

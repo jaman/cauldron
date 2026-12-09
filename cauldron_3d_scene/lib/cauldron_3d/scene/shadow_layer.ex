@@ -6,13 +6,13 @@ defmodule Cauldron3D.Scene.ShadowLayer do
     * `target`, `clear`, `port`, `view`, `atlas`, `transparent`, `pens` and `tiles` — as
       `Cauldron3D.Scene.TileLayer`
     * `table` — the handle of a `:linear` texture with `:nearest` filtering and `:clamp`
-      wrapping, `count` colours wide and two rows tall: row 0 holds the colours that can be
-      under a shadow and row 1 the colour each becomes
-    * `count` — how many colours the table holds (at most 255)
+      wrapping, `count` colors wide and two rows tall: row 0 holds the colors that can be
+      under a shadow and row 1 the color each becomes
+    * `count` — how many colors the table holds (at most 255)
 
   Every drawn pixel of a tile (a pen that is not `transparent` and is set in `pens`) is replaced
-  by the table's row 1 colour for the colour the target held there when the layer began; a
-  colour the table does not list stays as it is. The atlas pen only decides which pixels are
+  by the table's row 1 color for the color the target held there when the layer began; a
+  color the table does not list stays as it is. The atlas pen only decides which pixels are
   shadow.
 
   A layer reads the target as it was before the layer started, so tiles of one layer that

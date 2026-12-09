@@ -22,7 +22,8 @@ defmodule Cauldron2D.Net.Pages do
 
     * `:game` — the module. Required
     * `:nav` — the links every page's header offers, `{label, path}` pairs; default
-      worlds, settings and guide. Pass `[]` for an app whose pages are its own.
+      settings and guide, with worlds first for a game whose flow has a lobby
+      (`Cauldron.Client.Start.lobby?/1`). Pass `[]` for an app whose pages are its own.
     * `:username` — a function from the conn to the player's name, or `nil` when
       nobody is signed in. Default: the conn's `:username` assign
     * `:token` — a function from the conn to the token the socket connects with, sent as
@@ -50,12 +51,14 @@ defmodule Cauldron2D.Net.Pages do
   plug(:match)
   plug(:dispatch)
 
-  @nav [{"worlds", "/lobby"}, {"settings", "/settings"}, {"guide", "/guide"}]
+  @nav [{"settings", "/settings"}, {"guide", "/guide"}]
 
   @impl Plug
   def init(opts) do
+    game = Keyword.fetch!(opts, :game)
+
     %{
-      game: Keyword.fetch!(opts, :game),
+      game: game,
       username: Keyword.get(opts, :username, &__MODULE__.assigned_username/1),
       token: Keyword.get(opts, :token, &__MODULE__.no_token/1),
       login: Keyword.get(opts, :login),
@@ -63,7 +66,7 @@ defmodule Cauldron2D.Net.Pages do
       topic: Keyword.get(opts, :topic, "world"),
       scale: Keyword.get(opts, :scale, 32),
       drawer: opts |> Keyword.get(:drawer, Cauldron2D.Net.Drawer) |> Drawer.spec() |> elem(0),
-      nav: Keyword.get(opts, :nav, @nav)
+      nav: Keyword.get(opts, :nav, default_nav(game))
     }
   end
 
@@ -92,7 +95,7 @@ defmodule Cauldron2D.Net.Pages do
 
     case {Start.first_screen(flow), name} do
       {:play, name} when name != nil ->
-        redirect(conn, link(opts, "/world/" <> first_world(opts, flow, name)))
+        redirect(conn, link(opts, "/world/" <> first_world(opts, flow, name)) <> kept_query(conn))
 
       {:lobby, name} when name != nil ->
         redirect(conn, link(opts, "/lobby"))
@@ -106,14 +109,30 @@ defmodule Cauldron2D.Net.Pages do
     opts = settings(conn)
 
     with_player(conn, opts, fn name ->
-      html(
-        conn,
-        page(opts, "Worlds", [lobby_page(opts, name), chat_panel(opts)], [
-          lobby_script(opts),
-          lobby_chat_script(opts, conn, name)
-        ])
-      )
+      if Start.lobby?(Start.flow(opts.game, %{username: name})),
+        do: lobby(conn, opts, name),
+        else: redirect(conn, link(opts, "/"))
     end)
+  end
+
+  defp lobby(conn, opts, name) do
+    html(
+      conn,
+      page(opts, "Worlds", [lobby_page(opts, name), chat_panel(opts)], [
+        lobby_script(opts),
+        lobby_chat_script(opts, conn, name)
+      ])
+    )
+  end
+
+  defp default_nav(game) do
+    if Start.lobby?(Start.flow(game, %{})), do: [{"worlds", "/lobby"} | @nav], else: @nav
+  end
+
+  defp home_link(opts) do
+    if Start.lobby?(Start.flow(opts.game, %{})),
+      do: {"lobby", link(opts, "/lobby")},
+      else: {"title", link(opts, "/")}
   end
 
   get "/worlds.json" do
@@ -249,7 +268,15 @@ defmodule Cauldron2D.Net.Pages do
           conn,
           page(opts, "", front_page(), mount_script(opts, conn, name, "front:title", %{}, flow))
         ),
-      else: html(conn, page(opts, "", title_page(opts, name)))
+      else: html(conn, page(opts, "", title_page(opts, name, flow)))
+  end
+
+  defp play_link(opts, flow, name) do
+    cond do
+      Start.lobby?(flow) -> link(opts, "/lobby")
+      match?({:play, _id, _opts}, flow) -> link(opts, "/world/" <> first_world(opts, flow, name))
+      true -> link(opts, "/world/" <> first_world(opts, {:play, :first, []}, name))
+    end
   end
 
   defp first_world(opts, {:play, :first, _flow_opts}, name),
@@ -316,14 +343,15 @@ defmodule Cauldron2D.Net.Pages do
     ]
   end
 
-  defp title_page(opts, name) do
+  defp title_page(opts, name, flow) do
     title = opts.game.title()
 
     [
       ~s|<section class="title"><h1 class="big">#{e(title.name)}</h1>|,
       if(Map.get(title, :tagline), do: "<p class=\"tagline\">#{e(title.tagline)}</p>", else: ""),
       if(name,
-        do: ~s|<p><a class="button" href="#{link(opts, "/lobby")}">Play as #{e(name)}</a></p>|,
+        do:
+          ~s|<p><a class="button" href="#{play_link(opts, flow, name)}">Play as #{e(name)}</a></p>|,
         else:
           if(opts.login,
             do: ~s|<p><a class="button" href="#{e(opts.login)}">Sign in</a></p>|,
@@ -450,9 +478,12 @@ defmodule Cauldron2D.Net.Pages do
 
   defp world_page(opts, world) do
     [
-      ~s|<div class="world-page" id="world"><div class="stage"><canvas></canvas><div class="opening" id="opening">#{opening_lines(opts, world)}</div><div class="over" id="over" hidden><h2 id="over-title"></h2><div id="over-lines"></div><p><a class="button" id="over-again" href="">again</a> <a class="button" id="over-lobby" href="">lobby</a></p></div></div>|,
+      ~s|<div class="world-page" id="world"><div class="stage"><canvas></canvas><div class="opening" id="opening">#{opening_lines(opts, world)}</div><div class="over" id="over" hidden><h2 id="over-title"></h2><div id="over-lines"></div><p><a class="button" id="over-again" href="">again</a> <a class="button" id="over-home" href="#{elem(home_link(opts), 1)}">#{elem(home_link(opts), 0)}</a></p></div></div>|,
       ~s|<aside class="side"><div class="hud" id="hud"></div>#{chat_panel(opts)}</aside></div>|,
-      ~s|<p class="note" id="status">#{key_hints(opts.game)}</p>|
+      ~s|<p class="note" id="status">#{key_hints(opts.game)}</p>|,
+      ~s|<dialog class="settings-dialog" id="settings-dialog" aria-label="Settings">|,
+      settings_form(opts, "play-settings"),
+      ~s|<p><button type="button" class="button" id="settings-close">Back to the game</button></p></dialog>|
     ]
   end
 
@@ -485,8 +516,15 @@ defmodule Cauldron2D.Net.Pages do
         do: ~s|<p>#{e(Hud.text(row))}</p>|
   end
 
+  defp kept_query(conn) do
+    case Map.take(conn.query_params, ["drawing"]) do
+      kept when map_size(kept) == 0 -> ""
+      kept -> "?" <> URI.encode_query(kept)
+    end
+  end
+
   defp world_script(opts, conn, world, name) do
-    params = conn.query_params |> Map.take(["team", "spectate"])
+    params = conn.query_params |> Map.take(["team", "spectate", "drawing"])
     mount_script(opts, conn, name, to_string(world.id), params, world)
   end
 
@@ -508,6 +546,7 @@ defmodule Cauldron2D.Net.Pages do
     #{Enum.map_join(browser.scripts, "\n", fn {name, _path} -> ~s|<script type="module" src="#{link(opts, "/drawer/" <> name)}"></script>| end)}
     <script>#{chat_script()}</script>
     <script#{module}>
+    #{options_helper()}
     (function () {
       var presets = #{Jason.encode!(presets)};
       var settings = {};
@@ -518,16 +557,48 @@ defmodule Cauldron2D.Net.Pages do
       var hud = document.getElementById("hud");
       var chat = Chat(function (text) { game.say(text); });
       var fronted = false;
-      if (document.getElementById("over-lobby")) document.getElementById("over-lobby").href = #{Jason.encode!(link(opts, "/lobby"))};
       if (document.getElementById("over-again")) document.getElementById("over-again").href = location.href;
       var settingsKey = #{Jason.encode!(settings_key(opts))};
       var joinParams = Object.assign(#{Jason.encode!(params)}, #{Jason.encode!(browser.params)});
       if (settings.saved) joinParams.saved = settings.saved;
       if (preset) joinParams.preset = preset;
+      if (settings.options) joinParams.options = settings.options;
       if (typeof settings.fps === "number") joinParams.fps = settings.fps;
       if (typeof settings.pointer === "boolean") joinParams.pointer = settings.pointer;
       var places = { lobby: #{Jason.encode!(link(opts, "/lobby"))}, settings: #{Jason.encode!(link(opts, "/settings"))}, guide: #{Jason.encode!(link(opts, "/guide"))}, title: #{Jason.encode!(link(opts, "/"))} };
       var worldBase = #{Jason.encode!(link(opts, "/world/"))};
+      function SettingsForm(form, key, game, dialog, canvas) {
+        if (!form || !dialog) return null;
+        var saved = {};
+        function load() {
+          try { saved = JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) { saved = {}; }
+          if (saved.preset) form.preset.value = saved.preset;
+          if (saved.sfx != null) form.sfx.value = saved.sfx;
+          if (saved.music != null) form.music.value = saved.music;
+          if (saved.voice != null) form.voice.value = saved.voice;
+          if (saved.ambience != null) form.ambience.value = saved.ambience;
+          if (saved.fps != null) form.fps.value = String(saved.fps);
+          if (saved.pointer != null) form.pointer.checked = saved.pointer;
+          CauldronOptions.show(form, saved.options);
+        }
+        function show() {
+          form.querySelectorAll(".preset").forEach(function (dl) { dl.hidden = dl.dataset.preset !== form.preset.value; });
+        }
+        function apply() {
+          var chosen = { preset: form.preset.value, sfx: parseFloat(form.sfx.value), music: parseFloat(form.music.value), voice: parseFloat(form.voice.value), ambience: parseFloat(form.ambience.value), fps: form.fps.value === "auto" ? "auto" : parseInt(form.fps.value, 10), pointer: form.pointer.checked, options: CauldronOptions.read(form) };
+          saved = Object.assign({}, saved, chosen);
+          try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {}
+          game.levels(chosen.sfx, chosen.music);
+          game.busLevels({ voice: chosen.voice, ambience: chosen.ambience });
+          game.configure({ preset: chosen.preset, pointer: chosen.pointer, fps: chosen.fps, options: chosen.options });
+          show();
+        }
+        form.addEventListener("input", apply);
+        form.addEventListener("change", apply);
+        document.getElementById("settings-close").addEventListener("click", function () { dialog.close(); });
+        dialog.addEventListener("close", function () { if (canvas) { if (canvas.tabIndex < 0) canvas.tabIndex = 0; canvas.focus(); } });
+        return { open: function () { load(); show(); dialog.showModal(); } };
+      }
       var game = Cauldron.mount(document.querySelector("#world canvas"), {
         socketUrl: #{Jason.encode!(opts.socket)},
         socketParams: #{Jason.encode!(if(token, do: %{token: token, username: name}, else: %{username: name}))},
@@ -537,6 +608,7 @@ defmodule Cauldron2D.Net.Pages do
         scale: #{opts.scale},
         fit: true,
         onGo: function (to, go) {
+          if (to === "settings" && window.cauldronSettings) { window.cauldronSettings.open(); return; }
           if (to === "world") { location.href = worldBase + encodeURIComponent(go.id); return; }
           if (to === "quit") { try { window.close(); } catch (e) {} return; }
           if (places[to]) location.href = places[to];
@@ -550,7 +622,7 @@ defmodule Cauldron2D.Net.Pages do
           settings.sfx = changed.sfx; settings.music = changed.music; settings.saved = changed.saved;
           try { localStorage.setItem(settingsKey, JSON.stringify(settings)); } catch (e) {}
         },
-        onJoin: function () { var opening = document.getElementById("opening"); if (opening) opening.hidden = true; status.textContent = "in #{e(world_name)} as #{e(name)}"; game.levels(settings.sfx == null ? 0.85 : settings.sfx, settings.music == null ? 0.35 : settings.music); },
+        onJoin: function () { var opening = document.getElementById("opening"); if (opening) opening.hidden = true; status.textContent = "in #{e(world_name)} as #{e(name)}"; game.levels(settings.sfx == null ? 0.85 : settings.sfx, settings.music == null ? 0.35 : settings.music); game.busLevels({ voice: settings.voice == null ? 1.0 : settings.voice, ambience: settings.ambience == null ? 0.7 : settings.ambience }); },
         onError: function (reason) { status.textContent = "could not join: " + reason; },
         onOver: function (outcome) {
           if (fronted) return;
@@ -560,6 +632,14 @@ defmodule Cauldron2D.Net.Pages do
         }
       });
       #{voice_start()}
+      window.cauldronSettings = SettingsForm(document.getElementById("play-settings"), settingsKey, game, document.getElementById("settings-dialog"), document.querySelector("#world canvas"));
+      window.addEventListener("message", function (event) {
+        var data = event.data;
+        if (!data || data.cauldron !== "options" || typeof data.options !== "object") return;
+        settings.options = Object.assign({}, settings.options || {}, data.options);
+        try { localStorage.setItem(settingsKey, JSON.stringify(settings)); } catch (e) {}
+        game.configure({ options: data.options });
+      });
       window.addEventListener("beforeunload", function () { if (window.cauldronVoice) window.cauldronVoice.stop(); game.stop(); });
     })();
     </script>
@@ -577,11 +657,13 @@ defmodule Cauldron2D.Net.Pages do
   defp settings_key(opts), do: "cauldron:#{Game.home(opts.game)}:settings"
   defp atlas_settings_key(opts), do: "cauldron:#{opts.game.atlas()}:settings"
 
-  defp settings_page(opts) do
+  defp settings_page(opts), do: settings_form(opts, "settings")
+
+  defp settings_form(opts, id) do
     presets = for {preset, keymap} <- opts.game.keymaps(), do: {Atom.to_string(preset), keymap}
 
     [
-      ~s|<form class="settings" id="settings"><label>Keys <select name="preset">|,
+      ~s|<form class="settings" id="#{id}"><label>Keys <select name="preset">|,
       Enum.map(presets, fn {preset, _} ->
         ~s|<option value="#{e(preset)}">#{e(preset)}</option>|
       end),
@@ -595,6 +677,15 @@ defmodule Cauldron2D.Net.Pages do
           "</dl>"
         ]
       end),
+      Enum.map(Game.options_offered(opts.game), fn offered ->
+        [
+          ~s|<label>#{e(offered.label)} <select data-option="#{e(offered.key)}">|,
+          Enum.map(offered.choices, fn {value, text} ->
+            ~s|<option value="#{e(Jason.encode!(value))}">#{e(text)}</option>|
+          end),
+          ~s|</select></label>|
+        ]
+      end),
       ~s|<label>Frame rate <select name="fps">|,
       Enum.map(Game.frame_rates(opts.game), fn rate ->
         ~s|<option value="#{rate}">#{if rate == :auto, do: "auto", else: "#{rate} a second"}</option>|
@@ -603,17 +694,39 @@ defmodule Cauldron2D.Net.Pages do
       ~s|<label><input type="checkbox" name="pointer" checked> The pointer aims</label>|,
       ~s|<label>Effects <input type="range" name="sfx" min="0" max="1" step="0.05" value="0.85"></label>|,
       ~s|<label>Music <input type="range" name="music" min="0" max="1" step="0.05" value="0.35"></label>|,
+      ~s|<label>Voices <input type="range" name="voice" min="0" max="1" step="0.05" value="1"></label>|,
+      ~s|<label>Ambience <input type="range" name="ambience" min="0" max="1" step="0.05" value="0.7"></label>|,
       ~s|<p class="note">Kept in this browser.</p></form>|
     ]
   end
 
   defp key_text({:mouse, button}), do: "mouse #{button}"
   defp key_text({key, mods}), do: Enum.map_join(mods, "+", &to_string/1) <> "+" <> to_string(key)
+  defp key_text(:" "), do: "space"
   defp key_text(key), do: to_string(key)
+
+  defp options_helper do
+    ~S"""
+    var CauldronOptions = {
+      read: function (form) {
+        var chosen = {};
+        form.querySelectorAll("select[data-option]").forEach(function (select) { chosen[select.dataset.option] = JSON.parse(select.value); });
+        return chosen;
+      },
+      show: function (form, options) {
+        if (!options) return;
+        form.querySelectorAll("select[data-option]").forEach(function (select) {
+          if (options[select.dataset.option] !== undefined) select.value = JSON.stringify(options[select.dataset.option]);
+        });
+      }
+    };
+    """
+  end
 
   defp settings_script(opts) do
     """
     <script>
+    #{options_helper()}
     (function () {
       var key = #{Jason.encode!(settings_key(opts))};
       var form = document.getElementById("settings");
@@ -622,13 +735,16 @@ defmodule Cauldron2D.Net.Pages do
       if (saved.preset) form.preset.value = saved.preset;
       if (saved.sfx != null) form.sfx.value = saved.sfx;
       if (saved.music != null) form.music.value = saved.music;
+      if (saved.voice != null) form.voice.value = saved.voice;
+      if (saved.ambience != null) form.ambience.value = saved.ambience;
       if (saved.fps != null) form.fps.value = String(saved.fps);
       if (saved.pointer != null) form.pointer.checked = saved.pointer;
+      CauldronOptions.show(form, saved.options);
       function show() {
         document.querySelectorAll(".preset").forEach(function (dl) { dl.hidden = dl.dataset.preset !== form.preset.value; });
       }
       function save() {
-        localStorage.setItem(key, JSON.stringify({ preset: form.preset.value, sfx: parseFloat(form.sfx.value), music: parseFloat(form.music.value), fps: form.fps.value === "auto" ? "auto" : parseInt(form.fps.value, 10), pointer: form.pointer.checked, saved: saved.saved }));
+        localStorage.setItem(key, JSON.stringify({ preset: form.preset.value, sfx: parseFloat(form.sfx.value), music: parseFloat(form.music.value), voice: parseFloat(form.voice.value), ambience: parseFloat(form.ambience.value), fps: form.fps.value === "auto" ? "auto" : parseInt(form.fps.value, 10), pointer: form.pointer.checked, options: CauldronOptions.read(form), saved: saved.saved }));
         show();
       }
       form.addEventListener("input", save);
@@ -705,6 +821,7 @@ defmodule Cauldron2D.Net.Pages do
     .settings label{display:block;margin:.6rem 0}.preset dt{font-weight:bold;display:inline-block;width:10rem}.preset dd{display:inline;margin:0}.preset dd::after{content:"";display:block}
     .guide dt{margin-top:.6rem;font-weight:bold}.art{display:inline-block;background-repeat:no-repeat;image-rendering:pixelated;transform:scale(2);transform-origin:left center;margin-right:1rem;vertical-align:middle}
     kbd{background:#26263a;padding:0 .3rem;border-radius:.2rem}
+    .settings-dialog{background:#11111b;color:#e8e8f0;border:1px solid #26263a;border-radius:.5rem;padding:1rem 1.4rem;max-width:32rem;max-height:80dvh;overflow-y:auto}.settings-dialog::backdrop{background:rgba(0,0,0,.6)}
     .over[hidden],.opening[hidden],.hud[hidden]{display:none}
     """
   end

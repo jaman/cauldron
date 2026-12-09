@@ -47,13 +47,13 @@ The other functions of `Cauldron2D.Easel.Kino`:
 * `png/2` returns a picture's PNG bytes at a scale.
 
 `Cauldron2D.Easel.derive/3` makes a new picture from one by a line, such as
-`colour B #20c040; flip h; over hat 0 -1`. `Cauldron2D.Easel.Project.derive/3` keeps
-such a line in `atlas.txt`. One drawing can then give every recolouring and heading the
+`color B #20c040; flip h; over hat 0 -1`. `Cauldron2D.Easel.Project.derive/3` keeps
+such a line in `atlas.txt`. One drawing can then give every recoloring and heading the
 game needs.
 
-This is a pixel-art tool. A picture has a palette of up to ninety colours and a grid of
+This is a pixel-art tool. A picture has a palette of up to ninety colors and a grid of
 keys. That is what `.pic` holds and what the terminal, the browser and the window draw.
-A `.png` with more colours is refused on load. It is not quantised.
+A `.png` with more colors is refused on load. It is not quantized.
 
 ## The notebook
 

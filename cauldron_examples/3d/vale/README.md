@@ -29,7 +29,7 @@ items. Without them the land still draws and the status bar says the figure is m
 
 ## Where the land ends
 
-The map is eight cells of 64 metres a side. The inner six by six are simulated. The
+The map is eight cells of 64 meters a side. The inner six by six are simulated. The
 outer ring is drawn and never entered: `Cauldron.OpenWorld.Edge.Scenery` stops the
 figure at the line, and the status bar says so. Beyond the ring four panels stand on the
 map's sides with mountain ranges painted on them (`Vale.Looks` paints the picture), and
@@ -37,7 +37,7 @@ map's sides with mountain ranges painted on them (`Vale.Looks` paints the pictur
 
 ## The figure
 
-She is a poppet, a Small creature, drawn 0.9 metres tall. Her model was made in a
+She is a poppet, a Small creature, drawn 0.9 meters tall. Her model was made in a
 T-pose so her sleeves do not fuse with her coat, rigged with imachine's 22-joint body
 skeleton, and animated with HY-Motion clips. Each clip is a glTF file with the same
 skeleton; `Vale.Figure` reads the skin from one file and only the clip from the others.

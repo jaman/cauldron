@@ -17,15 +17,20 @@ defmodule Cauldron2D.Projection.Glyphs do
 
   `:step` is `{across, down}`, the pixels of that picture one slot covers, so the grid is
   `div(width, across)` slots wide and `div(height, down)` tall. A slot takes the glyph and
-  colour of the cell at the world point the projection shows at its middle, the last
+  color of the cell at the world point the projection shows at its middle, the last
   standing art where a cell has any, as `Cauldron2D.Camera.glyphs/2` chooses them. Movers
   and labels are drawn over that, each at the slot it projects into.
 
-  Returns rows of `{glyph, colour}`.
+  With `:lighting`, as `Cauldron2D.Projection.Lighting` describes it, a slot's color is
+  lit as the top of its tile at the slot's middle, and a mover's at half its standing
+  height where it stands. Labels are not lit.
+
+  Returns rows of `{glyph, color}`.
   """
 
   alias Cauldron2D.{Atlas, Surface}
-  alias Cauldron2D.Projection.Volume
+  alias Cauldron2D.Projection.{Canvas, Volume}
+  alias Cauldron2D.Projection.Lighting.{Pass, Where}
 
   @type slot :: {String.t(), {byte(), byte(), byte()}}
 
@@ -42,18 +47,52 @@ defmodule Cauldron2D.Projection.Glyphs do
     rows = max(1, div(height, down))
     volumes = Volume.list(Keyword.get(opts, :volumes, []))
 
-    for row <- 0..(rows - 1) do
-      for column <- 0..(columns - 1) do
-        at = world(walk, {(column + 0.5) * across, (row + 0.5) * down})
+    pass =
+      lighting(Keyword.get(opts, :lighting), atlas, cell, walk, {width, height, across, down})
 
-        at
-        |> tile()
-        |> cell.()
-        |> glyph(atlas)
-        |> seen_through(volumes, at)
+    places =
+      for row <- 0..(rows - 1) do
+        for column <- 0..(columns - 1),
+            do: world(walk, {(column + 0.5) * across, (row + 0.5) * down})
       end
-    end
-    |> over(atlas, walk, opts, {across, down}, {columns, rows})
+
+    places
+    |> Enum.map(fn row -> Enum.map(row, &(&1 |> tile() |> cell.() |> glyph(atlas))) end)
+    |> lit(pass)
+    |> Enum.zip_with(places, fn slots, row ->
+      Enum.zip_with(slots, row, &seen_through(&1, volumes, &2))
+    end)
+    |> over({atlas, pass}, walk, opts, {across, down}, {columns, rows})
+  end
+
+  defp lighting(nil, _atlas, _cell, _walk, _picture), do: nil
+
+  defp lighting(lighting, atlas, cell, walk, {width, height, across, down}) do
+    corners = for px <- [0, width], py <- [0, height], do: world(walk, {px, py})
+    xs = Enum.map(corners, &elem(&1, 0))
+    ys = Enum.map(corners, &elem(&1, 1))
+
+    box =
+      {floor(Enum.min(xs)) - 1, floor(Enum.min(ys)) - 1, ceil(Enum.max(xs)) + 1,
+       ceil(Enum.max(ys)) + 1}
+
+    plan =
+      Volume.ground_plan(
+        fn {column, row} -> world(walk, {column * across, row * down}) end,
+        {0.0, 0.0, 1.0}
+      )
+
+    Pass.new(lighting, atlas, cell, box, {:ground, plan})
+  end
+
+  defp lit(grid, nil), do: grid
+
+  defp lit(grid, pass) do
+    colors = Pass.colors(pass, Enum.map(grid, fn slots -> Enum.map(slots, &elem(&1, 1)) end))
+
+    Enum.zip_with(grid, colors, fn slots, row ->
+      Enum.zip_with(slots, row, fn {glyph, _color}, color -> {glyph, color} end)
+    end)
   end
 
   defp world({{ox, oy}, {rx, ry}, {dx, dy}}, {px, py}),
@@ -68,9 +107,9 @@ defmodule Cauldron2D.Projection.Glyphs do
 
   defp seen_through(slot, [], _at), do: slot
 
-  defp seen_through({glyph, colour}, volumes, {wx, wy}) do
+  defp seen_through({glyph, color}, volumes, {wx, wy}) do
     tinted =
-      Enum.reduce(volumes, colour, fn volume, {red, green, blue} ->
+      Enum.reduce(volumes, color, fn volume, {red, green, blue} ->
         through = Volume.through(volume, {wx, wy, 0.0}, {0.0, 0.0, 1.0}, :infinity)
         <<tr, tg, tb, _alpha>> = Volume.mix(<<red, green, blue, 255>>, volume, through)
         {tr, tg, tb}
@@ -84,32 +123,51 @@ defmodule Cauldron2D.Projection.Glyphs do
     {entry.glyph, Surface.shade_color(atlas, entry.color, tint)}
   end
 
-  defp over(grid, atlas, walk, opts, step, size) do
+  defp over(grid, {atlas, pass}, walk, opts, step, size) do
     grid
-    |> movers(atlas, walk, opts, step, size)
+    |> movers({atlas, pass}, walk, opts, step, size)
     |> labels(walk, opts, step, size)
   end
 
-  defp movers(grid, atlas, walk, opts, step, size) do
+  defp movers(grid, {atlas, pass}, walk, opts, step, size) do
     opts
     |> Keyword.get(:movers, [])
     |> Enum.reduce(grid, fn mover, acc ->
       {art, position} = walker(mover)
       entry = Atlas.entry(atlas, art)
+      color = figure_color(pass, entry.color, position, Atlas.standing(atlas, art) / 2)
 
-      put(acc, slot(walk, position, step), size, {entry.glyph, entry.color})
+      put(acc, slot(walk, position, step), size, {entry.glyph, color})
     end)
+  end
+
+  defp figure_color(nil, color, _position, _height), do: color
+
+  defp figure_color(pass, {red, green, blue}, {x, y}, height) do
+    plan = Volume.ground_plan(fn _pixel -> {x, y} end, {0.0, 0.0, 1.0})
+    canvas = Canvas.new(1, 1, {red, green, blue})
+    shown = %{width: 1, height: 1, rows: %{0 => Where.pixel(:upright, height)}}
+
+    <<lit_red, lit_green, lit_blue, _alpha>> =
+      pass
+      |> Pass.looking({:ground, plan})
+      |> Pass.shade(Map.put(canvas, :where, shown))
+      |> Map.fetch!(:rows)
+      |> Map.fetch!(0)
+
+    {lit_red, lit_green, lit_blue}
   end
 
   defp walker({art, position}), do: {art, position}
   defp walker({art, position, _heading}), do: {art, position}
+  defp walker({art, position, _heading, _opts}), do: {art, position}
   defp walker({art, position, _tint, _pose, _flip}), do: {art, position}
 
   defp labels(grid, walk, opts, step, size) do
     opts
     |> Keyword.get(:labels, [])
     |> Enum.reduce(grid, fn label, acc ->
-      {text, position, colour} = named(label)
+      {text, position, color} = named(label)
       {column, row} = slot(walk, position, step)
 
       text
@@ -121,14 +179,14 @@ defmodule Cauldron2D.Projection.Glyphs do
           rows,
           {column + index, row},
           size,
-          {Enum.join(pair) |> String.pad_trailing(2), colour}
+          {Enum.join(pair) |> String.pad_trailing(2), color}
         )
       end)
     end)
   end
 
-  defp named({text, position, colour}), do: {text, position, colour}
-  defp named({text, position, colour, _opts}), do: {text, position, colour}
+  defp named({text, position, color}), do: {text, position, color}
+  defp named({text, position, color, _opts}), do: {text, position, color}
 
   defp slot({{ox, oy}, {rx, ry}, {dx, dy}}, {wx, wy}, {across, down}) do
     {ax, ay} = {wx - ox, wy - oy}

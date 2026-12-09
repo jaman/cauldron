@@ -14,9 +14,9 @@ defmodule CisternComplete.Yoke do
 
   @type slot :: :left | :head | :right
   @type jar :: %{slot: slot(), x: float(), from: float(), until: float(), fill: non_neg_integer()}
-  @type t :: %__MODULE__{centre: float(), jars: %{slot() => non_neg_integer()}}
+  @type t :: %__MODULE__{center: float(), jars: %{slot() => non_neg_integer()}}
 
-  defstruct centre: @width / 2, jars: %{left: 0, head: 0, right: 0}
+  defstruct center: @width / 2, jars: %{left: 0, head: 0, right: 0}
 
   @doc "The span of the keeper's position, in tiles, over which the keeper can pour into the cistern."
   @spec grate() :: {float(), float()}
@@ -24,9 +24,9 @@ defmodule CisternComplete.Yoke do
 
   @doc "Whether the keeper stands over the grate."
   @spec over_grate?(t()) :: boolean()
-  def over_grate?(%__MODULE__{centre: centre}) do
+  def over_grate?(%__MODULE__{center: center}) do
     {low, high} = @grate
-    centre >= low and centre <= high
+    center >= low and center <= high
   end
 
   @doc "How many jars are left."
@@ -44,7 +44,7 @@ defmodule CisternComplete.Yoke do
 
   @doc "The jars left, left to right, each with its tile's left edge, the drop heights its mouth catches between, and its fill."
   @spec jars(t()) :: [jar()]
-  def jars(%__MODULE__{centre: centre, jars: jars}) do
+  def jars(%__MODULE__{center: center, jars: jars}) do
     for {slot, offset, mouth} <- [
           {:left, -1.5, :side},
           {:head, -0.5, :head},
@@ -52,7 +52,7 @@ defmodule CisternComplete.Yoke do
         ],
         Map.has_key?(jars, slot) do
       {from, until} = Map.fetch!(@mouths, mouth)
-      %{slot: slot, x: centre + offset, from: from, until: until, fill: Map.fetch!(jars, slot)}
+      %{slot: slot, x: center + offset, from: from, until: until, fill: Map.fetch!(jars, slot)}
     end
   end
 
@@ -102,8 +102,8 @@ defmodule CisternComplete.Yoke do
   @spec walk(t(), number(), number()) :: t()
   def walk(%__MODULE__{} = yoke, x, step) do
     wanted = clamp(yoke, x)
-    gap = wanted - yoke.centre
-    %{yoke | centre: yoke.centre + min(abs(gap), step) * if(gap < 0, do: -1, else: 1)}
+    gap = wanted - yoke.center
+    %{yoke | center: yoke.center + min(abs(gap), step) * if(gap < 0, do: -1, else: 1)}
   end
 
   defp clamp(yoke, x) do

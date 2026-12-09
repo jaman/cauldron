@@ -97,7 +97,7 @@ defmodule Cauldron2D.GameMaker.Rooms do
 
   defp fields(%Placed{} = placed) do
     {scale_x, scale_y} = placed.scale
-    {red, green, blue, alpha} = placed.colour
+    {red, green, blue, alpha} = placed.color
     {speed, index} = placed.image
 
     %{

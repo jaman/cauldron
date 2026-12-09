@@ -6,7 +6,7 @@ defmodule Cauldron.Noise do
       Cauldron.Noise.at(7, 12.5, 3.25)
       Cauldron.Noise.fractal(7, 12.5, 3.25, octaves: 5, gain: 0.5, lacunarity: 2.0)
 
-  `at/3` changes by about one whole swing for each unit travelled and is zero at whole
+  `at/3` changes by about one whole swing for each unit traveled and is zero at whole
   coordinates. `fractal/4` adds `:octaves` (default 4) layers of it, each `:lacunarity`
   (default 2.0) times finer and `:gain` (default 0.5) times weaker than the last. Both
   stay between -1.0 and 1.0.

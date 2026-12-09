@@ -67,7 +67,7 @@ defmodule Cauldron3D.Formats.Bsp do
   def solid(name, []), do: %{missing() | name: name}
   def solid(name, mips), do: %{name: name, kind: :solid, mips: mips}
 
-  @doc "A placeholder texture entry: a checked square of colours 15 and 0."
+  @doc "A placeholder texture entry: a checked square of colors 15 and 0."
   @spec missing() :: map()
   def missing do
     mips =
@@ -239,7 +239,7 @@ defmodule Cauldron3D.Formats.Bsp do
     at = last + max(Bitwise.bsr(width, 3), 1) * max(Bitwise.bsr(height, 3), 1)
 
     case data do
-      <<_::binary-size(^at), 256::little-16, colours::binary-768, _::binary>> -> colours
+      <<_::binary-size(^at), 256::little-16, colors::binary-768, _::binary>> -> colors
       _ -> nil
     end
   end

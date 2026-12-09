@@ -43,7 +43,7 @@ defmodule CisternComplete.Scene do
     }
   end
 
-  @doc "The pane pixel, from the pane's centre, of point `{x, y}` of the square."
+  @doc "The pane pixel, from the pane's center, of point `{x, y}` of the square."
   @spec pixel({number(), number()}) :: {number(), number()}
   def pixel({x, y}) do
     {fx, fy} = @focus
@@ -95,15 +95,15 @@ defmodule CisternComplete.Scene do
   defp keeper(me, capacity) do
     tint = if me.robot?, do: %{tint: :robot}, else: %{}
     jars = Yoke.jars(me.yoke)
-    centre = me.yoke.centre
+    center = me.yoke.center
 
-    [{:keeper, {centre - 0.5, @row}, nil, tint}] ++
-      yoke(jars, centre, tint) ++ Enum.flat_map(jars, &jar(&1, me, capacity, tint))
+    [{:keeper, {center - 0.5, @row}, nil, tint}] ++
+      yoke(jars, center, tint) ++ Enum.flat_map(jars, &jar(&1, me, capacity, tint))
   end
 
-  defp yoke(jars, centre, tint) do
+  defp yoke(jars, center, tint) do
     if Enum.any?(jars, &(&1.slot != :head)),
-      do: [{:yoke, {centre - 0.5, @yoke_row}, nil, tint}],
+      do: [{:yoke, {center - 0.5, @yoke_row}, nil, tint}],
       else: []
   end
 
@@ -141,7 +141,7 @@ defmodule CisternComplete.Scene do
       %{
         at: {x, 0.0},
         shape: {:beam, 12.0, 1.0, :math.pi() / 2, 3.0},
-        colour: {255, 248, 200},
+        color: {255, 248, 200},
         strength: strength,
         falloff: :flat
       }

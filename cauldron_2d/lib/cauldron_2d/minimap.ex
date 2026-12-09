@@ -1,6 +1,6 @@
 defmodule Cauldron2D.Minimap do
   @moduledoc """
-  The whole map in a few rows of braille: walls in one colour, marks — players, bases,
+  The whole map in a few rows of braille: walls in one color, marks — players, bases,
   goals — over them, each a dot or a two-by-two.
 
       Cauldron2D.Minimap.rows(
@@ -11,7 +11,7 @@ defmodule Cauldron2D.Minimap do
         key: {:my_game, map_name}
       )
 
-  Each row is a list of `{text, colour}` runs to lay side by side, in the shape a hud row
+  Each row is a list of `{text, color}` runs to lay side by side, in the shape a hud row
   takes. A braille cell holds two columns and four rows of the map scaled to fit. Where
   marks meet, the earlier in the list shows.
 
@@ -20,11 +20,11 @@ defmodule Cauldron2D.Minimap do
     * `:size` — `{width, height}` of the map in tiles. Required
     * `:solid?` — a function from a tile to whether it is drawn as wall. Required
     * `:cells` — `{columns, rows}` of the minimap. Required
-    * `:marks` — `[{{x, y}, colour, 1 | 2}]` in tiles. Default `[]`
-    * `:wall`, `:empty` — the colours of walls and of cells with nothing.
+    * `:marks` — `[{{x, y}, color, 1 | 2}]` in tiles. Default `[]`
+    * `:wall`, `:empty` — the colors of walls and of cells with nothing.
       Defaults `{70, 100, 230}` and `{40, 40, 60}`
     * `:key` — under which the scaled walls and the drawn cells are kept for later calls
-      with the same cells and colours, in `:persistent_term`, so a call draws only the
+      with the same cells and colors, in `:persistent_term`, so a call draws only the
       cells its marks touch. Default: none, drawn whole every call
   """
 
@@ -132,13 +132,13 @@ defmodule Cauldron2D.Minimap do
     |> Enum.reduce(%{}, fn {dot, mark}, acc -> Map.update(acc, dot, mark, &earlier(&1, mark)) end)
   end
 
-  defp dots({{x, y}, colour, 1}, order, scale),
-    do: [{{trunc(x * scale), trunc(y * scale)}, {order, colour}}]
+  defp dots({{x, y}, color, 1}, order, scale),
+    do: [{{trunc(x * scale), trunc(y * scale)}, {order, color}}]
 
-  defp dots({{x, y}, colour, 2}, order, scale) do
+  defp dots({{x, y}, color, 2}, order, scale) do
     dx = trunc(x * scale)
     dy = trunc(y * scale)
-    for ox <- 0..1, oy <- 0..1, do: {{dx - 1 + ox, dy - 1 + oy}, {order, colour}}
+    for ox <- 0..1, oy <- 0..1, do: {{dx - 1 + ox, dy - 1 + oy}, {order, color}}
   end
 
   defp earlier({order, _} = kept, {later, _}) when order < later, do: kept
@@ -155,14 +155,14 @@ defmodule Cauldron2D.Minimap do
           else: acc
       end)
 
-    colour =
+    color =
       cond do
         marked != [] -> marked |> Enum.min() |> elem(1)
         bits != 0 -> wall
         true -> empty
       end
 
-    {<<0x2800 + bits::utf8>>, colour}
+    {<<0x2800 + bits::utf8>>, color}
   end
 
   defp bit(index) do

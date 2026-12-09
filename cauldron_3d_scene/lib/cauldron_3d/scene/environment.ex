@@ -9,15 +9,15 @@ defmodule Cauldron3D.Scene.Environment do
   occluders are looked for and `ao_strength` how much they darken (0 to 1). With
   upscaling requested, frames are drawn at `render_scale` of the window's size (0.25 to
   1) and upscaled to it. Light brighter than `bloom_threshold` spreads into a glow added at
-  `bloom_strength` (0 turns it off). `tone_map` turns light into screen colour: `:aces` (filmic,
-  deep shadows), `:neutral` (keeps dark colours, rolls off highlights) or `:clamp` (no curve).
+  `bloom_strength` (0 turns it off). `tone_map` turns light into screen color: `:aces` (filmic,
+  deep shadows), `:neutral` (keeps dark colors, rolls off highlights) or `:clamp` (no curve).
 
   `sky_picture` puts a picture in the sky in place of the shading, seen wherever nothing
   is drawn and on `sky` surfaces (`Cauldron3D.Scene.Material`):
 
     * `{:layers, back, front}` — two texture handles on a low dome overhead: the view's
       direction with its height stretched three times picks the point, about three
-      repeats from the dome's centre to its rim, `front` over `back` by its alpha. Each
+      repeats from the dome's center to its rim, `front` over `back` by its alpha. Each
       layer drifts diagonally at its `sky_scroll` (`{back, front}`, repeats a second)
     * `{:box, %{pos_x:, neg_x:, pos_y:, neg_y:, pos_z:, neg_z:}}` — six texture handles,
       the faces of a box around the camera, each seen from inside with its first row at
@@ -28,9 +28,9 @@ defmodule Cauldron3D.Scene.Environment do
   The caller keeps the handles a sky picture uses.
 
   `light_space: :display` lights surfaces with baked light (lightmaps and instances'
-  `shading`) as palette games do: the texture's display colour times the light, in place of
-  physically lit linear colour. Point, spot and directional lights then add to that light by
-  the same rule: `colour * intensity * max(dot(normal, to_light), 0)`, times
+  `shading`) as palette games do: the texture's display color times the light, in place of
+  physically lit linear color. Point, spot and directional lights then add to that light by
+  the same rule: `color * intensity * max(dot(normal, to_light), 0)`, times
   `max(1 - distance² / range², 0)` for point and spot lights, and for spot lights times
   `max(1 - x² - y², 0)`, `x` and `y` the point's offsets across the cone divided by the
   cone's half width at its distance (the outer cone angle).

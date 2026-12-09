@@ -233,7 +233,7 @@ bool read_layer(Reader &in, Layer &layer) {
   layer.kind = static_cast<LayerKind>(kind);
   layer.target = in.read<uint32_t>();
   layer.clear = in.read<uint8_t>() != 0;
-  in.bytes(layer.clear_colour, sizeof(layer.clear_colour));
+  in.bytes(layer.clear_color, sizeof(layer.clear_color));
   in.bytes(layer.port, sizeof(layer.port));
   if (layer.kind == LayerKind::Sprites) {
     in.bytes(layer.view, sizeof(layer.view));
@@ -316,15 +316,52 @@ void read_instance(Reader &in, Scene &scene) {
   scene.instances[id] = std::move(instance);
 }
 
-void read_move(Reader &in, Scene &scene) {
+bool vec3_differs(const Vec3 &a, const Vec3 &b) {
+  return a.x != b.x || a.y != b.y || a.z != b.z;
+}
+
+bool transform_differs(const Transform &a, const Transform &b) {
+  return a.position.x != b.position.x || a.position.y != b.position.y || a.position.z != b.position.z ||
+         a.rotation.x != b.rotation.x || a.rotation.y != b.rotation.y || a.rotation.z != b.rotation.z || a.rotation.w != b.rotation.w ||
+         a.scale.x != b.scale.x || a.scale.y != b.scale.y || a.scale.z != b.scale.z;
+}
+
+bool light_differs(const Light &a, const Light &b) {
+  return a.kind != b.kind || a.shadows != b.shadows || vec3_differs(a.color, b.color) || a.intensity != b.intensity ||
+         vec3_differs(a.position, b.position) || vec3_differs(a.direction, b.direction) || a.range != b.range ||
+         a.inner_cone != b.inner_cone || a.outer_cone != b.outer_cone;
+}
+
+bool env_differs(const Environment &a, const Environment &b) {
+  return vec3_differs(a.sky_top, b.sky_top) || vec3_differs(a.sky_horizon, b.sky_horizon) ||
+         vec3_differs(a.sky_ground, b.sky_ground) || vec3_differs(a.ambient, b.ambient) ||
+         a.ambient_intensity != b.ambient_intensity || vec3_differs(a.fog_color, b.fog_color) ||
+         a.fog_density != b.fog_density || a.exposure != b.exposure || a.shadow_distance != b.shadow_distance ||
+         a.reflections != b.reflections || a.ao_radius != b.ao_radius || a.ao_strength != b.ao_strength ||
+         a.render_scale != b.render_scale || a.bloom_strength != b.bloom_strength ||
+         a.bloom_threshold != b.bloom_threshold || a.tone_map != b.tone_map || a.sky_picture != b.sky_picture ||
+         std::memcmp(a.sky_textures, b.sky_textures, sizeof(a.sky_textures)) != 0 ||
+         a.sky_scroll[0] != b.sky_scroll[0] || a.sky_scroll[1] != b.sky_scroll[1] ||
+         a.display_light != b.display_light || a.gamma != b.gamma || a.contrast != b.contrast ||
+         a.brightness != b.brightness || a.light_table != b.light_table || a.light_reach != b.light_reach ||
+         a.shading != b.shading || std::memcmp(a.toon, b.toon, sizeof(a.toon)) != 0 ||
+         vec3_differs(a.shade, b.shade) || vec3_differs(a.outline, b.outline) ||
+         a.outline_width != b.outline_width || a.outline_reach != b.outline_reach ||
+         std::memcmp(a.wind, b.wind, sizeof(a.wind)) != 0;
+}
+
+bool read_move(Reader &in, Scene &scene) {
   uint32_t id = in.read<uint32_t>();
   uint32_t flags = in.read<uint32_t>();
   Transform transform = in.transform();
-  if (in.failed()) return;
+  if (in.failed()) return false;
   auto found = scene.instances.find(id);
-  if (found == scene.instances.end()) return;
-  found->second.previous = (flags & InstanceSnap) ? transform : found->second.current;
+  if (found == scene.instances.end()) return false;
+  Transform next_prev = (flags & InstanceSnap) ? transform : found->second.current;
+  if (!transform_differs(found->second.current, transform) && !transform_differs(found->second.previous, next_prev)) return false;
+  found->second.previous = next_prev;
   found->second.current = transform;
+  return true;
 }
 
 void read_pose(Reader &in, Scene &scene) {
@@ -344,20 +381,28 @@ void read_pose(Reader &in, Scene &scene) {
   found->second.morph_weights.clear();
 }
 
-void read_light_styles(Reader &in, Scene &scene) {
+bool read_light_styles(Reader &in, Scene &scene) {
   uint32_t count = in.read<uint32_t>();
-  if (count > 64 || !in.fits(count, 3 * sizeof(float))) return in.fail();
+  if (count > 64 || !in.fits(count, 3 * sizeof(float))) {
+    in.fail();
+    return false;
+  }
   std::vector<float> scales(size_t(count) * 3);
   in.bytes(scales.data(), scales.size() * sizeof(float));
-  if (in.failed()) return;
-  std::copy(scales.begin(), scales.end(), scene.light_styles.begin());
+  if (in.failed()) return false;
+  bool differs = !std::equal(scales.begin(), scales.end(), scene.light_styles.begin());
+  if (differs) std::copy(scales.begin(), scales.end(), scene.light_styles.begin());
+  return differs;
 }
 
-void read_light(Reader &in, Scene &scene) {
+bool read_light(Reader &in, Scene &scene) {
   uint32_t id = in.read<uint32_t>();
   Light light;
   uint8_t kind = in.read<uint8_t>();
-  if (kind > 2) return in.fail();
+  if (kind > 2) {
+    in.fail();
+    return false;
+  }
   light.kind = static_cast<LightKind>(kind);
   light.shadows = in.read<uint8_t>() != 0;
   in.read<uint16_t>();
@@ -368,11 +413,14 @@ void read_light(Reader &in, Scene &scene) {
   light.range = in.read<float>();
   light.inner_cone = in.read<float>();
   light.outer_cone = in.read<float>();
-  if (in.failed()) return;
+  if (in.failed()) return false;
+  auto found = scene.lights.find(id);
+  if (found != scene.lights.end() && !light_differs(found->second, light)) return false;
   scene.lights[id] = light;
+  return true;
 }
 
-void read_camera(Reader &in, Scene &scene) {
+bool read_camera(Reader &in, Scene &scene) {
   Transform transform;
   transform.position = in.vec3();
   transform.rotation = in.quat();
@@ -385,20 +433,35 @@ void read_camera(Reader &in, Scene &scene) {
   float aspect = in.read<float>();
   float resolution[2];
   in.bytes(resolution, sizeof(resolution));
-  if (in.failed() || near_plane <= 0 || far_plane <= near_plane || fov_y <= 0 || viewport[2] <= 0 || viewport[3] <= 0) return in.fail();
+  if (in.failed() || near_plane <= 0 || far_plane <= near_plane || fov_y <= 0 || viewport[2] <= 0 || viewport[3] <= 0) {
+    in.fail();
+    return false;
+  }
+  float clamped_aspect = std::max(aspect, 0.0f);
+  float res0 = std::max(std::floor(resolution[0]), 0.0f);
+  float res1 = std::max(std::floor(resolution[1]), 0.0f);
+  Transform next_prev = (flags & InstanceSnap) ? transform : scene.camera.current;
+  bool same = scene.camera_set && !transform_differs(scene.camera.current, transform) &&
+              !transform_differs(scene.camera.previous, next_prev) && scene.camera.fov_y == fov_y &&
+              scene.camera.near_plane == near_plane && scene.camera.far_plane == far_plane &&
+              std::memcmp(scene.camera.viewport, viewport, sizeof(viewport)) == 0 &&
+              scene.camera.aspect == clamped_aspect && scene.camera.resolution[0] == res0 &&
+              scene.camera.resolution[1] == res1;
+  if (same) return false;
   std::copy(std::begin(viewport), std::end(viewport), scene.camera.viewport);
-  scene.camera.aspect = std::max(aspect, 0.0f);
-  scene.camera.resolution[0] = std::max(std::floor(resolution[0]), 0.0f);
-  scene.camera.resolution[1] = std::max(std::floor(resolution[1]), 0.0f);
-  scene.camera.previous = (flags & InstanceSnap) ? transform : scene.camera.current;
+  scene.camera.aspect = clamped_aspect;
+  scene.camera.resolution[0] = res0;
+  scene.camera.resolution[1] = res1;
+  scene.camera.previous = next_prev;
   scene.camera.current = transform;
   scene.camera.fov_y = fov_y;
   scene.camera.near_plane = near_plane;
   scene.camera.far_plane = far_plane;
   scene.camera_set = true;
+  return true;
 }
 
-void read_environment(Reader &in, Scene &scene) {
+bool read_environment(Reader &in, Scene &scene) {
   Environment environment;
   environment.sky_top = in.vec3();
   environment.sky_horizon = in.vec3();
@@ -426,8 +489,10 @@ void read_environment(Reader &in, Scene &scene) {
   environment.brightness = in.read<float>();
   environment.light_table = in.read<uint32_t>();
   environment.light_reach = std::max(in.read<float>(), 1e-6f);
-  if (in.failed()) return;
+  if (in.failed()) return false;
+  if (!env_differs(scene.environment, environment)) return false;
   scene.environment = environment;
+  return true;
 }
 
 constexpr uint32_t MaxPlacements = 4000000;
@@ -437,7 +502,7 @@ void read_scatter(Reader &in, Changes &changes) {
   uint32_t id = in.read<uint32_t>();
   ScatterData scatter;
   scatter.count = in.read<uint32_t>();
-  in.bytes(scatter.centre, sizeof(scatter.centre));
+  in.bytes(scatter.center, sizeof(scatter.center));
   scatter.radius = in.read<float>();
   if (scatter.count > MaxPlacements || !in.fits(scatter.count, 32)) return in.fail();
   scatter.placements.resize(size_t(scatter.count) * 32);
@@ -530,46 +595,76 @@ void settle_moves(Scene &scene) {
   scene.camera.previous = scene.camera.current;
 }
 
-bool read_op(Reader &in, Scene &scene, Changes &changes, double now) {
+bool read_op(Reader &in, Scene &scene, Changes &changes, double now, bool &changed) {
   switch (in.read<uint8_t>()) {
     case OpTick:
+      if (scene.has_motion()) changed = true;
       settle_moves(scene);
       scene.begin_tick(now);
       break;
-    case OpMeshPut: read_mesh(in, changes, false); break;
-    case OpMeshPutSkinned: read_mesh(in, changes, true); break;
-    case OpInstancePose: read_pose(in, scene); break;
-    case OpMeshMorphs: read_morphs(in, changes); break;
-    case OpInstanceMorphs: read_instance_morphs(in, scene); break;
-    case OpLightStyles: read_light_styles(in, scene); break;
-    case OpOverlay:
-      scene.overlay = in.read<uint32_t>();
-      scene.overlay_premultiplied = in.read<uint8_t>() != 0;
+    case OpMeshPut: read_mesh(in, changes, false); changed = true; break;
+    case OpMeshPutSkinned: read_mesh(in, changes, true); changed = true; break;
+    case OpInstancePose: read_pose(in, scene); changed = true; break;
+    case OpMeshMorphs: read_morphs(in, changes); changed = true; break;
+    case OpInstanceMorphs: read_instance_morphs(in, scene); changed = true; break;
+    case OpLightStyles: if (read_light_styles(in, scene)) changed = true; break;
+    case OpOverlay: {
+      uint32_t next_overlay = in.read<uint32_t>();
+      bool next_premul = in.read<uint8_t>() != 0;
+      if (!in.failed() && (next_overlay != scene.overlay || next_premul != scene.overlay_premultiplied)) {
+        scene.overlay = next_overlay;
+        scene.overlay_premultiplied = next_premul;
+        changed = true;
+      }
       break;
-    case OpScreenTint: in.bytes(scene.screen_tint, sizeof(scene.screen_tint)); break;
-    case OpCanvas: read_canvas(in, changes); break;
-    case OpLayers: read_layers(in, scene); break;
+    }
+    case OpScreenTint: {
+      float tint[4];
+      in.bytes(tint, sizeof(tint));
+      if (!in.failed() && std::memcmp(tint, scene.screen_tint, sizeof(tint)) != 0) {
+        std::memcpy(scene.screen_tint, tint, sizeof(tint));
+        changed = true;
+      }
+      break;
+    }
+    case OpCanvas: read_canvas(in, changes); changed = true; break;
+    case OpLayers: read_layers(in, scene); changed = true; break;
     case OpMeshDrop: scene.released_meshes.insert(in.read<uint32_t>()); break;
-    case OpTexturePut: read_texture(in, changes); break;
+    case OpTexturePut: read_texture(in, changes); changed = true; break;
     case OpTextureDrop: scene.released_textures.insert(in.read<uint32_t>()); break;
-    case OpMaterialPut: read_material(in, scene); break;
+    case OpMaterialPut: read_material(in, scene); changed = true; break;
     case OpMaterialDrop: scene.released_materials.insert(in.read<uint32_t>()); break;
-    case OpInstancePut: read_instance(in, scene); break;
-    case OpInstanceMove: read_move(in, scene); break;
-    case OpInstanceDrop: scene.instances.erase(in.read<uint32_t>()); break;
-    case OpLightPut: read_light(in, scene); break;
-    case OpLightDrop: scene.lights.erase(in.read<uint32_t>()); break;
-    case OpCamera: read_camera(in, scene); break;
-    case OpEnvironment: read_environment(in, scene); break;
-    case OpEffects: scene.requested_effects = in.read<uint32_t>(); break;
-    case OpScatterPut: read_scatter(in, changes); break;
+    case OpInstancePut: read_instance(in, scene); changed = true; break;
+    case OpInstanceMove: if (read_move(in, scene)) changed = true; break;
+    case OpInstanceDrop: if (scene.instances.erase(in.read<uint32_t>()) > 0) changed = true; break;
+    case OpLightPut: if (read_light(in, scene)) changed = true; break;
+    case OpLightDrop: if (scene.lights.erase(in.read<uint32_t>()) > 0) changed = true; break;
+    case OpCamera: if (read_camera(in, scene)) changed = true; break;
+    case OpEnvironment: if (read_environment(in, scene)) changed = true; break;
+    case OpEffects: {
+      uint32_t next_effects = in.read<uint32_t>();
+      if (!in.failed() && next_effects != scene.requested_effects) {
+        scene.requested_effects = next_effects;
+        changed = true;
+      }
+      break;
+    }
+    case OpScatterPut: read_scatter(in, changes); changed = true; break;
     case OpScatterDrop: scene.released_scatters.insert(in.read<uint32_t>()); break;
-    case OpInstanceScatter: read_instance_scatter(in, scene); break;
-    case OpMaterialLayers: read_material_layers(in, scene); break;
-    case OpMaterialLiquid: read_material_liquid(in, scene); break;
-    case OpLook: read_look(in, scene); break;
-    case OpWind: in.bytes(scene.environment.wind, sizeof(scene.environment.wind)); break;
-    case OpPushers: read_pushers(in, scene); break;
+    case OpInstanceScatter: read_instance_scatter(in, scene); changed = true; break;
+    case OpMaterialLayers: read_material_layers(in, scene); changed = true; break;
+    case OpMaterialLiquid: read_material_liquid(in, scene); changed = true; break;
+    case OpLook: read_look(in, scene); changed = true; break;
+    case OpWind: {
+      float wind[4];
+      in.bytes(wind, sizeof(wind));
+      if (!in.failed() && std::memcmp(wind, scene.environment.wind, sizeof(wind)) != 0) {
+        std::memcpy(scene.environment.wind, wind, sizeof(wind));
+        changed = true;
+      }
+      break;
+    }
+    case OpPushers: read_pushers(in, scene); changed = true; break;
     default: in.fail(); break;
   }
   return !in.failed();
@@ -634,10 +729,37 @@ float Scene::tick_progress(double now) const {
   return static_cast<float>(std::clamp((now - current_tick) / span, 0.0, 1.0));
 }
 
-bool apply_stream(Scene &scene, Changes &changes, const uint8_t *data, size_t size, double now, std::string &error) {
+bool Scene::has_motion() const {
+  if (camera_set && transform_differs(camera.previous, camera.current)) return true;
+  for (const auto &[id, instance] : instances) {
+    if (instance.flags & InstanceHidden) continue;
+    if (transform_differs(instance.previous, instance.current)) return true;
+  }
+  return false;
+}
+
+bool Scene::has_continuous_animation() const {
+  if (!camera_set) return false;
+  if (environment.sky_picture == 1 && (environment.sky_scroll[0] != 0.0f || environment.sky_scroll[1] != 0.0f)) return true;
+  bool wind_active = environment.wind[2] != 0.0f;
+  for (const auto &[id, instance] : instances) {
+    if (instance.flags & InstanceHidden) continue;
+    if (instance.swell[1] != 0.0f && instance.swell[2] != 0.0f) return true;
+    if (wind_active && (instance.sway[0] != 0.0f || instance.sway[1] != 0.0f)) return true;
+    for (uint32_t material_id : instance.materials) {
+      auto found = materials.find(material_id);
+      if (found == materials.end()) continue;
+      const MaterialData &m = found->second;
+      if ((m.flags & MaterialWarp) != 0 || m.liquid || m.smear > 0.0f || m.uv_scroll[0] != 0.0f || m.uv_scroll[1] != 0.0f) return true;
+    }
+  }
+  return false;
+}
+
+bool apply_stream(Scene &scene, Changes &changes, const uint8_t *data, size_t size, double now, std::string &error, bool &changed) {
   Reader in(data, size);
   while (!in.done())
-    if (!read_op(in, scene, changes, now)) {
+    if (!read_op(in, scene, changes, now, changed)) {
       error = "malformed change stream";
       return false;
     }

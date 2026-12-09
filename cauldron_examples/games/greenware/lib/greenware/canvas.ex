@@ -10,14 +10,14 @@ defmodule Greenware.Canvas do
 
   @k 2
 
-  @type colour :: {0..255, 0..255, 0..255, 0..255}
+  @type color :: {0..255, 0..255, 0..255, 0..255}
   @type item :: {binary(), pos_integer(), pos_integer(), binary()}
   @type t :: %{
           width: pos_integer(),
           height: pos_integer(),
           actual_width: pos_integer(),
           actual_height: pos_integer(),
-          background: binary() | colour,
+          background: binary() | color,
           items: [item()]
         }
 
@@ -53,10 +53,10 @@ defmodule Greenware.Canvas do
   end
 
   @doc "A solid rectangle in design units."
-  def rect(canvas, at, size, colour, opts \\ [])
+  def rect(canvas, at, size, color, opts \\ [])
 
-  def rect(canvas, {x, y}, {width, height}, colour, opts) do
-    add(canvas, one(colour), 1, 1, %{
+  def rect(canvas, {x, y}, {width, height}, color, opts) do
+    add(canvas, one(color), 1, 1, %{
       position: {x * @k, y * @k},
       scale: {width * @k, height * @k},
       alpha: Keyword.get(opts, :alpha, 1.0),
@@ -64,9 +64,9 @@ defmodule Greenware.Canvas do
     })
   end
 
-  def box(canvas, at, size, colour, opts \\ [])
+  def box(canvas, at, size, color, opts \\ [])
 
-  def box(canvas, {x, y}, {width, height}, colour, opts) do
+  def box(canvas, {x, y}, {width, height}, color, opts) do
     thickness = Keyword.get(opts, :thickness, 1) * @k
     alpha = Keyword.get(opts, :alpha, 1.0)
     x = x * @k
@@ -75,13 +75,13 @@ defmodule Greenware.Canvas do
     height = height * @k
 
     canvas
-    |> rect_actual({x, y}, {width, thickness}, colour, alpha)
-    |> rect_actual({x, y + height - thickness}, {width, thickness}, colour, alpha)
-    |> rect_actual({x, y + thickness}, {thickness, height - 2 * thickness}, colour, alpha)
+    |> rect_actual({x, y}, {width, thickness}, color, alpha)
+    |> rect_actual({x, y + height - thickness}, {width, thickness}, color, alpha)
+    |> rect_actual({x, y + thickness}, {thickness, height - 2 * thickness}, color, alpha)
     |> rect_actual(
       {x + width - thickness, y + thickness},
       {thickness, height - 2 * thickness},
-      colour,
+      color,
       alpha
     )
   end
@@ -136,9 +136,9 @@ defmodule Greenware.Canvas do
   end
 
   @doc "A line in design units."
-  def line(canvas, from, to, colour, opts \\ [])
+  def line(canvas, from, to, color, opts \\ [])
 
-  def line(canvas, {x1, y1}, {x2, y2}, colour, opts) do
+  def line(canvas, {x1, y1}, {x2, y2}, color, opts) do
     thickness = Keyword.get(opts, :thickness, 1)
     alpha = Keyword.get(opts, :alpha, 1.0)
     x1 = x1 * @k
@@ -158,28 +158,28 @@ defmodule Greenware.Canvas do
         Raster.new(width, height)
         |> Shapes.line({x1 - left, y1 - top}, {x2 - left, y2 - top}, {255, 255, 255, 255})
 
-      art(canvas, raster, {left / @k, top / @k}, tint: rgb(colour), alpha: alpha)
+      art(canvas, raster, {left / @k, top / @k}, tint: rgb(color), alpha: alpha)
     else
       canvas
     end
   end
 
   @doc "A filled circle in design units; cached by actual radius."
-  def circle(canvas, at, radius, colour, opts \\ [])
+  def circle(canvas, at, radius, color, opts \\ [])
 
-  def circle(canvas, {x, y}, radius, colour, opts) do
+  def circle(canvas, {x, y}, radius, color, opts) do
     actual_radius = max(1, round(radius)) * @k
     disc = disc(actual_radius)
 
     art(canvas, disc, {x - radius, y - radius},
-      tint: rgb(colour),
+      tint: rgb(color),
       alpha: Keyword.get(opts, :alpha, 1.0),
       scale: Keyword.get(opts, :scale, {1, 1})
     )
   end
 
   @doc "A polygon in design units."
-  def polygon(canvas, points, colour, opts \\ []) do
+  def polygon(canvas, points, color, opts \\ []) do
     points = Enum.map(points, fn {x, y} -> {x * @k, y * @k} end)
     xs = Enum.map(points, &elem(&1, 0))
     ys = Enum.map(points, &elem(&1, 1))
@@ -194,7 +194,7 @@ defmodule Greenware.Canvas do
       |> Shapes.fill_polygon(translated, {255, 255, 255, 255})
 
     art(canvas, raster, {left / @k, top / @k},
-      tint: rgb(colour),
+      tint: rgb(color),
       alpha: Keyword.get(opts, :alpha, 1.0)
     )
   end
@@ -206,7 +206,7 @@ defmodule Greenware.Canvas do
     if text in [nil, ""] do
       canvas
     else
-      colour = Keyword.get(opts, :colour, {255, 252, 240, 255})
+      color = Keyword.get(opts, :color, {255, 252, 240, 255})
       alpha = Keyword.get(opts, :alpha, 1.0)
 
       wrap =
@@ -257,7 +257,7 @@ defmodule Greenware.Canvas do
 
       Enum.reduce(placements, canvas, fn {char, {gx, gy}}, acc ->
         {rgba, w, h} = glyph(font, kind, char)
-        art(acc, {rgba, w, h}, {x + gx / @k, y + gy / @k}, tint: rgb(colour), alpha: alpha)
+        art(acc, {rgba, w, h}, {x + gx / @k, y + gy / @k}, tint: rgb(color), alpha: alpha)
       end)
     end
   end
@@ -287,7 +287,7 @@ defmodule Greenware.Canvas do
   def finish(canvas) do
     background =
       case canvas.background do
-        colour when is_tuple(colour) -> one(colour)
+        color when is_tuple(color) -> one(color)
         binary -> binary
       end
 
@@ -303,9 +303,9 @@ defmodule Greenware.Canvas do
     Raster.from_rgba(canvas.actual_width, canvas.actual_height, rgba)
   end
 
-  @doc "A full-frame RGBA of one colour, at actual size."
-  def fill(width, height, colour) do
-    :binary.copy(one(colour), width * height)
+  @doc "A full-frame RGBA of one color, at actual size."
+  def fill(width, height, color) do
+    :binary.copy(one(color), width * height)
   end
 
   @doc "A vertical gradient at actual size; width and height are actual pixels."
@@ -320,8 +320,8 @@ defmodule Greenware.Canvas do
     %{canvas | items: [{rgba, width, height, Blend.transform(placement)} | canvas.items]}
   end
 
-  defp rect_actual(canvas, {x, y}, {width, height}, colour, alpha) do
-    add(canvas, one(colour), 1, 1, %{
+  defp rect_actual(canvas, {x, y}, {width, height}, color, alpha) do
+    add(canvas, one(color), 1, 1, %{
       position: {x, y},
       scale: {width, height},
       alpha: alpha,

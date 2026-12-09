@@ -1,14 +1,14 @@
 defmodule Cauldron3D.Paint.Rgba do
   @moduledoc """
   The paints of `Cauldron3D.Paint` in RGBA, four bytes a pixel, for a picture drawn in
-  full colour (`Cauldron3D.Render.draw/3` with `:palette`).
+  full color (`Cauldron3D.Render.draw/3` with `:palette`).
 
-  An indexed texture's colours come from its own palette, or the picture's. Light 128 is
-  a texture's own colours; light scales red, green and blue alike, or each by its own
+  An indexed texture's colors come from its own palette, or the picture's. Light 128 is
+  a texture's own colors; light scales red, green and blue alike, or each by its own
   amount where a paint gives `{r, g, b}` light. A texel of the setup's `clear` index is
   alpha 0, which the overlays leave out. A surface is an RGBA texture already lit.
 
-  A setup with a tint has each pixel's colour and alpha multiplied by it; where it also
+  A setup with a tint has each pixel's color and alpha multiplied by it; where it also
   has an `alpha_test`, a pixel whose own alpha is below the test is alpha 0 first.
 
   `{:warp, ...}`'s `:amplitude` and `:wavelength` may each be `{s, t}`: the move along
@@ -21,16 +21,16 @@ defmodule Cauldron3D.Paint.Rgba do
       `:down`, each seen from inside the box with up toward +z (`:up` and `:down` with
       their top toward +x)
     * `{:lit, paint, lighting}` — `paint` (with the setup's tint) and, added to it, the
-      light of each of `lighting.lights` (`%{origin:, radius:, colour: {r, g, b}}`, and
+      light of each of `lighting.lights` (`%{origin:, radius:, color: {r, g, b}}`, and
       for a spot light `fov:` in degrees with `axes: {forward, right, up}`) on a flat
       surface of normal `lighting.normal`: at the pixel's place `p` in a perspective
       view, with `l` the light's origin less `p`, each channel of the texel of
       `lighting.texture` at the paint's place plus `lighting.offset` (alpha 0 where it
-      is colour `lighting.clear`) times
+      is color `lighting.clear`) times
       `max(normal · l / |l|, 0) * max(1 - |l|² / radius², 0)` (times
       `1 - x² - y²` for a spot, `x` and `y` being `p`'s place across and up the light's
       view over its distance along `forward` times `tan(fov / 2)`, and nothing behind
-      it) times the colour times the texel's alpha, each light's share held at 0 or above
+      it) times the color times the texel's alpha, each light's share held at 0 or above
   """
 
   alias Cauldron3D.Paint.Spans
@@ -48,14 +48,14 @@ defmodule Cauldron3D.Paint.Rgba do
     view = Map.fetch!(context, :view)
     {w, uw, vw} = row_planes(setup, y)
     texture = lighting.texture
-    colours = colours(texture, context)
+    colors = colors(texture, context)
     {du, dv} = lighting.offset
     clear = Map.get(lighting, :clear)
 
     for {pixel, x} <- Enum.with_index(words(base), first), into: <<>> do
       {u, v} = uv(w, uw, vw, x)
       place = place(view, x, y, w)
-      <<tr, tg, tb, ta>> = texel(texture, colours, floor(u) + du, floor(v) + dv, clear, nil)
+      <<tr, tg, tb, ta>> = texel(texture, colors, floor(u) + du, floor(v) + dv, clear, nil)
 
       {lr, lg, lb} =
         Enum.reduce(lighting.lights, {0.0, 0.0, 0.0}, &add_light(&1, &2, place, lighting.normal))
@@ -77,8 +77,8 @@ defmodule Cauldron3D.Paint.Rgba do
     Spans.tint(base, first, {w0, wx, r0, rx, g0, gx, b0, bx, a0, ax}, threshold)
   end
 
-  def span({:flat, colour}, _setup, first, stop, _y, context),
-    do: :binary.copy(flat(colour, context), stop - first)
+  def span({:flat, color}, _setup, first, stop, _y, context),
+    do: :binary.copy(flat(color, context), stop - first)
 
   def span({:texture, %Texture{} = texture, light}, setup, first, stop, y, context) do
     planes = span_planes(setup, y)
@@ -110,13 +110,13 @@ defmodule Cauldron3D.Paint.Rgba do
     {turn_s, turn_t} = {2 * :math.pi() / wavelength_s, 2 * :math.pi() / wavelength_t}
     phase = Keyword.get(opts, :time, 0.0) * Keyword.get(opts, :speed, 1.0) * 2 * :math.pi()
     scale = light_scale(Keyword.get(opts, :light))
-    colours = colours(texture, context)
+    colors = colors(texture, context)
 
     for x <- first..(stop - 1)//1, into: <<>> do
       {u, v} = uv(w, uw, vw, x)
       su = u + amplitude_s * :math.sin(v * turn_s + phase)
       sv = v + amplitude_t * :math.sin(u * turn_t + phase)
-      texel(texture, colours, floor(su), floor(sv), nil, scale)
+      texel(texture, colors, floor(su), floor(sv), nil, scale)
     end
   end
 
@@ -141,40 +141,40 @@ defmodule Cauldron3D.Paint.Rgba do
 
   def span({:fun, fun}, setup, first, stop, y, context), do: fun.(first, stop, y, setup, context)
 
-  @doc "A colour, a palette index or `{r, g, b}`, as RGBA bytes in `context`'s palette."
+  @doc "A color, a palette index or `{r, g, b}`, as RGBA bytes in `context`'s palette."
   @spec flat(byte() | {byte(), byte(), byte()}, map()) :: binary()
   def flat({r, g, b}, _context), do: <<r, g, b, 255>>
-  def flat(index, context), do: Texture.colour(context.rgba, index)
+  def flat(index, context), do: Texture.color(context.rgba, index)
 
   defp source(%Texture{format: :rgba} = texture, _context),
     do: {texture.pixels, texture.width, texture.height, nil}
 
   defp source(texture, context),
-    do: {texture.pixels, texture.width, texture.height, colours(texture, context)}
+    do: {texture.pixels, texture.width, texture.height, colors(texture, context)}
 
-  defp colours(%Texture{colours: nil}, context), do: context.rgba
-  defp colours(%Texture{colours: colours}, _context), do: colours
+  defp colors(%Texture{colors: nil}, context), do: context.rgba
+  defp colors(%Texture{colors: colors}, _context), do: colors
 
-  defp texel(%Texture{format: :rgba} = texture, _colours, u, v, _clear, scale) do
+  defp texel(%Texture{format: :rgba} = texture, _colors, u, v, _clear, scale) do
     %Texture{width: width, height: height, pixels: pixels} = texture
     at = (Integer.mod(v, height) * width + Integer.mod(u, width)) * 4
     <<_::binary-size(^at), r, g, b, a, _::binary>> = pixels
     lit(<<r, g, b, a>>, scale)
   end
 
-  defp texel(texture, colours, u, v, clear, scale) do
+  defp texel(texture, colors, u, v, clear, scale) do
     %Texture{width: width, height: height, pixels: pixels} = texture
     index = :binary.at(pixels, Integer.mod(v, height) * width + Integer.mod(u, width))
-    if index == clear, do: @clear, else: lit(Texture.colour(colours, index), scale)
+    if index == clear, do: @clear, else: lit(Texture.color(colors, index), scale)
   end
 
-  defp pixel(%Texture{format: :rgba, width: width, pixels: pixels}, _colours, column, row),
+  defp pixel(%Texture{format: :rgba, width: width, pixels: pixels}, _colors, column, row),
     do: binary_part(pixels, (row * width + column) * 4, 4)
 
-  defp pixel(%Texture{width: width, pixels: pixels}, colours, column, row),
-    do: Texture.colour(colours, :binary.at(pixels, row * width + column))
+  defp pixel(%Texture{width: width, pixels: pixels}, colors, column, row),
+    do: Texture.color(colors, :binary.at(pixels, row * width + column))
 
-  defp lit(colour, nil), do: colour
+  defp lit(color, nil), do: color
 
   defp lit(<<r, g, b, a>>, {sr, sg, sb}),
     do: <<channel(r * sr), channel(g * sg), channel(b * sb), a>>
@@ -194,7 +194,7 @@ defmodule Cauldron3D.Paint.Rgba do
     do:
       texel(
         texture,
-        colours(texture, context),
+        colors(texture, context),
         floor(u + time * speed),
         floor(v + time * speed),
         nil,
@@ -206,7 +206,7 @@ defmodule Cauldron3D.Paint.Rgba do
 
     if index == clear,
       do: sky(deeper, u, v, time, clear, context),
-      else: Texture.colour(colours(texture, context), index)
+      else: Texture.color(colors(texture, context), index)
   end
 
   defp box(faces, direction) do
@@ -216,7 +216,7 @@ defmodule Cauldron3D.Paint.Rgba do
       %Texture{width: w, height: h} = texture ->
         column = trunc((s + 1) / 2 * w) |> max(0) |> min(w - 1)
         row = trunc((t + 1) / 2 * h) |> max(0) |> min(h - 1)
-        pixel(texture, texture.colours, column, row)
+        pixel(texture, texture.colors, column, row)
 
       nil ->
         <<0, 0, 0, 255>>
@@ -263,7 +263,7 @@ defmodule Cauldron3D.Paint.Rgba do
     else
       facing = max(Vec.dot(normal, to_light) / :math.sqrt(squared), 0.0)
       scale = max(facing * (1 - squared / (radius * radius)) * spot(light, place), 0.0)
-      {cr, cg, cb} = light.colour
+      {cr, cg, cb} = light.color
       {r + cr * scale, g + cg * scale, b + cb * scale}
     end
   end

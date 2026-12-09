@@ -131,11 +131,11 @@ static void lay_gamemaker(unsigned char *base, const unsigned char *top, const s
   int kind = s->mode - 10;
 
   for (int channel = 0; channel < 3; channel++) {
-    double colour = top[channel] / 255.0 * blends[channel];
+    double color = top[channel] / 255.0 * blends[channel];
     double beneath = base[channel] / 255.0;
-    double result = kind == 2   ? beneath * (1.0 - colour)
-                    : kind == 1 ? colour * top_alpha + beneath
-                                : colour * top_alpha + beneath * (1.0 - top_alpha);
+    double result = kind == 2   ? beneath * (1.0 - color)
+                    : kind == 1 ? color * top_alpha + beneath
+                                : color * top_alpha + beneath * (1.0 - top_alpha);
     base[channel] = byte_of(result * 255.0);
   }
 

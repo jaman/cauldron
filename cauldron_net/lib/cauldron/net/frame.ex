@@ -7,8 +7,8 @@ defmodule Cauldron.Net.Frame do
       Cauldron.Net.Frame.status(scene, hud_rows, outcome, &MyPalette.rgb/1)
 
   Hud rows are as `Cauldron.Client.Hud` describes them and go out as
-  `[text, "#rrggbb" | nil]` runs, a colour named by an atom looked up with `named`
-  (`c:Cauldron.Net.Drawer.colour/1`); a row's tag goes in `tags` at the same position
+  `[text, "#rrggbb" | nil]` runs, a color named by an atom looked up with `named`
+  (`c:Cauldron.Net.Drawer.color/1`); a row's tag goes in `tags` at the same position
   (`nil` for a row without one) — `tags` is there only when some row has a tag.
   """
 
@@ -28,7 +28,7 @@ defmodule Cauldron.Net.Frame do
           do:
             for(
               run <- Hud.runs(row),
-              do: [elem(run, 0), hex(Hud.colour(run, named))]
+              do: [elem(run, 0), hex(Hud.color(run, named))]
             )
         ),
       over: outcome && Map.take(outcome, [:title, :lines])

@@ -66,19 +66,19 @@ defmodule Cauldron2D.Blend do
     * `:scale` — `{x, y}`, default `{1, 1}`; a negative scale mirrors along that axis
       and a zero scale draws nothing
     * `:angle` — degrees, counter-clockwise as seen on the canvas, default `0`
-    * `:blend` — `{r, g, b}` multiplied into the picture's colours, default white
+    * `:blend` — `{r, g, b}` multiplied into the picture's colors, default white
     * `:alpha` — `0.0`–`1.0` multiplied into the picture's alpha, default `1.0`
     * `:mode` — `:over` (the default), `:add` or `:subtract`; or `{:gamemaker, mode}`, the
       same blend with GameMaker's blend factors applied to the alpha channel as well as
-      the colours, as GameMaker draws onto a surface: over `colour × As + beneath × (1 −
-      As)` and alpha `As² + Ad × (1 − As)`; add `colour × As + beneath` and alpha `As² +
-      Ad`; subtract `beneath × (1 − colour)` and alpha `Ad × (1 − As)`
+      the colors, as GameMaker draws onto a surface: over `color × As + beneath × (1 −
+      As)` and alpha `As² + Ad × (1 − As)`; add `color × As + beneath` and alpha `As² +
+      Ad`; subtract `beneath × (1 − color)` and alpha `Ad × (1 − As)`
 
-  Every canvas pixel whose centre falls inside the turned and scaled picture takes the
+  Every canvas pixel whose center falls inside the turned and scaled picture takes the
   nearest picture pixel, laid over the canvas as `over/2` lays one pixel over another —
-  or, with `mode: :add`, its colour times its alpha added to the canvas's, each channel
+  or, with `mode: :add`, its color times its alpha added to the canvas's, each channel
   at most 255, as GameMaker's additive blend mode adds it — or, with `mode: :subtract`,
-  each canvas channel times one less the picture's colour times its alpha, the canvas's
+  each canvas channel times one less the picture's color times its alpha, the canvas's
   alpha kept, as GameMaker's `bm_subtract` takes it away.
   Pixels outside the canvas are dropped. `native: false` draws in Elixir where the C
   library is loaded.
@@ -349,17 +349,17 @@ defmodule Cauldron2D.Blend do
     base_alpha = ba / 255.0
     kind = trunc(mode - 10.0)
 
-    colours =
+    colors =
       for {above, beneath, tint} <- Enum.zip([[tr, tg, tb], [br, bg, bb], Tuple.to_list(blend)]),
           into: <<>> do
-        colour = above / 255.0 * tint
+        color = above / 255.0 * tint
         beneath = beneath / 255.0
 
         result =
           case kind do
-            2 -> beneath * (1.0 - colour)
-            1 -> colour * top_alpha + beneath
-            _ -> colour * top_alpha + beneath * (1.0 - top_alpha)
+            2 -> beneath * (1.0 - color)
+            1 -> color * top_alpha + beneath
+            _ -> color * top_alpha + beneath * (1.0 - top_alpha)
           end
 
         <<byte(result * 255.0)>>
@@ -372,7 +372,7 @@ defmodule Cauldron2D.Blend do
         _ -> top_alpha * top_alpha + base_alpha * (1.0 - top_alpha)
       end
 
-    colours <> <<byte(alpha * 255.0)>>
+    colors <> <<byte(alpha * 255.0)>>
   end
 
   defp laid(

@@ -27,14 +27,27 @@ defmodule Cauldron.Audio do
       no-op returning `:ok`. `on?/1` reports which.
     * An event is any term the table knows, or `{event, {x, y}}` placing it. With a listener set, a placed event is
       scaled by its distance — full within one tile, silent at `:earshot` tiles — and
-      panned by its side; an unplaced one plays at full level, centred.
+      panned by its side; an unplaced one plays at full level, centered.
     * `keyed/4`, `moved/2` and `stopped/2` build events for sounds that keep sounding under
       a key: one replaces another under the same key, and each is placed again when the
       listener moves, when `moved/2` moves it, and when the effects level changes.
     * The stage sounds at most `:voices` sounds at once and lets the oldest go past that;
       a game sets it through `Cauldron.Client.Game` `audio/0`.
-    * Effects and music have separate levels, set by `levels/3`; a `muted/1` event
-      silences both until another lets them sound.
+    * Sound goes to four buses (`Cauldron.Audio.Buses`): `:music`, `:effects`, `:voice`
+      and `:ambience`. The sound table may answer `{bus, sound}` to put a sound on
+      `:voice` or `:ambience`; anything else is on `:effects`. `levels/3` sets the effects
+      and music levels and `bus_levels/2` any of the four; a `muted/1` event silences them
+      all until another lets them sound.
+    * A sound on one bus ducks others by the instance's ducking rules (`:ducks`; by
+      default music 9 dB and ambience 6 dB under voice), easing down and back.
+    * `ambience/1` builds the event that sets the ambience zones: each loops its sound on
+      the `:ambience` bus while the listener is inside, fading at its edges.
+    * A music cue (`Cauldron.Audio.Music.cue/2`) may carry `:snapshot`, put in force as
+      `snapshot/2` would when it differs from the one in force.
+    * `snapshot/2` sets a named mood's bus levels and low-pass cutoffs. A cutoff applies to
+      every sound started on that bus afterwards, to a held loop at once (crossfading to
+      the filtered sound), and to the music's layers. A voice with a high-pass or
+      band-pass filter of its own keeps it, without the snapshot's low-pass.
     * Beds are keyed by a string. A render runs once, in a task, and is kept in memory and
       on disk in the music directory (`cache_dir/0` by default); a bed finishing after another key was asked for is
       dropped. A render that raises is logged and never plays.
@@ -46,7 +59,7 @@ defmodule Cauldron.Audio do
 
   require Logger
 
-  alias Cauldron.Audio.{Keyed, Music, Rendered, Sample, Voice}
+  alias Cauldron.Audio.{Buses, Keyed, Music, Rendered, Sample, Voice}
   alias TuningFork.{Cache, Mixer, Stage}
 
   @bed {__MODULE__, :bed}
@@ -99,7 +112,7 @@ defmodule Cauldron.Audio do
       `Cauldron.Client.Game.music_dir/1`. Default `cache_dir/0`
     * `:static_music` — play the first section cued and nothing after, rendered once
       and looped; see `Cauldron.Audio.Music`. Default `false`
-    * `:parallel` — synthesise the music's voices on every core, for one player on a
+    * `:parallel` — synthesize the music's voices on every core, for one player on a
       machine of their own (the terminal, the desktop); a server with many players
       leaves it off. Default `false`
     * `:rate`, `:channels`, `:chunk`, `:voices`, `:lead`, `:fx` — the stage's settings.
@@ -156,7 +169,7 @@ defmodule Cauldron.Audio do
   `at` is one of:
 
     * `{x, y}` — placed against the listener, and placed again when the listener moves
-    * `nil` — full level, centred
+    * `nil` — full level, centered
     * `{:level, gain, pan}` — the game's own level, `gain` 0.0 upward and `pan` from
       `-1.0` left to `1.0` right; the listener does not move it, `moved/2` does
 
@@ -181,7 +194,8 @@ defmodule Cauldron.Audio do
       at: at!(at),
       fade: Keyword.get(opts, :fade, 0.05) / 1,
       loop: Keyword.get(opts, :loop, false),
-      music: Keyword.get(opts, :music, false)
+      music: Keyword.get(opts, :music, false),
+      bus: Keyword.get(opts, :bus)
     }
   end
 
@@ -209,6 +223,18 @@ defmodule Cauldron.Audio do
   def streamed(key, pcm, rate, at \\ nil) when is_binary(pcm) and is_integer(rate) and rate > 0,
     do: %Keyed{action: :stream, key: key, name: {pcm, rate}, at: at!(at)}
 
+  @doc """
+  The event that sets the ambience zones to `zones`, each `%{key: term, sound: name, box:
+  {x1, y1, x2, y2}, fade: tiles}`. A zone's sound loops on the `:ambience` bus while the
+  listener is inside its box: at full level `fade` tiles (default 2.0) in from its edges,
+  quieter nearer them, silent outside. Zones left out of the list stop; without a
+  listener none sounds.
+
+      Audio.play(audio, [Audio.ambience([%{key: :river, sound: :water, box: {38.0, 0.0, 40.0, 36.0}, fade: 3.0}])])
+  """
+  @spec ambience([map()]) :: {module(), :ambience, [map()]}
+  def ambience(zones) when is_list(zones), do: {__MODULE__, :ambience, Enum.map(zones, &zone!/1)}
+
   @doc "The event that lets the sound under `key` go over `fade` seconds, default 0.05."
   @spec stopped(term(), number()) :: Keyed.t()
   def stopped(key, fade \\ 0.05), do: %Keyed{action: :stop, key: key, fade: fade / 1}
@@ -221,6 +247,19 @@ defmodule Cauldron.Audio do
   @doc "Set the effects and music levels, each 0.0 to 1.0."
   @spec levels(instance(), number(), number()) :: :ok
   def levels(audio \\ __MODULE__, sfx, music), do: cast(audio, {:levels, sfx / 1, music / 1})
+
+  @doc "Set the levels of any of the buses `:music`, `:effects`, `:voice` and `:ambience`, each 0.0 to 1.0."
+  @spec bus_levels(instance(), %{Buses.bus() => number()}) :: :ok
+  def bus_levels(audio \\ __MODULE__, levels) when is_map(levels),
+    do: cast(audio, {:bus_levels, levels})
+
+  @doc """
+  Put `spec` in force as the buses' snapshot: per bus a `:level` scaling the set one and a
+  low-pass `:cutoff` in hertz, as `%{music: [level: 0.5, cutoff: 1200], effects:
+  [cutoff: 900]}`. `nil` clears it.
+  """
+  @spec snapshot(instance(), map() | nil) :: :ok
+  def snapshot(audio \\ __MODULE__, spec), do: cast(audio, {:snapshot, spec})
 
   @doc """
   Play `score` on a loop, live or from a render, under `key`.
@@ -266,6 +305,12 @@ defmodule Cauldron.Audio do
   @doc false
   def rate(audio), do: GenServer.call(audio, :rate)
 
+  defp zone!(%{key: _key, sound: _sound, box: {x1, y1, x2, y2}} = zone)
+       when is_number(x1) and is_number(y1) and is_number(x2) and is_number(y2),
+       do: Map.put_new(zone, :fade, 2.0)
+
+  defp zone!(zone), do: raise(ArgumentError, "not an ambience zone: #{inspect(zone)}")
+
   defp at!(nil), do: nil
   defp at!({x, y} = at) when is_number(x) and is_number(y), do: at
 
@@ -298,16 +343,12 @@ defmodule Cauldron.Audio do
       channels: channels,
       sounds: Keyword.get(opts, :sounds, fn _event -> nil end),
       mode: Keyword.get(opts, :mode),
-      sfx: Keyword.get(opts, :sfx, @sfx) / 1,
-      music:
-        heard_music(
-          Keyword.get(opts, :master, :none),
-          Keyword.get(opts, :sfx, @sfx),
-          Keyword.get(opts, :music, @music)
-        ),
+      buses: buses(opts),
+      bus_timer: nil,
+      snapshot: nil,
+      ambience: [],
+      music: 0.0,
       master: Keyword.get(opts, :master, :none),
-      set: %{sfx: Keyword.get(opts, :sfx, @sfx) / 1, music: Keyword.get(opts, :music, @music) / 1},
-      muted?: false,
       recordings: Keyword.get(opts, :recordings, fn _event -> nil end),
       music_keys: %{},
       earshot: Keyword.get(opts, :earshot, 30.0) / 1,
@@ -320,8 +361,20 @@ defmodule Cauldron.Audio do
       music_director: Music.new(static: Keyword.get(opts, :static_music, false))
     }
 
+    state = %{state | music: music_level(state)}
     if stage, do: Stage.bed_gain(stage, state.music)
     {:ok, state}
+  end
+
+  defp buses(opts) do
+    levels = %{
+      effects: Keyword.get(opts, :sfx, @sfx),
+      music: Keyword.get(opts, :music, @music),
+      voice: Keyword.get(opts, :voice, 1.0),
+      ambience: Keyword.get(opts, :ambience, 0.7)
+    }
+
+    Buses.new([levels: levels] ++ Keyword.take(opts, [:ducks, :attack, :release]))
   end
 
   defp open_stage(opts, rate, channels) do
@@ -381,6 +434,7 @@ defmodule Cauldron.Audio do
   def handle_call(:rate, _from, state), do: {:reply, {state.rate, state.channels}, state}
 
   def handle_call({:music, request}, _from, state) do
+    state = cue_snapshot(state, request)
     {reply, director} = Music.handle(request, state.music_director, self(), state)
     {:reply, reply, %{state | music_director: director}}
   end
@@ -389,19 +443,27 @@ defmodule Cauldron.Audio do
   def handle_cast(_message, %{stage: nil} = state), do: {:noreply, state}
 
   def handle_cast({:listener, pos}, state),
-    do: {:noreply, replaced(%{state | listener: pos}, :placed)}
+    do: {:noreply, %{state | listener: pos} |> replaced(:placed) |> ambient()}
 
   def handle_cast({:play, events}, state) do
     {:noreply, Enum.reduce(events, state, &heard(&2, &1))}
   end
 
   def handle_cast({:play_voice, voice}, state) do
-    Stage.play_pcm(state.stage, rendered(state, voice, state.sfx, 0.0))
+    pcm = rendered(state, voice, level(state, :effects), 0.0, Buses.cutoff(state.buses, :effects))
+    Stage.play_pcm(state.stage, pcm)
     {:noreply, state}
   end
 
   def handle_cast({:levels, sfx, music}, state),
-    do: {:noreply, leveled(%{state | set: %{sfx: sfx, music: music}})}
+    do:
+      {:noreply,
+       leveled(%{state | buses: Buses.set_levels(state.buses, %{effects: sfx, music: music})})}
+
+  def handle_cast({:bus_levels, levels}, state),
+    do: {:noreply, leveled(%{state | buses: Buses.set_levels(state.buses, levels)})}
+
+  def handle_cast({:snapshot, spec}, state), do: {:noreply, snapshotted(state, spec)}
 
   def handle_cast({:play_piece, key, score, opts}, state) do
     mode = resolve_mode(Keyword.get(opts, :mode), state.mode)
@@ -450,6 +512,7 @@ defmodule Cauldron.Audio do
   end
 
   def handle_cast({:music, request}, state) do
+    state = cue_snapshot(state, request)
     {_reply, director} = Music.handle(request, state.music_director, self(), state)
     {:noreply, %{state | music_director: director}}
   end
@@ -460,6 +523,9 @@ defmodule Cauldron.Audio do
     if state.playing == key, do: Stage.bed(state.stage, pcm)
     {:noreply, state}
   end
+
+  def handle_info(:buses, state),
+    do: {:noreply, leveled(%{state | buses: Buses.prune(state.buses, now()), bus_timer: nil})}
 
   def handle_info({:music, message}, state) do
     director = Music.handle_info(message, state.music_director, self(), state)
@@ -529,17 +595,25 @@ defmodule Cauldron.Audio do
 
   defp sound(state, {name, {x, y}}) when is_number(x) and is_number(y) do
     case placement(state, {x, y}) do
-      :silent -> :ok
-      {gain, pan} -> emit(state, lookup(state, name), state.sfx * gain, pan)
+      :silent -> state
+      {gain, pan} -> emit(state, lookup(state, name), gain, pan)
     end
   end
 
-  defp sound(state, name), do: emit(state, lookup(state, name), state.sfx, 0.0)
+  defp sound(state, name), do: emit(state, lookup(state, name), 1.0, 0.0)
 
   defp heard(state, %Keyed{action: :play} = event), do: keyed_play(state, event)
 
-  defp heard(state, %Keyed{action: :stream, key: key, name: {pcm, rate}, at: at}) do
-    sounding = %{at: at, own: 0.0, until: :held, music?: false}
+  defp heard(state, %Keyed{action: :stream, key: key, name: {pcm, rate}, at: at} = event) do
+    sounding = %{
+      at: at,
+      own: 0.0,
+      until: :held,
+      music?: false,
+      bus: event.bus || :effects,
+      voice: nil
+    }
+
     {gain, pan} = keyed_place(state, sounding)
     Stage.feed(state.stage, key, pcm, rate, gain: gain, pan: pan)
     %{state | keyed: state |> current_keyed() |> Map.put(key, sounding)}
@@ -572,28 +646,128 @@ defmodule Cauldron.Audio do
 
   defp heard(state, %Keyed{action: :stop, key: key, fade: fade}) do
     Stage.release(state.stage, key, fade)
-    %{state | keyed: Map.delete(state.keyed, key)}
+    buses = Buses.stop(state.buses, key, now())
+    timed(%{state | keyed: Map.delete(state.keyed, key), buses: buses})
   end
 
-  defp heard(state, {__MODULE__, :muted, on?}), do: leveled(%{state | muted?: on?})
+  defp heard(state, {__MODULE__, :ambience, zones}) do
+    kept = MapSet.new(zones, &{:ambience, &1.key})
 
-  defp heard(state, event) do
-    sound(state, event)
-    state
+    state =
+      Enum.reduce(state.ambience, state, fn zone, state ->
+        key = {:ambience, zone.key}
+        if MapSet.member?(kept, key), do: state, else: heard(state, stopped(key, 0.6))
+      end)
+
+    ambient(%{state | ambience: zones})
   end
 
-  defp leveled(%{set: %{sfx: sfx, music: music}} = state) do
-    {sfx, music} =
-      if state.muted?, do: {0.0, 0.0}, else: {sfx, heard_music(state.master, sfx, music)}
+  defp heard(state, {__MODULE__, :muted, on?}),
+    do: leveled(%{state | buses: Buses.mute(state.buses, on?)})
 
+  defp heard(state, event), do: sound(state, event)
+
+  defp leveled(state) do
+    music = music_level(state)
     Stage.bed_gain(state.stage, music)
-    state = replaced(%{state | sfx: sfx, music: music})
+    state = replaced(%{state | music: music})
     {:ok, director} = Music.handle({:level, music}, state.music_director, self(), state)
-    %{state | music_director: director}
+    timed(%{state | music_director: director})
   end
 
-  defp heard_music(:sfx, sfx, music), do: music * sfx / 1
-  defp heard_music(:none, _sfx, music), do: music / 1
+  defp timed(state) do
+    if state.bus_timer, do: Process.cancel_timer(state.bus_timer)
+
+    case Buses.next_change(state.buses, now()) do
+      nil -> %{state | bus_timer: nil}
+      ms -> %{state | bus_timer: Process.send_after(self(), :buses, max(ms, 1))}
+    end
+  end
+
+  defp level(state, bus), do: Buses.level(state.buses, bus, now())
+
+  defp music_level(%{master: :sfx} = state),
+    do: level(state, :music) * Buses.set_level(state.buses, :effects)
+
+  defp music_level(state), do: level(state, :music)
+
+  defp ducked(state, bus, lasting) do
+    buses = Buses.sound(state.buses, bus, lasting, now())
+    if buses == state.buses, do: state, else: leveled(%{state | buses: buses})
+  end
+
+  defp cue_snapshot(state, {:cue, %{snapshot: spec}}) when spec != state.snapshot,
+    do: snapshotted(%{state | snapshot: spec}, spec)
+
+  defp cue_snapshot(state, _request), do: state
+
+  defp ambient(state) do
+    Enum.reduce(state.ambience, state, fn zone, state ->
+      key = {:ambience, zone.key}
+      gain = inside(state.listener, zone)
+      playing? = Map.has_key?(current_keyed(state), key)
+
+      cond do
+        gain > 0 and playing? ->
+          heard(state, moved(key, {:level, gain, 0.0}))
+
+        gain > 0 ->
+          heard(
+            state,
+            keyed(key, zone.sound, {:level, gain, 0.0}, loop: true, bus: :ambience, fade: 0.4)
+          )
+
+        playing? ->
+          heard(state, stopped(key, 0.6))
+
+        true ->
+          state
+      end
+    end)
+  end
+
+  defp inside(nil, _zone), do: 0.0
+
+  defp inside({x, y}, %{box: {x1, y1, x2, y2}, fade: fade}) do
+    depth = Enum.min([x - x1, x2 - x, y - y1, y2 - y])
+
+    cond do
+      depth <= 0 -> 0.0
+      fade <= 0 -> 1.0
+      true -> min(depth / fade, 1.0)
+    end
+  end
+
+  defp snapshotted(state, spec) do
+    before = state.buses
+    state = %{state | buses: Buses.snapshot(state.buses, spec)}
+    refilter(state, before)
+    cap = Buses.cutoff(state.buses, :music)
+    {:ok, director} = Music.handle({:cap, cap}, state.music_director, self(), state)
+    leveled(%{state | music_director: director})
+  end
+
+  defp refilter(state, before) do
+    for {key, %{voice: %TuningFork.Voice{} = voice, bus: bus} = sounding} <- current_keyed(state),
+        Buses.cutoff(before, bus) != Buses.cutoff(state.buses, bus) do
+      {gain, pan} = keyed_place(state, sounding)
+      filtered = filtered(voice, Buses.cutoff(state.buses, bus))
+      Stage.hold(state.stage, key, filtered, gain: gain, pan: pan, fade: 0.3)
+    end
+  end
+
+  defp bussed({bus, sound}) when bus in [:effects, :voice, :ambience], do: {bus, sound}
+  defp bussed(sound), do: {:effects, sound}
+
+  defp filtered(voice, nil), do: voice
+
+  defp filtered(%TuningFork.Voice{filter: nil} = voice, hz),
+    do: %{voice | filter: TuningFork.Filter.new(hz: hz, q: 0.7, poles: 2)}
+
+  defp filtered(%TuningFork.Voice{filter: %{kind: :lowpass} = filter} = voice, hz),
+    do: %{voice | filter: %{filter | hz: min(filter.hz, hz / 1)}}
+
+  defp filtered(voice, _hz), do: voice
 
   defp keyed_play(state, %Keyed{music: true, key: key, name: name, at: at}) do
     case recording(state, name) do
@@ -614,44 +788,54 @@ defmodule Cauldron.Audio do
     end
   end
 
-  defp keyed_play(state, %Keyed{
-         key: key,
-         name: name,
-         at: at,
-         fade: fade,
-         loop: loop,
-         music: music?
-       }) do
+  defp keyed_play(state, %Keyed{name: name} = event) do
     case lookup(state, name) do
       nil ->
         state
 
-      %TuningFork.Voice{sample: %TuningFork.Sample{} = sample} = voice when loop ->
-        sounding = %{at: at, own: voice.pan, until: :held, music?: music?}
-        {gain, pan} = keyed_place(state, sounding)
-
-        Stage.hold(state.stage, key, %{voice | sample: round_and_round(sample)},
-          gain: gain,
-          pan: pan,
-          fade: fade
-        )
-
-        %{state | keyed: state |> current_keyed() |> Map.put(key, sounding)}
-
-      sound ->
-        {mono, own} = clip(state, sound)
-
-        sounding = %{
-          at: at,
-          own: own,
-          until: now() + div(byte_size(mono) * 500, state.rate),
-          music?: music?
-        }
-
-        {gain, pan} = keyed_place(state, sounding)
-        Stage.play_pcm(state.stage, mono, key: key, gain: gain, pan: pan, fade: fade)
-        %{state | keyed: state |> current_keyed() |> Map.put(key, sounding)}
+      found ->
+        {table_bus, sound} = bussed(found)
+        keyed_sound(state, event, event.bus || table_bus, sound)
     end
+  end
+
+  defp keyed_sound(
+         state,
+         %Keyed{loop: true} = event,
+         bus,
+         %TuningFork.Voice{sample: %TuningFork.Sample{} = sample} = voice
+       ) do
+    voice = %{voice | sample: round_and_round(sample)}
+
+    sounding = %{
+      at: event.at,
+      own: voice.pan,
+      until: :held,
+      music?: event.music,
+      bus: bus,
+      voice: voice
+    }
+
+    {gain, pan} = keyed_place(state, sounding)
+    filtered = filtered(voice, Buses.cutoff(state.buses, bus))
+    Stage.hold(state.stage, event.key, filtered, gain: gain, pan: pan, fade: event.fade)
+
+    %{state | keyed: state |> current_keyed() |> Map.put(event.key, sounding)}
+    |> ducked(bus, {:held, event.key})
+  end
+
+  defp keyed_sound(state, %Keyed{loop: true} = event, bus, sound),
+    do: keyed_sound(state, event, bus, looped(state, sound))
+
+  defp keyed_sound(state, event, bus, sound) do
+    {mono, own} = clip(state, sound, Buses.cutoff(state.buses, bus))
+    until = now() + div(byte_size(mono) * 500, state.rate)
+    sounding = %{at: event.at, own: own, until: until, music?: event.music, bus: bus, voice: nil}
+    {gain, pan} = keyed_place(state, sounding)
+    Stage.play_pcm(state.stage, mono, key: event.key, gain: gain, pan: pan, fade: event.fade)
+
+    %{state | keyed: state |> current_keyed() |> Map.put(event.key, sounding)}
+    |> ducked(bus, {:until, until})
   end
 
   defp keyed_place(state, %{at: at, own: own} = sounding) do
@@ -674,8 +858,8 @@ defmodule Cauldron.Audio do
     FunctionClauseError -> nil
   end
 
-  defp level_of(state, %{music?: true}), do: state.music
-  defp level_of(state, _sounding), do: state.sfx
+  defp level_of(state, %{music?: true}), do: music_level(state)
+  defp level_of(state, sounding), do: level(state, Map.get(sounding, :bus, :effects))
 
   defp replaced(state, which \\ :all) do
     keyed = current_keyed(state)
@@ -710,6 +894,12 @@ defmodule Cauldron.Audio do
         do: {key, sounding}
   end
 
+  defp looped(state, sound) do
+    {mono, own} = clip(state, sound, nil)
+    sample = Sample.from_pcm(mono, rate: state.rate)
+    TuningFork.Voice.new(sample: sample, gain: 1.0, pan: own)
+  end
+
   defp round_and_round(%TuningFork.Sample{loop: {_from, _to}} = sample), do: sample
 
   defp round_and_round(%TuningFork.Sample{} = sample),
@@ -717,20 +907,25 @@ defmodule Cauldron.Audio do
 
   defp now, do: System.monotonic_time(:millisecond)
 
-  defp clip(state, %TuningFork.Voice{} = voice),
-    do: {voice |> Rendered.fetch(state.rate) |> Mixer.scale(voice.gain), voice.pan}
+  defp clip(state, %TuningFork.Voice{} = voice, cutoff),
+    do: {voice |> mono(state, cutoff) |> Mixer.scale(voice.gain), voice.pan}
 
-  defp clip(state, run) when is_list(run) do
+  defp clip(state, run, cutoff) when is_list(run) do
     mono =
       run
       |> Enum.map(fn {delay, voice} ->
         Mixer.silence(div(delay * state.rate, 1_000), 1) <>
-          (voice |> Rendered.fetch(state.rate) |> Mixer.scale(voice.gain))
+          (voice |> mono(state, cutoff) |> Mixer.scale(voice.gain))
       end)
       |> Mixer.mix()
 
     {mono, 0.0}
   end
+
+  defp mono(voice, state, nil), do: Rendered.fetch(voice, state.rate)
+
+  defp mono(voice, state, hz),
+    do: voice |> Rendered.fetch(state.rate) |> Music.lowpass(hz, state.rate, 1)
 
   defp lookup(state, name) do
     state.sounds.(name)
@@ -754,22 +949,36 @@ defmodule Cauldron.Audio do
     end
   end
 
-  defp emit(_state, nil, _gain, _pan), do: :ok
+  defp emit(state, nil, _gain, _pan), do: state
 
-  defp emit(state, %TuningFork.Voice{} = voice, gain, pan),
-    do: Stage.play_pcm(state.stage, rendered(state, voice, gain, pan))
-
-  defp emit(state, run, gain, pan) when is_list(run) do
-    stage = state.stage
-
-    Enum.each(run, fn {delay, voice} ->
-      after_delay(stage, rendered(state, voice, gain, pan), delay)
-    end)
+  defp emit(state, found, gain, pan) do
+    {bus, sound} = bussed(found)
+    cutoff = Buses.cutoff(state.buses, bus)
+    ms = emitted(state, sound, gain * level(state, bus), pan, cutoff)
+    ducked(state, bus, {:until, now() + ms})
   end
 
-  defp rendered(state, voice, gain, pan) do
+  defp emitted(state, %TuningFork.Voice{} = voice, gain, pan, cutoff) do
+    pcm = rendered(state, voice, gain, pan, cutoff)
+    Stage.play_pcm(state.stage, pcm)
+    div(byte_size(pcm) * 500, state.rate * state.channels)
+  end
+
+  defp emitted(state, run, gain, pan, cutoff) when is_list(run) do
+    stage = state.stage
+
+    run
+    |> Enum.map(fn {delay, voice} ->
+      pcm = rendered(state, voice, gain, pan, cutoff)
+      after_delay(stage, pcm, delay)
+      delay + div(byte_size(pcm) * 500, state.rate * state.channels)
+    end)
+    |> Enum.max(fn -> 0 end)
+  end
+
+  defp rendered(state, voice, gain, pan, cutoff) do
     voice
-    |> Rendered.fetch(state.rate)
+    |> mono(state, cutoff)
     |> Mixer.scale(voice.gain * gain)
     |> Mixer.pan(max(-1.0, min(1.0, voice.pan + pan)), state.channels)
   end

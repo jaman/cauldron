@@ -136,7 +136,7 @@ defmodule Parade.Client do
       focus: {me.mover.x, me.mover.y},
       bounds: Legend.size(),
       cell: &Legend.cell/1,
-      eye: Art.walker(me.mover.colour, false),
+      eye: Art.walker(me.mover.color, false),
       movers: Enum.map(view.movers, &mover(&1, view.elapsed)),
       volumes: view.volumes,
       labels: way(me.route)
@@ -153,7 +153,7 @@ defmodule Parade.Client do
 
   defp mover(mover, elapsed),
     do:
-      {Art.walker(mover.colour, Game.walking?(mover, elapsed)), {mover.x, mover.y}, mover.heading}
+      {Art.walker(mover.color, Game.walking?(mover, elapsed)), {mover.x, mover.y}, mover.heading}
 
   @impl true
   def hud(%{me: nil}), do: [["watching"]]
@@ -171,7 +171,7 @@ defmodule Parade.Client do
     Spell.kinds()
     |> Enum.with_index(1)
     |> Enum.flat_map(fn {kind, index} ->
-      [{"#{index} ", {150, 150, 165}}, {"#{Spell.name(kind)}  ", Spell.colour(kind)}]
+      [{"#{index} ", {150, 150, 165}}, {"#{Spell.name(kind)}  ", Spell.color(kind)}]
     end)
   end
 
@@ -191,7 +191,7 @@ defmodule Parade.Client do
        [
          %{art: :walker_crimson, name: "you", text: "walk with the arrows; Tab changes the view"},
          %{art: :walker_forest, name: "knight", text: "crosses the yard on its own"},
-         %{art: :pillar, name: "pillar", text: "two storeys of stone"},
+         %{art: :pillar, name: "pillar", text: "two stories of stone"},
          %{
            art: :walker_amber,
            name: "spells",

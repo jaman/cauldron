@@ -79,6 +79,7 @@ class Renderer {
   void stop();
   void submit(Batch batch);
   void resize(uint32_t width, uint32_t height);
+  void mark_dirty();
   void request_capture(bool generated, CaptureReply reply);
   void start_stream(CaptureReply reply, uint32_t ahead, float fps);
   void stop_stream();
@@ -90,14 +91,16 @@ class Renderer {
 
  private:
   void run();
-  bool offscreen_frame_due(uint64_t &signals);
-  void wait_offscreen(uint64_t signals);
+  bool frame_due(uint64_t &signals, double now);
+  void wait_until_due(uint64_t signals);
   void schedule_stream_frame();
   void signal_locked();
+  void clear_cached_scene_accel();
+  uint32_t settle_count_for(const FrameInputs &inputs) const;
   cg_buffer *take_readback(uint64_t size, const char *label);
   void keep_readback(cg_buffer *readback, uint64_t size);
-  bool draw_frame();
-  void take_batches();
+  bool draw_frame(bool resized);
+  bool take_batches();
   std::vector<CaptureRequest> take_capture_requests();
   void start_capture(cg_cmd *cmd, const FrameInputs &inputs, std::vector<CaptureRequest> requests);
   void start_generated_capture(cg_cmd *cmd, std::vector<CaptureReply> replies);
@@ -164,6 +167,12 @@ class Renderer {
   std::pair<uint32_t, uint32_t> previous_size_;
   std::unordered_map<uint32_t, Mat4> previous_models_;
   std::atomic<uint64_t> frames_drawn_{0};
+  bool dirty_ = true;
+  uint32_t settle_frames_ = 0;
+  bool motion_pending_ = false;
+  cg_accel *cached_scene_accel_ = nullptr;
+  std::vector<cg_accel_instance> cached_traced_;
+  bool tlas_invalidated_ = true;
 };
 
 double now_seconds();

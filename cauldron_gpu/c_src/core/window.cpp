@@ -40,6 +40,7 @@ void dispatch(const SDL_Event &event) {
 
 void *window_thread(void *) {
   SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "0");
+  SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
   if (!SDL_Init(SDL_INIT_VIDEO)) {
     set_state(ThreadState::Failed, SDL_GetError());
     return nullptr;

@@ -177,7 +177,7 @@ defmodule Cauldron2D.Native.Pad do
   end
 
   @doc """
-  The buttons a padmap holds an action with, each labelled with its own name and the
+  The buttons a padmap holds an action with, each labeled with its own name and the
   action's in capitals (`"A JUMP"`), so a prompt that names the buttons can be followed,
   and `Start` as `"II"` when the client or the game puts something on it.
   """

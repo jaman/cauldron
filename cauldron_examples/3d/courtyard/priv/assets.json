@@ -23,7 +23,7 @@
       ],
       "id": "cobblestone_floor_08"
     },
-    "licence": "CC0 1.0, Poly Haven (polyhaven.com)",
+    "license": "CC0 1.0, Poly Haven (polyhaven.com)",
     "models": [
       {
         "files": [
@@ -879,7 +879,7 @@
     "directory_sha256": "c3fb444c023bfa84772743e57f8ce8c738c7c770a800ab6a3539f27abb4b6c14",
     "directory_size": 20835,
     "gltf": "main_sponza/NewSponza_Main_glTF_003.gltf",
-    "licence": "Creative Commons Attribution, Intel Corporation (Intel Sponza, intel.com/content/www/us/en/developer/topic-technology/graphics-research/samples.html)",
+    "license": "Creative Commons Attribution, Intel Corporation (Intel Sponza, intel.com/content/www/us/en/developer/topic-technology/graphics-research/samples.html)",
     "sizes": [2048,1024],
     "url": "https://cdrdv2.intel.com/v1/dl/getContent/830833",
     "zip_size": 3987608266
@@ -888,7 +888,7 @@
     "file": "AvatarSample_D_Darkness.vrm",
     "file_sha256": "037951ea624ff5ab8ef302e00abe74edfe823f381f009a8455f962e62357d42a",
     "file_size": 21043628,
-    "licence": "CC0 1.0, VRoid Project (pixiv): AvatarSample_D Darkness, from opengameart.org/content/vroid-studio-cc0-models",
+    "license": "CC0 1.0, VRoid Project (pixiv): AvatarSample_D Darkness, from opengameart.org/content/vroid-studio-cc0-models",
     "sha256": "330ab409443e5144daba925fd9ac1e18b3b7c1fa4762ba6e8fa122a376027fa1",
     "size": 17205973,
     "url": "https://opengameart.org/sites/default/files/avatarsample_d_darkness.zip"

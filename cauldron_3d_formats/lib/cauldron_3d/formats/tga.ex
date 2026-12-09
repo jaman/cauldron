@@ -1,7 +1,7 @@
 defmodule Cauldron3D.Formats.Tga do
   @moduledoc """
-  Truevision TGA pictures read into RGBA `Cauldron3D.Texture`s: colour-mapped,
-  true-colour (24 or 32 bits) and greyscale, plain or run-length encoded, stored either
+  Truevision TGA pictures read into RGBA `Cauldron3D.Texture`s: color-mapped,
+  true-color (24 or 32 bits) and grayscale, plain or run-length encoded, stored either
   way up.
 
       {:ok, texture} = Cauldron3D.Formats.Tga.parse(File.read!("gfx/env/desertup.tga"))
@@ -21,12 +21,12 @@ defmodule Cauldron3D.Formats.Tga do
 
     with <<_id::binary-size(^id_length), map::binary-size(^map_bytes), data::binary>> <- rest,
          {:ok, raw} <- unpack(data, type, width * height, div(bits + 7, 8)) do
-      colours = colour_map(map, map_first, map_bits)
+      colors = color_map(map, map_first, map_bits)
 
       pixels =
         for <<pixel::binary-size(div(^bits + 7, 8)) <- raw>>,
           into: <<>>,
-          do: rgba(pixel, type, colours)
+          do: rgba(pixel, type, colors)
 
       top_down? = Bitwise.band(descriptor, 0x20) != 0
 
@@ -73,9 +73,9 @@ defmodule Cauldron3D.Formats.Tga do
 
   defp runs(_data, _left, _size, _acc), do: :error
 
-  defp colour_map(<<>>, _first, _bits), do: nil
+  defp color_map(<<>>, _first, _bits), do: nil
 
-  defp colour_map(map, first, bits) do
+  defp color_map(map, first, bits) do
     size = div(bits + 7, 8)
     entries = for <<entry::binary-size(^size) <- map>>, do: rgba(entry, 2, nil)
     {first, List.to_tuple(entries)}
@@ -87,10 +87,10 @@ defmodule Cauldron3D.Formats.Tga do
       else: <<0, 0, 0, 255>>
   end
 
-  defp rgba(<<grey>>, _type, _colours), do: <<grey, grey, grey, 255>>
-  defp rgba(<<grey, alpha>>, type, _colours) when type in [3, 11], do: <<grey, grey, grey, alpha>>
+  defp rgba(<<gray>>, _type, _colors), do: <<gray, gray, gray, 255>>
+  defp rgba(<<gray, alpha>>, type, _colors) when type in [3, 11], do: <<gray, gray, gray, alpha>>
 
-  defp rgba(<<low, high>>, _type, _colours) do
+  defp rgba(<<low, high>>, _type, _colors) do
     value = high * 256 + low
     r = (Bitwise.band(Bitwise.bsr(value, 10), 31) * 255) |> div(31)
     g = (Bitwise.band(Bitwise.bsr(value, 5), 31) * 255) |> div(31)
@@ -98,8 +98,8 @@ defmodule Cauldron3D.Formats.Tga do
     <<r, g, b, 255>>
   end
 
-  defp rgba(<<b, g, r>>, _type, _colours), do: <<r, g, b, 255>>
-  defp rgba(<<b, g, r, a>>, _type, _colours), do: <<r, g, b, a>>
+  defp rgba(<<b, g, r>>, _type, _colors), do: <<r, g, b, 255>>
+  defp rgba(<<b, g, r, a>>, _type, _colors), do: <<r, g, b, a>>
 
   defp flip(pixels, width, height) do
     row = width * 4

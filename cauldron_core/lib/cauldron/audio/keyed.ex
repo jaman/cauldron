@@ -11,9 +11,10 @@ defmodule Cauldron.Audio.Keyed do
       mono signed 16-bit little-endian samples at `rate`; blocks under one key play back to
       back whenever they arrive
 
-  `at` is `{x, y}` against the listener, `nil` for full level centred, or
+  `at` is `{x, y}` against the listener, `nil` for full level centered, or
   `{:level, gain, pan}` for a level the game works out itself. With `music` `true` the
-  music level scales it instead of the effects level.
+  music level scales it instead of the effects level. `bus` puts it on a bus
+  (`:effects`, `:voice` or `:ambience`) over the one the sound table gives.
   """
 
   @type position :: {number(), number()} | {:level, number(), number()} | nil
@@ -24,9 +25,10 @@ defmodule Cauldron.Audio.Keyed do
           at: position(),
           fade: float(),
           loop: boolean(),
-          music: boolean()
+          music: boolean(),
+          bus: Cauldron.Audio.Buses.bus() | nil
         }
 
   @enforce_keys [:action, :key]
-  defstruct [:action, :key, :name, :at, fade: 0.05, loop: false, music: false]
+  defstruct [:action, :key, :name, :at, :bus, fade: 0.05, loop: false, music: false]
 end

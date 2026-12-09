@@ -30,7 +30,7 @@ end
 | Module | What it reads |
 | --- | --- |
 | `Cauldron3D.Formats.Files` | Gathers a game's files from directories. It reads `pak0.pak`… archives, `.pk3` zips (zips inside zips too) and loose files. Later sources override earlier ones. Call `open/2`, then `read/2`, `read!/2`, `exists?/2` or `list/2`. |
-| `Cauldron3D.Formats.Bsp` | Reads map files into a `Cauldron3D.Bsp` and the entity text. It reads `BSP29`, `BSP2` and Half-Life's `BSP30`, with its own texture palettes and coloured lighting. |
+| `Cauldron3D.Formats.Bsp` | Reads map files into a `Cauldron3D.Bsp` and the entity text. It reads `BSP29`, `BSP2` and Half-Life's `BSP30`, with its own texture palettes and colored lighting. |
 | `Cauldron3D.Formats.Mdl` | Reads Quake models into a `Cauldron3D.Mesh`, with frame groups, effect flags and a box. `pose/3` picks the pose for a frame at a time. |
 | `Cauldron3D.Formats.Studio` | Reads Half-Life studio models (`.mdl` version 10). It reads bones, controllers, hitboxes, sequences and events, attachments, textures, skin families and meshes. It decodes the compressed animation to bone poses. |
 | `Cauldron3D.Formats.Spr` | Reads Quake and Half-Life sprites. |
@@ -39,10 +39,11 @@ end
 | `Cauldron3D.Formats.Wav` | Reads WAVE sounds to 16-bit PCM. |
 | `Cauldron3D.Formats.Entities` | Reads a map's entity text into one map of keys and values per entity. |
 | `Cauldron3D.Formats.Normals` | Holds the 162 vertex normals that Quake models index into. |
-| `Cauldron3D.Formats.Gltf` | Reads glTF 2.0 documents, `.gltf` (with buffers and images beside it or inline) and `.glb`: meshes as packed triangle lists, metallic-roughness materials, images, the scene's placed meshes with their world matrices, the node tree and skins. Coordinates stay glTF's: metres, +Y up. |
-| `Cauldron3D.Formats.Gltf.Rig` | Turns a document's nodes into one `Cauldron3D.Skeleton`, parents before children, for posing skinned meshes with `Cauldron3D.Skeleton.pose/3` and `Cauldron3D.SpringBones`. |
+| `Cauldron3D.Formats.Gltf` | Reads glTF 2.0 documents, `.gltf` (with buffers and images beside it or inline) and `.glb`: meshes as packed triangle lists, metallic-roughness materials, images, the scene's placed meshes with their world matrices, the node tree and skins. Coordinates stay glTF's: meters, +Y up. |
+| `Cauldron3D.Formats.Gltf.Rig` | Turns a document's nodes into one `Cauldron3D.Skeleton`, parents before children, for posing skinned meshes with `Cauldron3D.Skeleton.pose/3`, and as a `Sinew.Skeleton` for bone physics. |
 | `Cauldron3D.Formats.Gltf.Animations`, `Cauldron3D.Formats.Gltf.Clip` | Read a document's animation clips, and sample and blend them: the translations, rotations, scales and morph target weights a clip sets at a time, looped or not. `Gltf.Rig.pose_sample/3` poses a rig from a sample. Meshes carry their morph targets. |
-| `Cauldron3D.Formats.Vrm` | Reads the VRM 0.x avatar extension of a `.vrm` file: the humanoid bone names to their nodes, and the swinging bone chains as `Cauldron3D.SpringBones` chains. |
+| `Cauldron3D.Formats.Vrm` | Reads the VRM 0.x avatar extension of a `.vrm` file: the humanoid bone names to their nodes, and the swinging bone chains as `Sinew` spring rules. |
+| `Cauldron3D.Formats.Physics` | Reads the bone physics a document carries, its `SINEW_physics` rules or a VRM avatar's spring chains, as a `Sinew` body, and which clip to play with the physics run live. |
 
 ## Usage
 

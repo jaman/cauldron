@@ -13,7 +13,7 @@
 
 alias Cauldron2D.{Raster, Render, Shapes}
 
-# ---------------------------------------------------------------- colours
+# ---------------------------------------------------------------- colors
 
 grass = {134, 162, 114, 255}
 grass_dark = {123, 150, 104, 255}
@@ -85,7 +85,7 @@ texture = fn kind, base, dot ->
   end
 end
 
-flat = fn colour -> Raster.new(tile, tile, background: colour) end
+flat = fn color -> Raster.new(tile, tile, background: color) end
 
 river = 30..33
 bank = [29, 34]
@@ -181,7 +181,7 @@ tint = fn {r, g, b, _a}, light ->
   {round(min(255, r * light)), round(min(255, g * light)), round(min(255, b * light))}
 end
 
-# One pixel per map unit, shaded by the ground's steepness, coloured by its height.
+# One pixel per map unit, shaded by the ground's steepness, colored by its height.
 relief =
   for y <- 0..(high - 1), x <- 0..(wide - 1), into: <<>> do
     h = height.(x, y)
@@ -228,13 +228,13 @@ open_ops = open_things ++ open_rocks ++ [{:sprite, figure.(), %{position: {elem(
 stage_open = Render.render({wide, high}, open_ops, background: relief)
 
 # The window that streams cells: the load radius, the keep radius, and the cell edges
-# inside them. The player stands at the centre.
-dashed_circle = fn raster, {cx, cy}, radius, colour ->
+# inside them. The player stands at the center.
+dashed_circle = fn raster, {cx, cy}, radius, color ->
   Enum.reduce(0..719, raster, fn step, r ->
     angle = step * :math.pi() / 360.0
     x = round(cx + radius * :math.cos(angle))
     y = round(cy + radius * :math.sin(angle))
-    if rem(step, 6) < 3, do: Shapes.fill_rect(r, {x, y}, {x, y}, colour), else: r
+    if rem(step, 6) < 3, do: Shapes.fill_rect(r, {x, y}, {x, y}, color), else: r
   end)
 end
 

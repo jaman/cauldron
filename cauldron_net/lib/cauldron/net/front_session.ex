@@ -142,6 +142,14 @@ defmodule Cauldron.Net.FrontSession do
     %{front | settings: Map.merge(front.settings, %{sfx: sfx / 1, music: music / 1})}
   end
 
+  @doc "The voice and ambience levels (`Cauldron.Audio.bus_levels/2`)."
+  @spec bus_levels(t(), map()) :: t()
+  def bus_levels(front, levels) do
+    levels = Map.take(levels, [:voice, :ambience])
+    if front.audio, do: Audio.bus_levels(front.audio, levels)
+    %{front | settings: Map.merge(front.settings, levels)}
+  end
+
   @doc "Close the front, its drawer and its audio."
   @spec close(t()) :: :ok
   def close(front) do
@@ -172,7 +180,7 @@ defmodule Cauldron.Net.FrontSession do
   end
 
   defp went(_front, nil), do: []
-  defp went(front, :play), do: [go(played(front.flow))]
+  defp went(front, :play), do: [go(played(front))]
   defp went(_front, {:play, id}), do: [go(%{to: "world", id: to_string(id)})]
   defp went(front, :again), do: [go(again(front))]
 
@@ -181,12 +189,36 @@ defmodule Cauldron.Net.FrontSession do
 
   defp went(_front, :quit), do: [go(%{to: "quit"})]
   defp went(%{screen: :title}, :back), do: [go(%{to: "quit"})]
-  defp went(_front, :back), do: [go(%{to: "lobby"})]
+  defp went(front, :back), do: [go(%{to: home(front.flow)})]
 
   defp go(where), do: {"go", where}
 
-  defp played({:play, id, _opts}), do: %{to: "world", id: to_string(id)}
-  defp played(_flow), do: %{to: "lobby"}
+  defp played(%{flow: flow} = front) do
+    cond do
+      Start.lobby?(flow) ->
+        %{to: "lobby"}
+
+      match?({:play, id, _opts} when id != :first, flow) ->
+        %{to: "world", id: to_string(elem(flow, 1))}
+
+      true ->
+        %{to: "world", id: first_world(front)}
+    end
+  end
+
+  defp first_world(%{game: game, props: props}) do
+    case game.worlds(%{username: Map.get(props, :username)}) do
+      [first | _rest] -> to_string(first.id)
+      [] -> ""
+    end
+  end
+
+  defp home(flow) do
+    case Start.home(flow) do
+      :lobby -> "lobby"
+      _title_or_stop -> "title"
+    end
+  end
 
   defp again(%{props: %{outcome: %{next: :same_world}, world: id}}) when id != nil,
     do: %{to: "world", id: to_string(id)}
@@ -238,6 +270,8 @@ defmodule Cauldron.Net.FrontSession do
           sounds: game.sounds(),
           sfx: settings.sfx,
           music: settings.music,
+          voice: Map.get(settings, :voice, 1.0),
+          ambience: Map.get(settings, :ambience, 0.7),
           music_dir: Game.music_dir(game),
           rate: format.rate,
           channels: format.channels

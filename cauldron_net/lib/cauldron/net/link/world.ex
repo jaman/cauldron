@@ -71,7 +71,7 @@ defmodule Cauldron.Net.Link.World do
   def hud(%{closed: reason}), do: [[{"connection closed: #{inspect(reason)}", {255, 120, 120}}]]
 
   def hud(%{remote: %{status: %{hud: hud}}}),
-    do: for(row <- hud, do: for({text, colour} <- row, do: {text, rgb(colour)}))
+    do: for(row <- hud, do: for({text, color} <- row, do: {text, rgb(color)}))
 
   def hud(_view), do: []
 

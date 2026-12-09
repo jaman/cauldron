@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `Cauldron3D.Net.Mixed`: the drawer of a game with both 2D and 3D scenes. A scene with a `:gpu` is drawn by `cauldron3d.js` on a canvas behind the page's own, which then draws only its screen (`cauldron3d_mixed.js`); any other scene is drawn as `Cauldron2D.Net.Drawer` draws it.
+
+### Changed
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron3D.Net.Drawer.colour/1` and `Cauldron3D.Net.Mixed.colour/1` are `color/1`.
+  - A sprite's `colour` field on the wire is `color`. The browser client reads the new name.
+
+### Fixed
+
+- `Cauldron3D.Net.Drawer` gives a scene's `:gpu` closure a pixel aspect of `1.0`, as the terminal clients do. It gave the picture's width over its height, so a camera that multiplies the two was squashed and the sky left black bars at the picture's sides.
+- `cauldron3d.js` reads encoded textures (PNG and JPEG), mesh morph targets and morph weights. Each of them stopped the rest of its batch with "unknown operation".
+
 ## [0.4.0]
 
 ### Breaking changes

@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Names use American spelling, and the old names are gone:
+  - The `:hud_colours` option is `:hud_colors`, and `:colour` is `:color`.
+  - The `:centre` alignment is `:center`.
+- Leaving a world goes to the lobby only for a game whose flow has one, and the end of a round names where `Esc` goes.
+- `Cauldron2D.Wx.Text` sends `{:cauldron_wx_text, :key, code, mods}`, with the modifiers held, so the title and lobby take `Ctrl+Q`.
+
 ## [0.4.0]
 
 ### Changed

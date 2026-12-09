@@ -5,10 +5,11 @@ defmodule Cauldron3D.Formats.Vrm do
 
     * `humanoid` — the standard bone names (`"hips"`, `"spine"`, `"leftUpperArm"`, …) to
       their nodes
-    * `chains` — the swinging bone chains, as `Cauldron3D.SpringBones` chains with nodes in
-      place of bones
+    * `chains` — the swinging bone chains: each with its start nodes (`:bones`),
+      `:stiffness`, `:drag`, `:gravity`, `:gravity_power`, `:hit_radius` and the
+      `:colliders` it keeps out of, as `rules/2` turns them into `Sinew` spring rules
     * `colliders` — the spheres those chains keep out of, by node
-    * `meta` — the file's `meta` object (title, author, licence) as decoded JSON
+    * `meta` — the file's `meta` object (title, author, license) as decoded JSON
 
   VRM 0.x writes collider offsets and gravity directions with the Z axis reversed from
   glTF's; they are read back into glTF's axes. A VRM 0.x avatar faces −Z.
@@ -23,7 +24,9 @@ defmodule Cauldron3D.Formats.Vrm do
 
   alias Cauldron3D.Formats.Gltf
   alias Cauldron3D.Formats.Gltf.Rig
-  alias Cauldron3D.{Skeleton, SpringBones}
+  alias Cauldron3D.{Skeleton, Vec}
+
+  @leaf_length 0.07
 
   @type t :: %__MODULE__{
           humanoid: %{String.t() => non_neg_integer()},
@@ -80,15 +83,86 @@ defmodule Cauldron3D.Formats.Vrm do
     }
   end
 
-  @doc "The avatar's spring bones at rest on `rig` placed by `root`."
-  @spec spring_bones(t(), Rig.t(), Skeleton.transform()) :: SpringBones.t()
-  def spring_bones(%__MODULE__{} = vrm, %Rig{} = rig, root) do
-    chains =
-      Enum.map(vrm.chains, &%{&1 | bones: Enum.map(&1.bones, fn node -> Rig.bone(rig, node) end)})
+  @doc """
+  The avatar's swinging chains as rules in the `"sinew-1"` format (see `Sinew.Rules`) for
+  `rig`: one spring rule per chain with its stiffness, drag, gravity and hit radius, its
+  colliders' spheres, and for each chain bone without children a tip 7 cm on along the
+  line from its parent, as VRM swings them.
+  """
+  @spec rules(t(), Rig.t()) :: map()
+  def rules(%__MODULE__{} = vrm, %Rig{} = rig) do
+    skeleton = Rig.skeleton(rig)
+    name = &Enum.at(rig.names, Rig.bone(rig, &1))
 
-    colliders = Enum.map(vrm.colliders, &%{&1 | bone: Rig.bone(rig, &1.bone)})
-    SpringBones.new(rig.parents, rig.rest, root, chains, colliders)
+    chains =
+      for chain <- vrm.chains, chain.bones != [] do
+        %{
+          "kind" => "spring",
+          "bones" => Enum.map(chain.bones, name),
+          "stiffness" => chain.stiffness,
+          "drag" => chain.drag,
+          "gravity" => gravity(chain.gravity),
+          "gravity_power" => chain.gravity_power / skeleton.size,
+          "hit_radius" => chain.hit_radius / skeleton.size,
+          "colliders" => chain.colliders
+        }
+      end
+
+    %{
+      "format" => Sinew.Rules.format(),
+      "tips" => leaf_tips(vrm.chains, rig, skeleton),
+      "colliders" => Enum.map(vrm.colliders, &spheres(&1, rig, skeleton)),
+      "rules" => chains
+    }
   end
+
+  @doc """
+  The avatar's spring bones at rest on `rig` placed by `root`, as a `Sinew` body to step
+  with `Sinew.step/4` and `Cauldron3D.Formats.Gltf.Rig.locals/2`.
+  """
+  @spec spring_bones(t(), Rig.t(), Skeleton.transform()) :: Sinew.t()
+  def spring_bones(%__MODULE__{} = vrm, %Rig{} = rig, root) do
+    skeleton = Rig.skeleton(rig)
+    {:ok, rules} = Sinew.Rules.read(rules(vrm, rig), skeleton)
+    Sinew.new(skeleton, rules, root)
+  end
+
+  defp leaf_tips(chains, rig, skeleton) do
+    for chain <- chains,
+        node <- chain.bones,
+        start = Rig.bone(rig, node),
+        bone <- [start | Sinew.Skeleton.descendants(skeleton, start)],
+        Sinew.Skeleton.children(skeleton, bone) == [],
+        parent = Sinew.Skeleton.parent(skeleton, bone),
+        parent >= 0,
+        direction =
+          Vec.sub(
+            Sinew.Skeleton.rest_origin(skeleton, bone),
+            Sinew.Skeleton.rest_origin(skeleton, parent)
+          ),
+        Vec.length(direction) > 0,
+        into: %{} do
+      {tip_x, tip_y, tip_z} = Vec.scale(Vec.normalize(direction), @leaf_length / skeleton.size)
+      {Sinew.Skeleton.name(skeleton, bone), [tip_x, tip_y, tip_z]}
+    end
+  end
+
+  defp spheres(%{bone: node, spheres: spheres}, rig, skeleton) do
+    bone = Rig.bone(rig, node)
+    rest = Sinew.Skeleton.rest_rotation(skeleton, bone)
+
+    %{
+      "bone" => Sinew.Skeleton.name(skeleton, bone),
+      "spheres" =>
+        Enum.map(spheres, fn {offset, radius} ->
+          {x, y, z} = Vec.scale(Sinew.Quat.rotate(rest, offset), 1 / skeleton.size)
+          %{"offset" => [x, y, z], "radius" => radius / skeleton.size}
+        end)
+    }
+  end
+
+  defp gravity({x, y, z}) when x != 0 or y != 0 or z != 0, do: [x, y, z]
+  defp gravity(_none), do: [0.0, -1.0, 0.0]
 
   defp chain(group) do
     %{

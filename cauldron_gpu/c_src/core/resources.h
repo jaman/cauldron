@@ -9,7 +9,7 @@
 namespace cg {
 
 struct Sphere {
-  Vec3 centre;
+  Vec3 center;
   float radius;
 };
 

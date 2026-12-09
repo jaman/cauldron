@@ -7,9 +7,9 @@ if Code.ensure_loaded?(Cauldron3D.Render) do
     `Cauldron3D.Scene.Software.Lighting`, then the screen tint and the overlay over the
     whole frame. Answers the frame's RGBA pixels, rows from the top.
 
-    Drawn: meshes with their parts' materials (base colour and texture, vertex colours,
+    Drawn: meshes with their parts' materials (base color and texture, vertex colors,
     `alpha_cutoff`, `:blend` and `:add` alpha modes, `double_sided`, `unlit`, emissive
-    colour), poses (blending and bones), `in_front` and `depth_test: false` instances,
+    color), poses (blending and bones), `in_front` and `depth_test: false` instances,
     the environment's sky shading, ambient light and exposure, point, spot and directional
     lights, the screen tint and the overlay. Not drawn: shadows, reflections, ray-traced
     effects, lightmaps and light styles, normal and occlusion maps, sky pictures, fog,
@@ -206,8 +206,8 @@ if Code.ensure_loaded?(Cauldron3D.Render) do
     defp tint_polygons({:screen_tint, {_r, _g, _b, alpha}}, _view) when alpha <= 0, do: []
 
     defp tint_polygons({:screen_tint, {r, g, b, alpha}}, view) do
-      colour = {round(min(r, 1.0) * 255), round(min(g, 1.0) * 255), round(min(b, 1.0) * 255)}
-      [screen_polygon(view, paint: {:flat, colour}, uvs: nil, blend: {:alpha, min(alpha, 1.0)})]
+      color = {round(min(r, 1.0) * 255), round(min(g, 1.0) * 255), round(min(b, 1.0) * 255)}
+      [screen_polygon(view, paint: {:flat, color}, uvs: nil, blend: {:alpha, min(alpha, 1.0)})]
     end
 
     defp tint_polygons(_none, _view), do: []
@@ -256,7 +256,7 @@ if Code.ensure_loaded?(Cauldron3D.Render) do
 
       rows =
         for y <- 0..(height - 1)//1 do
-          colour =
+          color =
             if y < half,
               do: mix(environment.sky_top, environment.sky_horizon, y / half),
               else:
@@ -266,7 +266,7 @@ if Code.ensure_loaded?(Cauldron3D.Render) do
                   (y - half) / max(height - half, 1)
                 )
 
-          :binary.copy(pixel(Display.shown(colour, environment)), width)
+          :binary.copy(pixel(Display.shown(color, environment)), width)
         end
 
       %Cauldron3D.Frame{

@@ -14,10 +14,10 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
 
     @segments 64
 
-    @doc "The sky cylinder around map point `centre` with `radius`, for a picture of `size`."
+    @doc "The sky cylinder around map point `center` with `radius`, for a picture of `size`."
     @spec surfaces(Surfaces.vec3(), number(), {pos_integer(), pos_integer()}) ::
             [Surfaces.surface()]
-    def surfaces(centre, radius, {width, height}) do
+    def surfaces(center, radius, {width, height}) do
       top_row = 0.5 / height
       bottom_row = (height - 0.5) / height
       top = elevation(0.5, radius)
@@ -29,35 +29,35 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
         turn = {segment / @segments, (segment + 1) / @segments}
 
         [
-          band(centre, radius, turn, repeats, {top, top_row}, {cap, top_row}),
-          band(centre, radius, turn, repeats, {bottom, bottom_row}, {top, top_row}),
-          band(centre, radius, turn, repeats, {-cap, bottom_row}, {bottom, bottom_row}),
-          cap(centre, radius, turn, repeats, cap, top_row),
-          cap(centre, radius, turn, repeats, -cap, bottom_row)
+          band(center, radius, turn, repeats, {top, top_row}, {cap, top_row}),
+          band(center, radius, turn, repeats, {bottom, bottom_row}, {top, top_row}),
+          band(center, radius, turn, repeats, {-cap, bottom_row}, {bottom, bottom_row}),
+          cap(center, radius, turn, repeats, cap, top_row),
+          cap(center, radius, turn, repeats, -cap, bottom_row)
         ]
       end)
     end
 
     defp elevation(row, radius), do: (100 - row) * radius / 160
 
-    defp band(centre, radius, {from, to}, repeats, {low, low_v}, {high, high_v}) do
+    defp band(center, radius, {from, to}, repeats, {low, low_v}, {high, high_v}) do
       corners = [
-        corner(centre, radius, to, low, repeats, low_v),
-        corner(centre, radius, from, low, repeats, low_v),
-        corner(centre, radius, from, high, repeats, high_v),
-        corner(centre, radius, to, high, repeats, high_v)
+        corner(center, radius, to, low, repeats, low_v),
+        corner(center, radius, from, low, repeats, low_v),
+        corner(center, radius, from, high, repeats, high_v),
+        corner(center, radius, to, high, repeats, high_v)
       ]
 
       {:sky, corners}
     end
 
-    defp cap({cx, cy, cz} = centre, radius, {from, to}, repeats, height, v) do
+    defp cap({cx, cy, cz} = center, radius, {from, to}, repeats, height, v) do
       middle = {{cx, cy, cz + height}, {0.0, 0.0, 0.0}, {(from + to) / 2 * repeats, v}, 255}
 
       {:sky,
        [
-         corner(centre, radius, from, height, repeats, v),
-         corner(centre, radius, to, height, repeats, v),
+         corner(center, radius, from, height, repeats, v),
+         corner(center, radius, to, height, repeats, v),
          middle
        ]}
     end

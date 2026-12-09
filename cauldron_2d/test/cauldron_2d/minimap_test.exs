@@ -12,7 +12,7 @@ defmodule Cauldron2D.MinimapTest do
 
   defp solid?({x, y}), do: @rows |> Enum.at(y) |> String.at(x) == "#"
 
-  test "the map is scaled into braille cells, walls in the wall colour, marks over them, empties empty" do
+  test "the map is scaled into braille cells, walls in the wall color, marks over them, empties empty" do
     rows =
       Minimap.rows(
         size: {8, 4},
@@ -26,8 +26,8 @@ defmodule Cauldron2D.MinimapTest do
     assert length(rows) == 1
     [runs] = rows
     assert Enum.map_join(runs, &elem(&1, 0)) |> String.length() == 4
-    assert Enum.any?(runs, fn {_text, colour} -> colour == {0, 0, 255} end)
-    assert Enum.any?(runs, fn {_text, colour} -> colour == {255, 255, 0} end)
+    assert Enum.any?(runs, fn {_text, color} -> color == {0, 0, 255} end)
+    assert Enum.any?(runs, fn {_text, color} -> color == {255, 255, 0} end)
 
     assert Enum.all?(runs, fn {text, _} ->
              String.to_charlist(text) |> Enum.all?(&(&1 >= 0x2800 and &1 <= 0x28FF))

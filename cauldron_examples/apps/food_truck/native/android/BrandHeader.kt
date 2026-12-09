@@ -24,7 +24,7 @@ import cauldron.app.CauldronAssets
 import cauldron.app.CauldronNativeView
 import cauldron.app.UiEvents
 import cauldron.app.UiNode
-import cauldron.app.cauldronAssetColour
+import cauldron.app.cauldronAssetColor
 import kotlin.math.floor
 
 private val turning = listOf(
@@ -50,8 +50,8 @@ object BrandHeaderView : CauldronNativeView {
         val foreground = bitmap("header/layer/9 Foreground")
         val road = bitmap("header/layer/8 Road")
         val frames = (1..4).map { bitmap("header/truck/Frame $it") }
-        val skyStart = cauldronAssetColour("header/Sky Start")
-        val skyEnd = cauldronAssetColour("header/Sky End")
+        val skyStart = cauldronAssetColor("header/Sky Start")
+        val skyEnd = cauldronAssetColor("header/Sky End")
         var time by remember { mutableDoubleStateOf(System.currentTimeMillis() / 1000.0) }
         LaunchedEffect(animated) {
             while (animated) withFrameNanos { time = System.currentTimeMillis() / 1000.0 }

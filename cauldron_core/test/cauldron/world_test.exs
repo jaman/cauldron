@@ -181,4 +181,36 @@ defmodule Cauldron.WorldTest do
     assert stats.tick_us.mean >= 0 and is_integer(stats.tick_us.max)
     assert stats.behind >= 0
   end
+
+  test "rewinding puts back the state kept after that step, paused" do
+    world = start(history: 50)
+    :ok = World.pause(world)
+    {_oldest, newest} = World.history(world) || {0, 0}
+    :ok = World.step(world, 6)
+    {:ok, kept} = World.kept(world, newest + 2)
+
+    assert :ok = World.rewind(world, newest + 2)
+    assert World.snapshot(world) == kept
+    assert World.snapshot(world).ticks == newest + 2
+    assert World.paused?(world)
+    assert World.history(world) |> elem(1) == newest + 2
+  end
+
+  test "a player who joined after the step rewound to is joined to it again" do
+    world = start(history: 50)
+    :ok = World.pause(world)
+    :ok = World.step(world, 2)
+    {_oldest, before} = World.history(world)
+    :ok = Player.join(world, :bob, %{speed: 3.0})
+    :ok = World.step(world, 3)
+
+    assert :ok = World.rewind(world, before)
+    assert World.snapshot(world).players.bob.speed == 3.0
+    assert World.snapshot(world).ticks == before
+  end
+
+  test "a world kept no history for cannot be rewound" do
+    world = start()
+    assert World.rewind(world, 0) == {:error, :no_history}
+  end
 end

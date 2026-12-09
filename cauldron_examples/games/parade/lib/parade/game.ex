@@ -30,7 +30,7 @@ defmodule Parade.Game do
           x: float(),
           y: float(),
           heading: float(),
-          colour: atom(),
+          color: atom(),
           moved_at: float() | nil
         }
   @type player :: %{
@@ -59,13 +59,13 @@ defmodule Parade.Game do
     Art.install()
     Legend.install()
     rng = Rng.new(Keyword.get(opts, :seed, 20_260_924))
-    {walkers, rng} = Enum.map_reduce(Enum.drop(Art.colours(), 1), rng, &walker/2)
+    {walkers, rng} = Enum.map_reduce(Enum.drop(Art.colors(), 1), rng, &walker/2)
     %__MODULE__{walkers: walkers, rng: rng}
   end
 
-  defp walker(colour, rng) do
+  defp walker(color, rng) do
     {place, rng} = somewhere(rng)
-    {%{mover: mover(place, colour), target: place, wait: 0.0}, rng}
+    {%{mover: mover(place, color), target: place, wait: 0.0}, rng}
   end
 
   defp somewhere(rng) do
@@ -73,15 +73,15 @@ defmodule Parade.Game do
     {{x + 0.5, y + 0.5}, rng}
   end
 
-  defp mover({x, y}, colour),
-    do: %{x: x, y: y, heading: :math.pi() / 2, colour: colour, moved_at: nil}
+  defp mover({x, y}, color),
+    do: %{x: x, y: y, heading: :math.pi() / 2, color: color, moved_at: nil}
 
   @impl true
   def join(%__MODULE__{} = game, id, props) do
     player = %{
       id: id,
       name: Map.get(props, :username, "player"),
-      mover: mover(centre(), hd(Art.colours())),
+      mover: mover(center(), hd(Art.colors())),
       held: MapSet.new(),
       eye: nil,
       push: 1.0,
@@ -92,7 +92,7 @@ defmodule Parade.Game do
     {:ok, %{game | players: Map.put(game.players, id, player)}}
   end
 
-  defp centre do
+  defp center do
     {width, height} = Legend.size()
     {width / 2, height / 2}
   end

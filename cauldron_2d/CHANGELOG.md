@@ -1,5 +1,53 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `Cauldron2D.Sectors.Wad`: Doom-format levels read from a WAD (things, vertices, lines, sides and sectors), and the wall textures and flats they name, composed from their patches in the WAD's palette.
+- `Cauldron2D.Map.Ldtk` reads the project's tilesets, the tileset of each tile layer, and the names of each IntGrid layer's values.
+- `Cauldron2D.Map.Tiled` reads each tileset's tile size, margin, spacing and tiles' properties, and `read/1` reads external `.tsx` and `.tsj` tilesets from beside the map.
+- `Cauldron2D.Physics`: rigid bodies of circles, boxes and convex polygons that fall, collide, bounce, rub, turn, rest and hang from hinge, rod and rope joints, with resting groups that sleep and one-way static bodies. Contacts are found a few `:slop`s early so bodies close no more than the gap between them, overlap is pushed apart without changing velocities, and a body moving more than half its thickness in a step stops where it first meets a static or kinematic body (`Cauldron2D.Physics.Sweep`, `Cauldron2D.Physics.Collide.separation/2`).
+- `Cauldron2D.Client.Look`: `:turn_speed`, `turns_while_held?/1` and `held_turn/3`, so a turn key turns first person and mode 7 smoothly while it is held; `steered/2` marks their input `looking: true`.
+- `Cauldron2D.Screen` fills take options (`:anchor`, `:pivot`, `:alpha`), as every other item does.
+- `Cauldron2D.Shape` circles, capsules and polygons (`circle/2`, `capsule/3`, `polygon/1`), a polygon split into convex parts (`Cauldron2D.Shape.Polygon`); `Cauldron2D.Overlap` tests every pair of forms, by geometry when neither has a mask.
+- `Cauldron2D.Shape.Trace`: the outline of a picture's opaque pixels as a polygon, simplified to a tolerance. `Cauldron2D.Shape.Fit`: the box, circle or capsule that fits them.
+- `Cauldron2D.Shape.Move`: a body's shapes moved against solid shapes and per-tile shapes, sliding along what stops them, with one-way sides.
+- `Cauldron2D.Art`: an art's pictures, poses and frames read from `.pic` and `.png` files, and the atlas built from them.
+- `Cauldron2D.Camera.Follow`: following a point with a deadzone, within bounds, looking ahead along its motion.
+- Walking, steering, routes, bodies and projectile patterns use `Cauldron.Math`, so they move the same on every machine.
+- Eight facings for movers: an art with `front_side` and `back_side` poses (three-quarter views) shows eight directions in every projection, and `side_left`, `front_side_left` and `back_side_left` replace the mirrored pictures of an art that is not the same both ways. `Cauldron2D.Atlas.Facing` chooses the pose, `Cauldron2D.Atlas.facing/5` and `Cauldron2D.Draw.pose/3` choose among an art's own poses, and `atlas.txt` names the new poses. An art with front, back and side poses only is drawn as before.
+- `recolor KEYS COLOR` in `atlas.txt` derivations (from `Linocut.Derive`).
+- Lighting in every projection and in the glyph modes: `Cauldron2D.Projection.Lighting` and `Cauldron2D.Projection.Light`, taken as `:lighting` by `Cauldron2D.Surface.compose/4`, `Projection.Iso`, `Projection.Oblique`, `Projection.Mode7`, `Projection.FirstPerson` and `Projection.Glyphs`, and as a scene's `:lighting` by `Cauldron2D.Draw`. A light has a place, a height in stories, a color, a reach and a falloff; standing arts cast shadows. Lights that stay put are baked per tile into the atlas's cache, lights that move are worked out per pixel in C (`c_src/light_nif.c`), and an Elixir copy of the same arithmetic is used where the library did not build. The ambient light is one color or a function of a tile.
+- `Cauldron2D.Surface.compose/4` takes `:origin` and `:cell`, the world the rows sit in, which lighting reads.
+- `Cauldron2D.Projection.Reveal`, taken as `:reveal` by `Projection.Iso` and `Projection.Oblique` and as a scene's `:reveal` by `Cauldron2D.Draw`: a mover marked `%{reveal: true}` in its fourth element, or every mover, stays in sight behind walls as a silhouette, a ghost, the walls fading, or the walls cut away; what counts as hiding it (walls, and other figures) is a setting.
+- A compositor in C (`c_src/canvas_nif.c`, `Cauldron2D.Projection.Canvas.Native`): a canvas made `Canvas.deferred/1` keeps what is painted on it and lays it all down at once when read or `Canvas.settled/2`; `Canvas.paint/4` mixes a stamp in at an opacity, or as one see-through layer with `{:veil, opacity}`. The isometric and oblique views paint this way, about three times as fast.
+
+- First person draws in C (`c_src/first_person_nif.c`, `Cauldron2D.Projection.FirstPerson.Native`): the rays, walls, tops, figures, floor and sky of every pixel, through a grid of the cells in view built once a picture; the Elixir drawing stays where the library did not build, and `native: false` asks for it. About fifteen times as fast unlit.
+
+### Fixed
+
+- A screen fill or box with no width or no height draws nothing instead of raising.
+- `Cauldron2D.Surface` passes over labels and movers with empty pictures in text mode instead of raising, which ended a terminal session drawing in cells.
+- First person draws a story that lies wholly below the eye; with an eye higher than a story the lower stories of a wall were left out and a wall lower than the eye was not drawn at all. A wall lower than the eye shows its top.
+
+### Changed
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron2D.Field.centre/1` is `center/1`.
+  - `Cauldron2D.Picture.recolour/2` is `recolor/2`.
+  - `Cauldron2D.Projection.Lighting.Pass.colours/2` is `colors/2`.
+  - `Cauldron2D.Projection.Lighting.World.storeys/3` is `stories/3`, and the `:storeys` field is `:stories`.
+  - The `:colour` option and field (`Cauldron2D.Art`, `Cauldron2D.Projection.Light`, volumes) is `:color`, and `:colours` (`Cauldron2D.Menu.Layout`, glyph lighting) is `:colors`.
+  - The `:centre` anchor is `:center`.
+  - `Cauldron2D.Grid.Path`'s `:neighbours` is `:neighbors`.
+  - An `atlas.txt` derivation's `colour` and `recolour` operations are `color` and `recolor`.
+  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- `Cauldron2D.Surface.compose/4` draws labels after volumes, as the isometric and oblique views do, so a volume no longer tints a label.
+- `Cauldron2D.Projection.Ground.rows/1` takes `levels: 0` for a plane with no fade.
+- Projections take a mover as `{art, {x, y}, heading, opts}` as well; `Cauldron2D.Draw` passes a scene's movers on with their options, and `Draw.posed_movers/1` is gone.
+- A stamp carries `:packed`, its runs as the C compositor reads them.
+
 ## [0.4.0]
 
 ### Changed
@@ -19,12 +67,12 @@
 - The parts of the engine with no way of drawing moved to the new `cauldron_core` package, under `Cauldron.*`: games and worlds (`Cauldron.Game`, `Cauldron.World`, `Cauldron.Worlds`, `Cauldron.Player`, `Cauldron.Robot`, `Cauldron.Replay`, `Cauldron.Test`), play across machines, input, menus, the shared client modules (`Cauldron.Client.*`), sound, saving and the game-state helpers. `Cauldron2D.X` for any of them is now `Cauldron.X`. Tile worlds, atlases, drawing, projections, maps, grids, sectors and 2D bodies stay here.
 - The shared client contract is `Cauldron.Client.Game`, with a new required `view/0`. `Cauldron2D.Client.Game` is now the 2D contract over it: a game writes `use Cauldron2D.Client.Game` (a game that declared `@behaviour Cauldron2D.Client.Game` writes the `use` instead), which names the 2D view, `Cauldron2D.Client.View`, and declares `atlas/0`.
 - `Cauldron2D.Client.Look.given/4` is `Cauldron.Client.View.given/4`.
-- `Cauldron.Client.Hud.colour/2` takes the lookup for named colours: `&Cauldron2D.Palette.rgb/1`.
+- `Cauldron.Client.Hud.color/2` takes the lookup for named colors: `&Cauldron2D.Palette.rgb/1`.
 - `config :cauldron_2d, sweeper:` and `beacon_port:` are `config :cauldron_core, ...`.
 
 ### Added
 
-- `Cauldron2D.Client.View`, the `Cauldron.Client.View` of a 2D game; `Cauldron2D.Palette`, the colour names the 2D front ends draw.
+- `Cauldron2D.Client.View`, the `Cauldron.Client.View` of a 2D game; `Cauldron2D.Palette`, the color names the 2D front ends draw.
 - `Cauldron.Client.Stage.rest/1` and `wake/1`: the player stepped away from the client and came back. `rest/1` opens the game's menu unless it is open (pausing a world of the player's own), or pauses a game without a menu; `wake/1` resumes a game without a menu.
 - A `static` target in the Makefile builds the NIFs as static archives for `cauldron_mobile`.
 
@@ -76,7 +124,7 @@
   toggles, choices, sliders, key binding, typed text, yes/no prompts — with nothing about
   how it looks; it answers `open_menu/1` and `menu_event/3` as they are.
 - `Cauldron2D.Menu.Layout`: a menu as screen items in the game's own fonts, panel, cursor and
-  colours.
+  colors.
 - `Cauldron2D.Screen` and a scene's `:screen`: art, text, nine-slice panels, bars and fills
   fixed to the pane by anchor and pivot, for huds, menus and titles.
 - `Cauldron.Front` and the client's `fronts/1`: a title or summary the game draws and runs
@@ -191,10 +239,10 @@
 ### Breaking changes
 
 * `Cauldron2D.Grid.Coarse` routes through regions of open tiles instead of whole
-  blocks: a path is tile centres ending at the goal point, placed continuously across
+  blocks: a path is tile centers ending at the goal point, placed continuously across
   a wrapping grid's edges, and covers the next `:ahead` regions (default 3) of a longer
   way. `find/4` takes options (`:ahead`) where it took a search limit, `:block` defaults
-  to 8, and `passable?/2`, `block_of/2` and `centre/2` are gone. `waypoint/4` takes the
+  to 8, and `passable?/2`, `block_of/2` and `center/2` are gone. `waypoint/4` takes the
   body's radius (default 0.0) and looks at the first 16 points.
 * `Cauldron2D.Arenas`, `Arenas.Table`, `Arenas.OnDemand` and `Arenas.Sweeper` are now
   `Cauldron2D.Worlds`, `Worlds.Table`, `Worlds.OnDemand` and `Worlds.Sweeper`, with the
@@ -258,10 +306,10 @@
 * `Cauldron2D.DrawList.extent/2`: the rectangle an item's picture can cover.
 
 * `{:gamemaker, mode}` drawing: a blend with GameMaker's factors applied to the alpha
-  channel as well as the colours, as GameMaker draws onto a surface.
+  channel as well as the colors, as GameMaker draws onto a surface.
 
 * `Cauldron2D.Blend` and `Cauldron2D.DrawList` draw with `mode: :subtract`, GameMaker's
-  `bm_subtract`: each canvas channel times one less the picture's colour times its
+  `bm_subtract`: each canvas channel times one less the picture's color times its
   alpha.
 
 * `Cauldron2D.Distribution`: play across machines over BEAM distribution. `host/2`
@@ -271,7 +319,7 @@
 * `Cauldron2D.Worlds.world_name/2`: the name of a world on a connected node, started
   there on first use.
 
-* Additive drawing: a draw item's or placement's `mode: :add` adds the picture's colour
+* Additive drawing: a draw item's or placement's `mode: :add` adds the picture's color
   times its alpha to what is beneath (`Cauldron2D.Blend.draw/6`, `Cauldron2D.DrawList`).
 * `Cauldron2D.Audio.keyed/4` takes `loop: true`: a voice playing a recording goes round
   it — its own loop, or the whole of it — until `stopped/2` lets it go.
@@ -289,12 +337,12 @@
   same machine, a keymap each.
 
 * `Cauldron2D.Blend.draw/6` draws a picture onto an RGBA canvas at a pixel position,
-  with an origin, a scale per axis (negative mirrors), an angle, a blend colour and an
+  with an origin, a scale per axis (negative mirrors), an angle, a blend color and an
   alpha, in C where the library loaded and in Elixir where it did not.
 * `Cauldron2D.Render.render/3`: a frame drawn once from a list of operations, each drawn
   by its shape (`{:sprite, picture, placement}`, `{:raster, picture, {x, y}}`), in
   bands of rows across the schedulers, in C where the library loaded. `:format` is
-  `:rgba` or `:rgb`; `:background` is a colour or a picture the frame's size.
+  `:rgba` or `:rgb`; `:background` is a color or a picture the frame's size.
 * `Cauldron2D.DrawList`: a frame as a list of pictures placed in world pixels, drawn
   greatest depth first through a view and a zoom into a raster for a `:picture` scene,
   leaving out items that cannot reach the frame.
@@ -322,7 +370,7 @@
   location, read from a level or built from its lines), and `Sectors.View`, which draws one
   from inside it — walls with upper, lower and see-through middle pictures, perspective
   floors and ceilings, sky, and sprites clipped against the walls in front of them.
-* `Cauldron2D.Sectors.Frame`: an indexed-colour picture drawn a column, a plane or a line
+* `Cauldron2D.Sectors.Frame`: an indexed-color picture drawn a column, a plane or a line
   at a time, in C with an Elixir fallback that draws the same
   picture; `Sectors.Pictures` holds the textures and light tables it draws from.
 * `Cauldron2D.Sectors.Light`: light tables built from a palette, and which table a surface
@@ -348,7 +396,7 @@
     turning freely, movers as billboards.
   * `Cauldron2D.Projection.FirstPerson` — raycast from `:position` along `:heading` with
     `:pitch` and `:eye`: walls from standing arts, textured floors, movers as billboards,
-    fog to the atlas's void colour.
+    fog to the atlas's void color.
   * Iso, Oblique and Mode7 answer `project/3`, `unproject/3` and `tile_at/3`, all taking
     the atlas first; Iso and Oblique also `cells/2` and `ground_map/2`, and Iso `up/1`.
 * `Cauldron2D.Projection.Glyphs.compose/3`: an isometric or oblique view drawn as the
@@ -356,12 +404,12 @@
 * `Cauldron2D.Projection.Canvas` (RGBA rows, stamps, `quad/5`) and
   `Cauldron2D.Projection.Ground` (the perspective ground sampler, in C with an Elixir
   fallback; `available?/0`).
-* `Cauldron2D.Projection.Volume`: a coloured region of space that tints what is seen
+* `Cauldron2D.Projection.Volume`: a colored region of space that tints what is seen
   through it, drawn by every projection and by `Cauldron2D.Surface`. A volume has `:at`,
-  `:shape`, `:colour`, `:strength`, a falloff of `:depth`, `:flat` or `:shell`, and
+  `:shape`, `:color`, `:strength`, a falloff of `:depth`, `:flat` or `:shell`, and
   `:follows` to move with a subject (`anchored/2`).
   `Cauldron2D.Projection.Volume.Shapes` gives a sphere, a cylinder, a cone, a beam and a
-  set of whole tiles; `Cauldron2D.Projection.Volume.Shape` is the behaviour for a shape of
+  set of whole tiles; `Cauldron2D.Projection.Volume.Shape` is the behavior for a shape of
   your own. `Volume.Native` paints the built-in shapes in C.
 * `Cauldron2D.Parallax`: background layers each moved by their own share of the camera's
   motion (`factor`, `drift`, `origin`, `void`, `front: true` to draw over the world).
@@ -380,7 +428,7 @@
 * `Cauldron2D.Game.input()` type: the input a game's `handle_input/3` receives, which
   may carry `:strength` and, from a client looking through an eye, `:heading`.
 * `Cauldron2D.Route`: a click on the ground turned into a walk. `to/4` finds the tile
-  centres to pass through with `Cauldron2D.Grid.Path`; `advance/3`, `heading/2`,
+  centers to pass through with `Cauldron2D.Grid.Path`; `advance/3`, `heading/2`,
   `arrived?/1`, `goal/1`.
 * `Cauldron2D.Client.Game` optional callbacks: `start/0` (`:lobby`,
   `{:lobby, title: false}`, `{:play, id}`, `{:play, id, title: true}`, or a function of
@@ -391,7 +439,7 @@
   look key of the game's own.
 * A scene may carry `:heading`, `:volumes` and `:layers`; movers may be
   `{art, {x, y}, heading}`.
-* `Cauldron2D.Atlas.put/4` options `:height` (storeys), `:faces` (`:top`, `:side`,
+* `Cauldron2D.Atlas.put/4` options `:height` (stories), `:faces` (`:top`, `:side`,
   `:north`, `:east`, `:south`, `:west`), `:poses` (`:front`, `:back`, `:side`), `:stand`
   and `:eye`; `Atlas.face/3`, `pose/4`, `standing/2`, `eye_height/2` and `tallest/1`.
 * The atlas manifest (`atlas.txt`) takes four more columns after the derivation: height,
@@ -419,7 +467,7 @@
   for the stage in a test receives `{:play_pcm, pcm, opts}`, `opts` empty for an
   unkeyed sound.
 * An art may be any size. A cell's base must still be one tile; a larger overlay stands
-  on its cell, bottom edge on the cell's bottom and centred across it, and a mover is
+  on its cell, bottom edge on the cell's bottom and centered across it, and a mover is
   drawn at its own size. All frames of one art must be the same size.
 * `Cauldron2D.Atlas.load/3` reads a multi-frame `.pic` frame by frame; a `.png` that is
   not one tile or a strip of tiles loads as one art of its own size instead of
@@ -454,9 +502,9 @@
 * `:alpha` is held to `0.0`–`1.0` and each `:blend` channel to `0`–`255`, the same in C
   and in Elixir.
 * `Cauldron2D.Render.render/3` raises `ArgumentError` for a picture or background of
-  the wrong size and for a colour that is not four values in `0..255`.
+  the wrong size and for a color that is not four values in `0..255`.
 * `Cauldron2D.DrawList` keeps a picture whose origin lies outside it when the picture
   lands in the frame.
-* `Cauldron2D.Surface.compose/4` keeps the colour of the grid's see-through pixels.
+* `Cauldron2D.Surface.compose/4` keeps the color of the grid's see-through pixels.
 * `-ffp-contract=off` is kept when `CFLAGS` is set in the environment, so C and Elixir
   draw the same pixels.

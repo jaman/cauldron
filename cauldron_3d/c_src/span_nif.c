@@ -131,32 +131,32 @@ static void texel_uv(const planes_t *planes, long x, long *u, long *v) {
   *v = (long)floor((planes->v0 + planes->vx * xc) / w);
 }
 
-static void light_texel(unsigned char *out, const unsigned char *colour, const light_t *light,
+static void light_texel(unsigned char *out, const unsigned char *color, const light_t *light,
                         long x) {
   double scale;
 
   switch (light->kind) {
   case LIGHT_NONE:
-    memcpy(out, colour, 4);
+    memcpy(out, color, 4);
     return;
   case LIGHT_SCALAR:
-    out[0] = channel(colour[0] * light->scale);
-    out[1] = channel(colour[1] * light->scale);
-    out[2] = channel(colour[2] * light->scale);
-    out[3] = colour[3];
+    out[0] = channel(color[0] * light->scale);
+    out[1] = channel(color[1] * light->scale);
+    out[2] = channel(color[2] * light->scale);
+    out[3] = color[3];
     return;
   case LIGHT_RGB:
-    out[0] = channel(colour[0] * light->red);
-    out[1] = channel(colour[1] * light->green);
-    out[2] = channel(colour[2] * light->blue);
-    out[3] = colour[3];
+    out[0] = channel(color[0] * light->red);
+    out[1] = channel(color[1] * light->green);
+    out[2] = channel(color[2] * light->blue);
+    out[3] = color[3];
     return;
   case LIGHT_PLANE:
     scale = (light->origin + light->per_x * ((double)x + 0.5)) / 128;
-    out[0] = channel(colour[0] * scale);
-    out[1] = channel(colour[1] * scale);
-    out[2] = channel(colour[2] * scale);
-    out[3] = colour[3];
+    out[0] = channel(color[0] * scale);
+    out[1] = channel(color[1] * scale);
+    out[2] = channel(color[2] * scale);
+    out[3] = color[3];
     return;
   }
 }
@@ -170,7 +170,7 @@ static int get_run(ErlNifEnv *env, ERL_NIF_TERM term, long *first, long *stop) {
 }
 
 static int get_texture(ErlNifEnv *env, ERL_NIF_TERM term, ErlNifBinary *pixels, long *width,
-                       long *height, ErlNifBinary *colours, int *indexed) {
+                       long *height, ErlNifBinary *colors, int *indexed) {
   const ERL_NIF_TERM *source;
   int arity;
 
@@ -186,18 +186,18 @@ static int get_texture(ErlNifEnv *env, ERL_NIF_TERM term, ErlNifBinary *pixels, 
   }
 
   *indexed = 1;
-  return enif_inspect_binary(env, source[3], colours) && colours->size == 1024 &&
+  return enif_inspect_binary(env, source[3], colors) && colors->size == 1024 &&
          pixels->size == (size_t)(*width * *height);
 }
 
 static ERL_NIF_TERM texture(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[]) {
-  ErlNifBinary pixels, colours;
+  ErlNifBinary pixels, colors;
   long width, height, first, stop, clear = -1;
   int indexed;
   planes_t planes;
   light_t light;
 
-  if (argc != 5 || !get_texture(env, argv[0], &pixels, &width, &height, &colours, &indexed) ||
+  if (argc != 5 || !get_texture(env, argv[0], &pixels, &width, &height, &colors, &indexed) ||
       !(enif_is_identical(argv[1], atom_nil) || enif_get_long(env, argv[1], &clear)) ||
       !get_light(env, argv[2], &light) || !get_planes(env, argv[3], &planes) ||
       !get_run(env, argv[4], &first, &stop)) {
@@ -223,7 +223,7 @@ static ERL_NIF_TERM texture(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[])
     if (index == clear) {
       memset(out, 0, 4);
     } else {
-      light_texel(out, colours.data + index * 4, &light, x);
+      light_texel(out, colors.data + index * 4, &light, x);
     }
   }
 
@@ -231,12 +231,12 @@ static ERL_NIF_TERM texture(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[])
 }
 
 static ERL_NIF_TERM surface(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[]) {
-  ErlNifBinary pixels, colours;
+  ErlNifBinary pixels, colors;
   long width, height, first, stop;
   int indexed;
   planes_t planes;
 
-  if (argc != 3 || !get_texture(env, argv[0], &pixels, &width, &height, &colours, &indexed) ||
+  if (argc != 3 || !get_texture(env, argv[0], &pixels, &width, &height, &colors, &indexed) ||
       !get_planes(env, argv[1], &planes) || !get_run(env, argv[2], &first, &stop)) {
     return enif_make_badarg(env);
   }
@@ -253,7 +253,7 @@ static ERL_NIF_TERM surface(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[])
     long at = row * width + column;
 
     if (indexed) {
-      memcpy(out, colours.data + pixels.data[at] * 4, 4);
+      memcpy(out, colors.data + pixels.data[at] * 4, 4);
     } else {
       memcpy(out, pixels.data + at * 4, 4);
     }

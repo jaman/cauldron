@@ -4,14 +4,13 @@ defmodule Linocut.Frames do
 
   `align/2` puts a set of pictures on one canvas, each standing on the same floor and
   lined up by the body above it rather than by its own box, so a stride that reaches wide
-  does not shift the whole figure sideways. `to_pic/3` reduces them to one shared palette
-  and gives the `.pic` text.
+  does not shift the whole figure sideways. `to_pic/3` reduces them to one shared palette,
+  keyed in ramps, and gives the `.pic` text; `keyed_pic/3` writes them with a palette
+  already keyed.
   """
 
   alias FrenchCurve.Raster
-  alias Linocut.Quantise
-
-  @keys ~c"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+  alias Linocut.{Quantize, Ramps}
 
   @doc """
   Every picture cropped to what it holds and placed on one canvas.
@@ -42,30 +41,42 @@ defmodule Linocut.Frames do
   end
 
   @doc """
-  The `.pic` text for `frames`, all reduced to one palette of at most `colours` entries.
+  The `.pic` text for `frames`, all reduced to one palette of at most `colors` entries,
+  keyed in ramps (`Linocut.Ramps.keys/1`).
 
   A pixel whose alpha is under `alpha` is written as a clear cell.
   """
   @spec to_pic([Raster.t()], pos_integer(), non_neg_integer()) :: String.t()
-  def to_pic(frames, colours, alpha) do
-    palette = palette(frames, colours, alpha)
-    reduced = Enum.map(frames, &Quantise.to_palette(&1, palette, alpha: alpha))
-    keys = palette |> Enum.zip(@keys) |> Map.new(fn {colour, key} -> {colour, <<key>>} end)
+  def to_pic(frames, colors, alpha),
+    do: keyed_pic(frames, Ramps.keys(palette(frames, colors, alpha)), alpha)
+
+  @doc """
+  The `.pic` text for `frames` with the palette `keyed`, `{key, {r, g, b}}` pairs in the
+  order they are written, as `Linocut.Ramps.keys/1` gives them. Every opaque pixel is
+  held to its nearest color of the palette, and a pixel whose alpha is under `alpha` is
+  written as a clear cell.
+  """
+  @spec keyed_pic([Raster.t()], [{String.t(), Quantize.color()}], non_neg_integer()) ::
+          String.t()
+  def keyed_pic(frames, keyed, alpha) do
+    colors = Enum.map(keyed, &elem(&1, 1))
+    keys = Map.new(keyed, fn {key, color} -> {color, key} end)
+    reduced = Enum.map(frames, &Quantize.to_palette(&1, colors, alpha: alpha))
 
     Linocut.Pic.write(%{
-      palette: Enum.map(palette, fn colour -> {Map.fetch!(keys, colour), hex(colour)} end),
+      palette: Enum.map(keyed, fn {key, color} -> {key, hex(color)} end),
       frames: Enum.map(reduced, &rows(&1, keys, alpha))
     })
   end
 
-  defp palette(frames, colours, alpha) do
+  defp palette(frames, colors, alpha) do
     {width, height} = Raster.dimensions(hd(frames))
 
     frames
     |> Enum.map(&Raster.to_rgba_binary/1)
     |> IO.iodata_to_binary()
     |> then(&Raster.from_rgba(width, height * length(frames), &1))
-    |> Quantise.palette(colours, alpha: alpha)
+    |> Quantize.palette(colors, alpha: alpha)
   end
 
   defp box(%Raster{width: width, height: height} = raster, alpha) do

@@ -31,6 +31,12 @@ defmodule Cauldron2D.Client.View do
   defdelegate turn(look, amount), to: Look
 
   @impl true
+  defdelegate turns_while_held?(look), to: Look
+
+  @impl true
+  defdelegate held_turn(look, direction, seconds), to: Look
+
+  @impl true
   defdelegate tilt(look, amount), to: Look
 
   @impl true
@@ -46,6 +52,8 @@ defmodule Cauldron2D.Client.View do
   defdelegate world_direction(look, direction), to: Look
 
   @impl true
-  def stick_turns?(%{projection: :first_person}), do: true
+  def stick_turns?(%{projection: projection}) when projection in [:first_person, :three_d],
+    do: true
+
   def stick_turns?(_look), do: false
 end

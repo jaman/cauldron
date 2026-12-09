@@ -45,6 +45,16 @@ defmodule Cauldron.Net.Link.Socket do
   def pad_event(link, event),
     do: GenServer.cast(link, {:push, "padline", %{line: Gamepad.Wire.line(event)}})
 
+  @doc "Submit a structured decision `answer` (optionally stamped with `since`)."
+  @spec decide(GenServer.server(), term(), non_neg_integer() | nil) :: :ok
+  def decide(link, answer, since \\ nil)
+
+  def decide(link, answer, nil),
+    do: GenServer.cast(link, {:push, "decide", %{"answer" => answer}})
+
+  def decide(link, answer, since) when is_integer(since),
+    do: GenServer.cast(link, {:push, "decide", %{"answer" => answer, "since" => since}})
+
   @doc "The aim set at a world point, or `nil`."
   @spec aim(GenServer.server(), {number(), number()} | nil) :: :ok
   def aim(link, nil), do: GenServer.cast(link, {:push, "aim", %{at: nil}})
@@ -123,6 +133,10 @@ defmodule Cauldron.Net.Link.Socket do
   @spec levels(GenServer.server(), number(), number()) :: :ok
   def levels(link, sfx, music),
     do: GenServer.cast(link, {:push, "levels", %{sfx: sfx, music: music}})
+
+  @doc "The voice and ambience levels."
+  @spec bus_levels(GenServer.server(), map()) :: :ok
+  def bus_levels(link, levels), do: GenServer.cast(link, {:push, "bus_levels", levels})
 
   @doc "Ask the server to pause or resume a world of the player's own."
   @spec pause(GenServer.server()) :: :ok

@@ -36,7 +36,7 @@ defmodule Cauldron2D.Net.SceneTest do
       movers: [{:hero, {3.0, 2.0}, 0.0, %{tint: :dim}}, {:hero, {5.0, 1.0}}],
       labels: [{"me", {3.0, 1.0}, {255, 255, 0}}],
       volumes: [
-        %{at: {4.0, 3.0}, shape: {:sphere, 1.5, 0.0}, colour: {200, 40, 40}, strength: 0.5}
+        %{at: {4.0, 3.0}, shape: {:sphere, 1.5, 0.0}, color: {200, 40, 40}, strength: 0.5}
       ],
       layers: [
         Parallax.panorama(

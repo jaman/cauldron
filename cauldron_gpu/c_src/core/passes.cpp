@@ -330,12 +330,13 @@ void Passes::draw(cg_cmd *cmd, const FrameInputs &inputs, const Draw &item, uint
 }
 
 void Passes::shadow_pass(cg_cmd *cmd, const FrameInputs &inputs) {
+  if (!inputs.shadow_maps_needed && shadow_maps_initialized_) return;
   for (uint32_t cascade = 0; cascade < Cascades; cascade++) {
     cg_pass_desc pass{};
     pass.depth = {targets_.shadow_maps[cascade], CG_LOAD_CLEAR, true, 0.0f};
     pass.label = "shadow";
     backend_->cmd_begin_pass(cmd, &pass);
-    if (inputs.shadows) {
+    if (inputs.shadow_maps_needed) {
       cg_pipeline *current = nullptr;
       for (const Draw &item : inputs.draws) {
         if (!item.casts_shadow) continue;
@@ -347,6 +348,7 @@ void Passes::shadow_pass(cg_cmd *cmd, const FrameInputs &inputs) {
     }
     backend_->cmd_end_pass(cmd);
   }
+  shadow_maps_initialized_ = true;
 }
 
 void Passes::copy_behind(cg_cmd *cmd, const FrameInputs &inputs) {
@@ -496,7 +498,7 @@ void Passes::layer_passes(cg_cmd *cmd, const FrameInputs &inputs) {
 
     pass.color_count = 1;
     pass.colors[0] = {layer.target, layer.clear ? CG_LOAD_CLEAR : CG_LOAD_LOAD, true,
-                      {layer.clear_colour[0], layer.clear_colour[1], layer.clear_colour[2], layer.clear_colour[3]}};
+                      {layer.clear_color[0], layer.clear_color[1], layer.clear_color[2], layer.clear_color[3]}};
     pass.label = layer.kind == LayerKind::Sprites ? "sprites" : layer.kind == LayerKind::Columns ? "columns" : layer.kind == LayerKind::Tiles ? "tiles" : layer.kind == LayerKind::Priority ? "tile priorities" : layer.kind == LayerKind::PriorityShadows ? "tile priorities with shadows" : "tile shadows";
     backend_->cmd_begin_pass(cmd, &pass);
     LayerPush push{inputs.frame, layer.layer, layer.items, 0, 0};

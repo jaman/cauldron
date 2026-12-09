@@ -13,7 +13,7 @@ defmodule Cauldron3D.Scene.ColumnLayer do
   Each column of the port reads the source at the horizontal position `u` (0 its left
   edge, 1 its right). A pixel `down` of the way from the port's top (0 to 1) reads the
   vertical position `0.5 + (down − 0.5) × v_scale`. The source is sampled between its
-  four nearest pixels, edges repeated, and its colour multiplied by `shade`. A position
+  four nearest pixels, edges repeated, and its color multiplied by `shade`. A position
   outside 0 to 1 draws opaque black. When the port has more pixels across than there are
   columns, the columns are stretched to fill it.
   """

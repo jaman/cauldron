@@ -7,7 +7,7 @@ defmodule Megablast.Foe do
     * `:spore` — drifts down, and bursts into three sporelets when killed
     * `:sporelet` — what a spore scatters
     * `:orb` — comes to a hold ahead of the ship, circles there, and fires at it
-    * `:shell` — armoured; creeps down and fires a fan of five
+    * `:shell` — armored; creeps down and fires a fan of five
     * `:turret` — grows out of the rock and fires at the ship
 
   A foe is `%{kind, x, y, hp, age, ...}`, the rest what its path needs. `move/2` is

@@ -2,7 +2,7 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
   defmodule Cauldron3D.Scene.Sectors.Live.Pictures do
     @moduledoc """
     Pictures of a `Cauldron2D.Sectors.Pictures` set uploaded on first use, each through a
-    light table: table `nil` shows the palette's own colours, table `n` each colour index
+    light table: table `nil` shows the palette's own colors, table `n` each color index
     first mapped through the set's table `n` (as a fixed light table draws it). Textures
     and materials are kept by `{picture, table}` and made once.
 
@@ -22,15 +22,15 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
     @type t :: %__MODULE__{
             set: Set.t(),
             palette: binary(),
-            colours: %{(non_neg_integer() | nil) => tuple()},
+            colors: %{(non_neg_integer() | nil) => tuple()},
             textures: %{{non_neg_integer(), non_neg_integer() | nil} => texture()},
             materials: %{term() => Handle.t()}
           }
 
     @enforce_keys [:set, :palette]
-    defstruct [:set, :palette, colours: %{}, textures: %{}, materials: %{}]
+    defstruct [:set, :palette, colors: %{}, textures: %{}, materials: %{}]
 
-    @doc "No pictures uploaded yet from `set`, coloured by `palette`."
+    @doc "No pictures uploaded yet from `set`, colored by `palette`."
     @spec new(Set.t(), binary()) :: t()
     def new(%Set{pictures: pictures} = set, palette) when is_tuple(pictures),
       do: %__MODULE__{set: set, palette: palette}
@@ -71,32 +71,32 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
     def handles(%__MODULE__{} = pictures),
       do: Map.values(pictures.materials) ++ Enum.map(Map.values(pictures.textures), & &1.handle)
 
-    @doc "The palette's colours through light table `table` (`nil` for none), as a tuple of 256 RGBA binaries."
-    @spec colours(t(), non_neg_integer() | nil) :: {tuple(), t()}
-    def colours(pictures, table) do
-      case Map.fetch(pictures.colours, table) do
-        {:ok, colours} ->
-          {colours, pictures}
+    @doc "The palette's colors through light table `table` (`nil` for none), as a tuple of 256 RGBA binaries."
+    @spec colors(t(), non_neg_integer() | nil) :: {tuple(), t()}
+    def colors(pictures, table) do
+      case Map.fetch(pictures.colors, table) do
+        {:ok, colors} ->
+          {colors, pictures}
 
         :error ->
-          colours = table_colours(pictures.palette, pictures.set.tables, table)
-          {colours, %{pictures | colours: Map.put(pictures.colours, table, colours)}}
+          colors = table_colors(pictures.palette, pictures.set.tables, table)
+          {colors, %{pictures | colors: Map.put(pictures.colors, table, colors)}}
       end
     end
 
     defp upload(pictures, target, picture, table) do
-      {colours, pictures} = colours(pictures, table)
+      {colors, pictures} = colors(pictures, table)
       source = elem(pictures.set.pictures, picture)
-      texture = %{Textures.texture(source, colours) | filter: :nearest}
+      texture = %{Textures.texture(source, colors) | filter: :nearest}
       entry = %{handle: Target.texture(target, texture), masked: Map.get(source, :mask) != nil}
       {entry, %{pictures | textures: Map.put(pictures.textures, {picture, table}, entry)}}
     end
 
-    defp table_colours(palette, _tables, nil),
+    defp table_colors(palette, _tables, nil),
       do: for(<<r, g, b <- palette>>, do: <<r, g, b, 255>>) |> List.to_tuple()
 
-    defp table_colours(palette, tables, table) do
-      plain = table_colours(palette, tables, nil)
+    defp table_colors(palette, tables, table) do
+      plain = table_colors(palette, tables, nil)
 
       tables
       |> binary_part(table * 256, 256)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -42,6 +43,7 @@ class RenderWindow {
   uint64_t frames();
   FrameStats stats();
   ViewId id() const { return id_; }
+  void window_size(int &width, int &height) const;
   cg_device_info info();
 
  private:
@@ -53,6 +55,8 @@ class RenderWindow {
   std::unique_ptr<Renderer> renderer_;
   SDL_Window *sdl_window_ = nullptr;
   ViewId id_ = 0;
+  std::atomic<int> point_width_{0};
+  std::atomic<int> point_height_{0};
   bool native_ = false;
   EventSink events_;
   bool open_ = false;

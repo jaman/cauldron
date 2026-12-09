@@ -26,9 +26,10 @@ is `+y` up. `Cauldron3D.Scene.Software` turns a scene camera into this one.
 | A floor to walk on | `Cauldron3D.WalkGrid` | blocked cells seen from above |
 | A picture in memory | `Cauldron3D.Texture`, `Cauldron3D.Frame` | indexed or RGBA pixels |
 
-`Cauldron3D.Skeleton` poses bones from their parents and `Cauldron3D.SpringBones` swings
-chains of bones — hair, sleeves, skirts — on their own. `Cauldron3D.Vec` and
-`Cauldron3D.Quat` do the arithmetic the rest uses.
+`Cauldron3D.Skeleton` poses bones from their parents. Bones that swing, jiggle or shiver
+on their own (hair, sleeves, soft mass, tentacles) are run by the `sinew` package, which
+uses the same vectors, rotations and transforms. `Cauldron3D.Vec` and `Cauldron3D.Quat`
+do the arithmetic the rest uses.
 
 ## A picture is built in four steps
 
@@ -51,21 +52,21 @@ each pixel paints it once. There is no depth buffer.
 `Cauldron3D.Frame` of the view's size. `Cauldron3D.Render.draw/3` does both steps at
 once.
 
-## Frames of indexed colour
+## Frames of indexed color
 
 A frame is one byte per pixel, or four. `%Cauldron3D.Frame{}` carries `width`, `height`,
 `pixels` and `format`, which is `:indexed` or `:rgba`.
 
 An indexed frame is a palette index at every pixel. `Cauldron3D.Frame.rgba/2` takes it
-through a palette of 768 bytes — 256 colours of red, green and blue — and gives four
+through a palette of 768 bytes — 256 colors of red, green and blue — and gives four
 bytes a pixel. `Cauldron3D.Frame.rgb/2` gives three.
 
-Lit paints read a **light table**: rows of 256 colours, brightest first. Light value 128
-is a texture's own colours; 255 is full brightness. `Cauldron3D.Render.draw/3` takes the
+Lit paints read a **light table**: rows of 256 colors, brightest first. Light value 128
+is a texture's own colors; 255 is full brightness. `Cauldron3D.Render.draw/3` takes the
 table as `:light_table`, and its row count as `:light_rows` (default the table's size
 over 256).
 
-Pass `:palette` to `Cauldron3D.Render.draw/3` to draw in full colour instead: four bytes
+Pass `:palette` to `Cauldron3D.Render.draw/3` to draw in full color instead: four bytes
 a pixel, with tints, blending and dynamic lights. Leave it out to draw one index a pixel.
 
 ## Paints
@@ -74,7 +75,7 @@ A polygon's `paint` is one of these.
 
 | Paint | Gives |
 | --- | --- |
-| `{:flat, colour}` | one colour: a palette index, or `{r, g, b}` in full colour |
+| `{:flat, color}` | one color: a palette index, or `{r, g, b}` in full color |
 | `{:texture, texture, light}` | a texture through the light table at `light`, or as it is when `light` is `nil` |
 | `{:shaded, texture}` | a texture lit per vertex from the polygon's `lights` |
 | `{:surface, texture}` | a texture already lit, its edge pixels repeated |
@@ -82,7 +83,7 @@ A polygon's `paint` is one of these.
 | `{:sky, layers, opts}` | a sky at no distance, from layers of texture |
 | `{:fun, fun}` | your own function of the run |
 
-In a full-colour picture there are two more: `{:skybox, faces}` for six faces of sky, and
+In a full-color picture there are two more: `{:skybox, faces}` for six faces of sky, and
 `{:lit, paint, lighting}` for dynamic lights added to a flat surface. Both are in
 `Cauldron3D.Paint.Rgba`.
 
@@ -134,7 +135,7 @@ camera's leaf can see, plus the brush models placed with `:models`, and chooses 
 level by distance. Liquid faces ripple, sky faces show their layers, hidden faces are left
 out.
 
-A polygon with `clear:` is see-through where its paint is that colour. One with
+A polygon with `clear:` is see-through where its paint is that color. One with
 `depth: :always` draws over everything, as a held weapon does. The renderer paints
 see-through, always-on-top and blended polygons after the solid ones: the unblended
 first, then the blended in the order given.

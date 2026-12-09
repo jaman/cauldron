@@ -32,6 +32,10 @@ defmodule Cauldron.Player do
   @spec input(GenServer.server(), World.player_id(), Cauldron.Input.state()) :: :ok
   defdelegate input(world, id, input), to: World
 
+  @doc "Submit a structured decision answer for `id`."
+  @spec decide(GenServer.server(), World.player_id(), term()) :: :ok
+  defdelegate decide(world, id, answer), to: World
+
   @doc "Change how often the player is sent frames: `true`, a number a second, or `false`."
   @spec frames(GenServer.server(), World.player_id(), boolean() | number()) :: :ok
   defdelegate frames(world, id, rate), to: World

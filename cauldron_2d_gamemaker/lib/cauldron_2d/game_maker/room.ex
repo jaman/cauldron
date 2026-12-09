@@ -4,7 +4,7 @@ defmodule Cauldron2D.GameMaker.Room do
   pixels, stepped `speed` times a second (GameMaker Studio 2 files set the game's
   speed instead and leave this `0`).
 
-    * `colour` is the background colour `{r, g, b, a}`, drawn when `fill` is set
+    * `color` is the background color `{r, g, b, a}`, drawn when `fill` is set
     * `views` are the room's eight `Cauldron2D.GameMaker.Room.View`s, used when
       `views?` is set
     * `instances` are its `Cauldron2D.GameMaker.Room.Instance`s, in the order the file
@@ -13,7 +13,7 @@ defmodule Cauldron2D.GameMaker.Room do
     * GameMaker Studio 1 rooms draw `backdrops` (`Cauldron2D.GameMaker.Room.Backdrop`)
       and `tiles` (`Cauldron2D.GameMaker.Room.Tile`); GameMaker Studio 2 rooms leave
       those empty and draw `layers` (`Cauldron2D.GameMaker.Room.Layer`) instead
-    * `gravity` is `{x, y}` and `pixels_per_metre` the scale, for rooms with physics
+    * `gravity` is `{x, y}` and `pixels_per_meter` the scale, for rooms with physics
     * `creation_code` is the code entry run when the room starts, `nil` for none
   """
 
@@ -32,13 +32,13 @@ defmodule Cauldron2D.GameMaker.Room do
     :size,
     :speed,
     :persistent,
-    :colour,
+    :color,
     :fill,
     :creation_code,
     :views?,
     :physics?,
     :gravity,
-    :pixels_per_metre,
+    :pixels_per_meter,
     creation_order: [],
     views: [],
     instances: [],
@@ -53,13 +53,13 @@ defmodule Cauldron2D.GameMaker.Room do
           size: {non_neg_integer(), non_neg_integer()},
           speed: non_neg_integer(),
           persistent: boolean(),
-          colour: {byte(), byte(), byte(), byte()},
+          color: {byte(), byte(), byte(), byte()},
           fill: boolean(),
           creation_code: non_neg_integer() | nil,
           views?: boolean(),
           physics?: boolean(),
           gravity: {number(), number()},
-          pixels_per_metre: number(),
+          pixels_per_meter: number(),
           creation_order: [non_neg_integer()],
           views: [View.t()],
           instances: [Instance.t()],
@@ -77,11 +77,11 @@ defmodule Cauldron2D.GameMaker.Room do
     order = creation_order_size(general)
 
     <<_name::little-32, _caption::little-32, width::little-32, height::little-32,
-      speed::little-32, persistent::little-32, colour::little-32, fill::little-32,
+      speed::little-32, persistent::little-32, color::little-32, fill::little-32,
       creation::little-signed-32, flags::little-32, backdrops::little-32, views::little-32,
       instances::little-32, tiles::little-32, order_list::binary-size(^order), physics::little-32,
       _top::little-32, _left::little-32, _right::little-32, _bottom::little-32,
-      gravity_x::binary-4, gravity_y::binary-4, metres::binary-4>> =
+      gravity_x::binary-4, gravity_y::binary-4, meters::binary-4>> =
       binary_part(data, at, 88 + order)
 
     %__MODULE__{
@@ -90,13 +90,13 @@ defmodule Cauldron2D.GameMaker.Room do
       size: {width, height},
       speed: speed,
       persistent: persistent != 0,
-      colour: Bytes.colour(colour),
+      color: Bytes.color(color),
       fill: fill != 0,
       creation_code: if(creation >= 0, do: creation),
       views?: Bitwise.band(flags, 1) != 0,
       physics?: physics != 0,
       gravity: {Bytes.float(gravity_x), Bytes.float(gravity_y)},
-      pixels_per_metre: Bytes.float(metres),
+      pixels_per_meter: Bytes.float(meters),
       backdrops: each(data, backdrops, &Backdrop.read/2),
       views: each(data, views, &View.read/2),
       instances: each(data, instances, &Instance.read(&1, &2, instance_size)),

@@ -22,13 +22,14 @@ defmodule Cauldron2D.Draw do
   ## View
 
   A view holds the props `Cauldron2D.Drafter.Surface` documents: `:atlas`, `:focus`,
-  `:cell`, `:movers`, `:labels`, `:screen`, `:outlines`, `:volumes`, `:layers`,
+  `:cell`, `:movers`, `:labels`, `:screen`, `:outlines`, `:volumes`, `:lighting`, `:reveal`, `:layers`,
   `:zoom`, `:projection`, `:facing`, `:facings`, `:tilt`, `:heading`, `:pitch`,
   `:density`, `:eye`, `:picture` and `:native`. A view with a `:picture` has
   projection `:picture`.
   """
 
   alias Cauldron2D.{Atlas, Camera, Field, Heading, Parallax, Raster, Screen, Surface}
+  alias Cauldron2D.Atlas.Facing
   alias Cauldron2D.Projection.{FirstPerson, Iso, Mode7, Oblique}
   alias FrenchCurve.Backend.Cells
 
@@ -42,6 +43,8 @@ defmodule Cauldron2D.Draw do
     :eye,
     :picture,
     :native,
+    :lighting,
+    :reveal,
     movers: [],
     labels: [],
     screen: [],
@@ -104,6 +107,8 @@ defmodule Cauldron2D.Draw do
       screen: Map.get(scene, :screen, []),
       outlines: Map.get(scene, :outlines, []),
       volumes: Map.get(scene, :volumes, []),
+      lighting: Map.get(scene, :lighting),
+      reveal: Map.get(scene, :reveal),
       layers: Map.get(scene, :layers, []),
       projection: Map.get(look, :projection, :top),
       facing: Map.get(look, :facing, 0),
@@ -297,14 +302,17 @@ defmodule Cauldron2D.Draw do
       at: at,
       labels: labels(view, camera),
       volumes: volumes(view, camera),
-      void: if(behind, do: :transparent, else: :opaque)
+      void: if(behind, do: :transparent, else: :opaque),
+      lighting: view.lighting,
+      origin: camera.origin,
+      cell: view.cell
     )
     |> Raster.crop({div(sx, scale), div(sy, scale)}, target)
     |> under(behind)
     |> over(front)
   end
 
-  @doc "The camera over `{columns, rows}` tiles at `zoom`, scrolled so the focus is at the exact centre."
+  @doc "The camera over `{columns, rows}` tiles at `zoom`, scrolled so the focus is at the exact center."
   @spec camera(t(), {number(), number()}, number()) :: Camera.t()
   def camera(view, size, zoom),
     do:
@@ -349,7 +357,7 @@ defmodule Cauldron2D.Draw do
     Enum.map(view.movers, fn mover ->
       {art, {x, y}, heading} = with_heading(mover)
       {width, height} = Atlas.entry(atlas, art).size
-      {pose, flip} = pose(heading)
+      {pose, flip} = pose(atlas, art, heading)
 
       {art, {(x - ox) * tile + (tile - width) / 2, (y - oy) * tile + tile - height},
        tint_of(mover), pose, flip}
@@ -365,8 +373,8 @@ defmodule Cauldron2D.Draw do
     {ox, oy} = camera.origin
 
     Enum.map(view.labels, fn
-      {text, {x, y}, colour} -> {text, {(x - ox) * tile, (y - oy) * tile}, colour}
-      {text, {x, y}, colour, opts} -> {text, {(x - ox) * tile, (y - oy) * tile}, colour, opts}
+      {text, {x, y}, color} -> {text, {(x - ox) * tile, (y - oy) * tile}, color}
+      {text, {x, y}, color, opts} -> {text, {(x - ox) * tile, (y - oy) * tile}, color, opts}
     end)
   end
 
@@ -408,10 +416,9 @@ defmodule Cauldron2D.Draw do
     tile = tile(view)
 
     view.screen ++
-      for {{left, top, right, bottom}, colour} <- view.outlines do
+      for {{left, top, right, bottom}, color} <- view.outlines do
         {:box, {(left - fx) * tile, (top - fy) * tile},
-         {(right - left) * tile, (bottom - top) * tile}, colour,
-         anchor: :centre, pivot: :top_left}
+         {(right - left) * tile, (bottom - top) * tile}, color, anchor: :center, pivot: :top_left}
       end
   end
 
@@ -471,9 +478,11 @@ defmodule Cauldron2D.Draw do
       facings: facings(view, :iso),
       tilt: view.tilt * aspect,
       shrink: iso_shrink(projection_zoom(view, mode)),
-      movers: posed_movers(view),
+      movers: view.movers,
       labels: view.labels,
       volumes: view.volumes,
+      lighting: view.lighting,
+      reveal: view.reveal,
       at: at
     ]
 
@@ -485,9 +494,11 @@ defmodule Cauldron2D.Draw do
       squash: 0.5 * aspect,
       facing: view.facing,
       facings: facings(view, :oblique),
-      movers: posed_movers(view),
+      movers: view.movers,
       labels: view.labels,
       volumes: view.volumes,
+      lighting: view.lighting,
+      reveal: view.reveal,
       at: at
     ]
 
@@ -501,8 +512,9 @@ defmodule Cauldron2D.Draw do
           cell: view.cell,
           size: size,
           aspect: aspect,
-          movers: posed_movers(view),
+          movers: view.movers,
           volumes: view.volumes,
+          lighting: view.lighting,
           at: at
         ] ++ if(view.eye, do: [eye: view.eye], else: [])
 
@@ -599,15 +611,6 @@ defmodule Cauldron2D.Draw do
   @spec nearest(number(), [number()]) :: number()
   def nearest(zoom, levels), do: Enum.min_by(levels, &abs(:math.log(&1 / zoom)))
 
-  @doc "The view's movers as the projections take them, `{art, position}` or `{art, position, heading}`."
-  @spec posed_movers(t()) :: list()
-  def posed_movers(view) do
-    Enum.map(view.movers, fn
-      {art, position, heading, _opts} -> {art, position, heading}
-      mover -> mover
-    end)
-  end
-
   @doc "The view's movers as `{art, position, tint}`."
   @spec tinted_movers(t()) :: list()
   def tinted_movers(view),
@@ -618,19 +621,24 @@ defmodule Cauldron2D.Draw do
   def flat_movers(view),
     do: Enum.map(view.movers, fn mover -> {elem(mover, 0), elem(mover, 1)} end)
 
-  @doc "The pose and mirroring an art is drawn with for a heading in radians: `{pose, flip?}`."
+  @doc """
+  The pose and mirroring an art with front, back and side poses is drawn with for a
+  heading in radians: `{pose, flip?}`. `pose/3` chooses among an art's own poses.
+  """
   @spec pose(number() | nil) :: {:front | :back | :side | nil, boolean()}
   def pose(nil), do: {nil, false}
+  def pose(heading), do: Facing.choose(:math.sin(heading), :math.cos(heading), %{})
 
-  def pose(heading) do
-    {across, down} = {:math.cos(heading), :math.sin(heading)}
+  @doc """
+  The pose and mirroring `art` is drawn with for a heading in radians, among its own poses
+  (`Cauldron2D.Atlas.facing/5`): eight directions for an art with three-quarter poses.
+  """
+  @spec pose(Atlas.t() | Atlas.name(), Atlas.art(), number() | nil) ::
+          {Atlas.pose() | nil, boolean()}
+  def pose(_atlas, _art, nil), do: {nil, false}
 
-    cond do
-      down > 0.5 -> {:front, false}
-      down < -0.5 -> {:back, false}
-      true -> {:side, across < 0}
-    end
-  end
+  def pose(atlas, art, heading),
+    do: Atlas.facing(atlas, art, :math.sin(heading), :math.cos(heading))
 
   @doc "How many facings make a full turn in `projection` for the view."
   @spec facings(t(), atom()) :: number()

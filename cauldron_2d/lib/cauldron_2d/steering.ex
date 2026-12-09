@@ -1,7 +1,7 @@
 defmodule Cauldron2D.Steering do
   @moduledoc """
   Steering for things that move freely — birds, ships, bats, seeking missiles — after
-  Craig Reynolds' behaviours: each gives the velocity an agent wants, and `steer/4` turns
+  Craig Reynolds' behaviors: each gives the velocity an agent wants, and `steer/4` turns
   the agent's velocity toward it no faster than its force allows. For movement across a
   grid, see `Cauldron2D.Steer` and `Cauldron2D.Grid.Path`.
 
@@ -11,7 +11,7 @@ defmodule Cauldron2D.Steering do
       wanted = Cauldron2D.Steering.arrive(bat, {hero.x, hero.y - 2.0}, 6.0, 3.0)
       bat = Cauldron2D.Steering.steer(bat, wanted, 20.0, dt)
 
-  Behaviours combine by adding their velocities, weighted, before steering:
+  Behaviors combine by adding their velocities, weighted, before steering:
   `Cauldron2D.Steering.blend([{seek, 1.0}, {separation, 1.5}])`.
   """
 
@@ -59,7 +59,8 @@ defmodule Cauldron2D.Steering do
   def wander(angle, speed, jitter, rng) do
     {draw, rng} = Cauldron.Rng.between(rng, -1000, 1000)
     angle = angle + draw / 1000 * jitter
-    {{:math.cos(angle) * speed, :math.sin(angle) * speed}, angle, rng}
+    {sine, cosine} = Cauldron.Math.sin_cos(angle)
+    {{cosine * speed, sine * speed}, angle, rng}
   end
 
   @doc "Away from every one of `others` nearer than `reach` tiles, harder the nearer, at most `speed`."

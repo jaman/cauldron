@@ -73,7 +73,7 @@ defmodule Beast.Bosses.Wyrm do
   def hurtbox(_boss), do: nil
 
   @doc false
-  def armoured?(_boss), do: false
+  def armored?(_boss), do: false
 
   @doc false
   def weakness(_boss), do: 1

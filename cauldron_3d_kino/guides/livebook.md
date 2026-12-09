@@ -42,7 +42,7 @@ Opening the notebook gives the browser the whole scene as a snapshot. Each later
 draws what the browser client draws:
 
 * physically based materials, lights and the directional light's shadows
-* fog, skies, bloom, tone mapping and coloured light styles
+* fog, skies, bloom, tone mapping and colored light styles
 * 2D layers over the scene or on their own
 * poses, skinned on the browser's CPU, and interpolation between ticks
 

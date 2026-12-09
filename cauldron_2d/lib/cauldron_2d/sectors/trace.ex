@@ -91,7 +91,7 @@ defmodule Cauldron2D.Sectors.Trace do
 
     cells
     |> Enum.flat_map(fn cell ->
-      {x, y} = centre(blockmap, cell)
+      {x, y} = center(blockmap, cell)
       Blockmap.bodies_near(blockmap, {x, y}, reach / 2)
     end)
     |> Enum.uniq_by(&elem(&1, 0))
@@ -104,7 +104,7 @@ defmodule Cauldron2D.Sectors.Trace do
     end)
   end
 
-  defp centre(blockmap, cell) do
+  defp center(blockmap, cell) do
     {ox, oy} = blockmap.origin
     column = rem(cell, blockmap.columns)
     row = div(cell, blockmap.columns)

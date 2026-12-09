@@ -23,6 +23,9 @@ defmodule Cistern.Client do
   def title, do: %{name: "CISTERN", tagline: "the town is dry, and a storm has come"}
 
   @impl true
+  def start, do: :lobby
+
+  @impl true
   def atlas, do: Art.install()
 
   @impl true
@@ -117,7 +120,7 @@ defmodule Cistern.Client do
         do: {:keeper_robot, :jar_robot, :jar_head_robot},
         else: {:keeper, :jar, :jar_head}
 
-    [{keeper, {me.centre - 0.5, row}}] ++
+    [{keeper, {me.center - 0.5, row}}] ++
       for jar <- Field.jars(me) do
         if jar.slot == :head, do: {top, {jar.x, head}}, else: {side, {jar.x, row}}
       end
@@ -179,7 +182,7 @@ defmodule Cistern.Client do
 
   @impl true
   def listener(%{me: nil}), do: nil
-  def listener(%{me: me}), do: {me.offset + me.centre, Field.rows().keeper}
+  def listener(%{me: me}), do: {me.offset + me.center, Field.rows().keeper}
 
   @impl true
   def sounds, do: &Sound.voice/1

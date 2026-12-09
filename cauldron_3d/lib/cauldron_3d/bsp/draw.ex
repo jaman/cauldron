@@ -34,7 +34,7 @@ defmodule Cauldron3D.Bsp.Draw do
     * `:axes` — `{forward, left, up}`, where the model's own x, y and z axes point;
       default the world's
     * `:scale` — how many times its own size it is drawn, default 1.0
-    * `:tint` — `{r, g, b, a}` its faces' colours and alpha are multiplied by
+    * `:tint` — `{r, g, b, a}` its faces' colors and alpha are multiplied by
     * `:blend`, `:depth` — as `Cauldron3D.Polygon`'s, for every face
     * `:alpha_test` — given to its faces of kind `:masked`
     * `:light` — the light map its surfaces are made with instead of `:light`
@@ -321,7 +321,7 @@ defmodule Cauldron3D.Bsp.Draw do
     do: level(bias / view.scale_x)
 
   defp mip(view, face, place, bias) do
-    distance = Vec.length(Vec.sub(place(place, Face.centre(face)), view.origin))
+    distance = Vec.length(Vec.sub(place(place, Face.center(face)), view.origin))
     level(distance * bias / view.scale_x)
   end
 

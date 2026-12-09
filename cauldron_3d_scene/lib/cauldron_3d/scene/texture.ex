@@ -1,7 +1,7 @@
 defmodule Cauldron3D.Scene.Texture do
   @moduledoc """
   A picture to upload. `pixels` is `width * height` pixels, rows from the top: four bytes
-  RGBA for `:srgb` (colour pictures) and `:linear` (data such as roughness), eight bytes
+  RGBA for `:srgb` (color pictures) and `:linear` (data such as roughness), eight bytes
   (four little-endian half floats) for `:rgba16f`, and one byte for `:r8` (a single data channel,
   read as the red channel; only the browser renderer supports it).
 
@@ -41,7 +41,7 @@ defmodule Cauldron3D.Scene.Texture do
   @png_signature <<137, 80, 78, 71, 13, 10, 26, 10>>
   @jpeg_frames [0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF]
 
-  @doc "A `size`×`size` checkerboard of `squares` squares a side, in two RGBA colours."
+  @doc "A `size`×`size` checkerboard of `squares` squares a side, in two RGBA colors."
   @spec checker(pos_integer(), pos_integer(), tuple(), tuple(), keyword()) :: t()
   def checker(size, squares, {r1, g1, b1, a1}, {r2, g2, b2, a2}, fields \\ []) do
     square = max(div(size, squares), 1)

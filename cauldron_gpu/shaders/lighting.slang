@@ -28,19 +28,20 @@ float traced_shadow(Frame *frame, float2 uv) {
 }
 
 float4 filtered_indirect(Frame *frame, float2 uv, float depth, float3 normal) {
-  if (frame->counts.y == 0) return float4(frame->ambient.rgb * frame->ambient.w, 1);
+  if ((frame->counts.y & (EFFECT_RT_GLOBAL_ILLUMINATION | EFFECT_RT_AMBIENT_OCCLUSION)) == 0)
+    return float4(frame->ambient.rgb * frame->ambient.w, 1);
   int2 size = int2(frame->screen.xy);
   int2 pixel = clamp(int2(uv * frame->screen.xy), int2(0), size - 1);
   float4 sum = float4(0);
   float weight = 0;
   for (int y = -2; y <= 2; y++)
     for (int x = -2; x <= 2; x++) {
-      int2 neighbour = clamp(pixel + int2(x, y), int2(0), size - 1);
-      float2 neighbour_uv = (float2(neighbour) + 0.5) * frame->screen.zw;
-      float neighbour_depth = frame->depth.SampleLevel(frame->point_clamp, neighbour_uv, 0).r;
-      float3 neighbour_normal = frame->gbuffer_normal.SampleLevel(frame->point_clamp, neighbour_uv, 0).xyz;
-      float closeness = exp(-abs(neighbour_depth - depth) / max(depth * 0.02, 1e-7)) * pow(saturate(dot(normal, normalize(neighbour_normal))), 8);
-      sum += push.history[neighbour.y * size.x + neighbour.x].gi_ao * closeness;
+      int2 neighbor = clamp(pixel + int2(x, y), int2(0), size - 1);
+      float2 neighbor_uv = (float2(neighbor) + 0.5) * frame->screen.zw;
+      float neighbor_depth = frame->depth.SampleLevel(frame->point_clamp, neighbor_uv, 0).r;
+      float3 neighbor_normal = frame->gbuffer_normal.SampleLevel(frame->point_clamp, neighbor_uv, 0).xyz;
+      float closeness = exp(-abs(neighbor_depth - depth) / max(depth * 0.02, 1e-7)) * pow(saturate(dot(normal, normalize(neighbor_normal))), 8);
+      sum += push.history[neighbor.y * size.x + neighbor.x].gi_ao * closeness;
       weight += closeness;
     }
   float4 filtered = sum / max(weight, 1e-4);

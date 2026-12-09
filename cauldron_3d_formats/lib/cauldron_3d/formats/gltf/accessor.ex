@@ -1,6 +1,6 @@
 defmodule Cauldron3D.Formats.Gltf.Accessor do
   @moduledoc """
-  Reads a glTF accessor out of the document's buffers as one packed binary, honouring the
+  Reads a glTF accessor out of the document's buffers as one packed binary, honoring the
   buffer view's offset and stride, normalized integer types and sparse substitutions.
 
     * `floats/3` — every component as a little-endian 32-bit float, elements back to back

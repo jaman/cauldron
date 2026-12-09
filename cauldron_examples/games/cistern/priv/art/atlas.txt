@@ -21,10 +21,10 @@ shadow_mid	o 	#88b8d8
 shadow_near	O 	#b8e4ff	
 jar	u 	#d9804a	
 jar_head	u 	#d9804a	
-jar_robot	u 	#6f9ec4		from jar; colour C #4f7ea4; colour L #6f9ec4; colour H #a8d0f0; colour D #35526f
-jar_head_robot	u 	#6f9ec4		from jar_head; colour C #4f7ea4; colour L #6f9ec4; colour H #a8d0f0; colour D #35526f
+jar_robot	u 	#6f9ec4		from jar; color C #4f7ea4; color L #6f9ec4; color H #a8d0f0; color D #35526f
+jar_head_robot	u 	#6f9ec4		from jar_head; color C #4f7ea4; color L #6f9ec4; color H #a8d0f0; color D #35526f
 keeper	& 	#e0b850	
-keeper_robot	& 	#a8d0f0		from keeper; colour H #a8d0f0; colour h #6f9ec4; colour T #8a8a8a; colour t #5a5a5a
+keeper_robot	& 	#a8d0f0		from keeper; color H #a8d0f0; color h #6f9ec4; color T #8a8a8a; color t #5a5a5a
 splash_1	* 	#d0f0ff	
 splash_2	* 	#6cc8ff	
 splash_3	. 	#3a88c8	

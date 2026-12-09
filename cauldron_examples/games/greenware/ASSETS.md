@@ -55,7 +55,7 @@ openings), trimmed and scaled to the runtime sizes.
 | `title.wav` | handmade stop-motion lullaby: music box, thumb piano, bowed saw, detuned upright piano, clay ocarina, 5/4, warm and melancholy | `ace_step_15_turbo` | 8101 | 60 s |
 | `ending.wav` | slow sparse epilogue, music box and low strings, the same lullaby far away | `ace_step_15_turbo` | 8102 | 45 s |
 
-Both are 48 kHz stereo 16-bit PCM, loudness-normalised to -19 LUFS, true peak -2 dBFS.
+Both are 48 kHz stereo 16-bit PCM, loudness-normalized to -19 LUFS, true peak -2 dBFS.
 `Greenware.Sound` loads them as `Cauldron.Audio.Recording`s and cues the title bed or the
 epilogue.
 

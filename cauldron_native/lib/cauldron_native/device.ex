@@ -120,7 +120,7 @@ defmodule CauldronNative.Device do
 
   @doc """
   Play audio from `source` (a path or an `http(s)` URL) in the background: it goes on when
-  the app leaves the screen or the phone locks, and the lock screen and control centre
+  the app leaves the screen or the phone locks, and the lock screen and control center
   show `title` and `artist` with play and pause. Answers `tag` with `{:ok, :finished}`
   when it ends. Options: `title`, `artist`.
   """
@@ -137,6 +137,33 @@ defmodule CauldronNative.Device do
   @spec playback(:pause | :resume | :stop) :: :ok
   def playback(action) when action in [:pause, :resume, :stop],
     do: Request.send(nil, "playback", %{command: action})
+
+  @doc """
+  Ask Apple's on-device Foundation Model (Apple Intelligence, iOS/tvOS/macOS 26+) to
+  generate a short response for `prompt`. Answers `tag` with `{:ok, text}` or
+  `{:error, reason}` (`"unavailable"` on devices without Apple Intelligence).
+  """
+  @spec foundation_model(tag(), String.t(), keyword()) :: :ok
+  def foundation_model(tag, prompt, opts \\ []) when is_binary(prompt) do
+    Request.send(tag, "foundation_model", %{
+      prompt: prompt,
+      instructions: Keyword.get(opts, :instructions, "")
+    })
+  end
+
+  @doc """
+  Request the signed-in Apple Game Center player profile (`GKLocalPlayer.local`).
+  When `prompt: true` (default), presents Apple's Game Center opt-in / sign-in sheet if
+  the player is not already authenticated. Answers `tag` with
+  `{:ok, %{"display_name" => _, "alias" => _, "game_player_id" => _, "team_player_id" => _}}`,
+  `:cancelled`, or `{:error, reason}`.
+  """
+  @spec game_center_player(tag(), keyword()) :: :ok
+  def game_center_player(tag, opts \\ []) do
+    Request.send(tag, "game_center_player", %{
+      prompt: Keyword.get(opts, :prompt, true)
+    })
+  end
 
   defp system(false, _architecture), do: nil
 

@@ -1,7 +1,7 @@
 defmodule Linocut do
   @moduledoc """
   Pictures written in code: a sprite as text with a palette, a shape as an outline, and
-  the derivations a game needs — headings, recolouring, tinting, scaling, flipping,
+  the derivations a game needs — headings, recoloring, tinting, scaling, flipping,
   turning, cutting into frames, strips; and the same read from `.png` and `.pic` files.
 
   Every function is pure and returns a `FrenchCurve.Raster`.
@@ -13,11 +13,11 @@ defmodule Linocut do
       \"\"\", R: "#c33", W: :white)
 
       headings = Linocut.headings([{15, 0}, {-8, 8}, {-8, -8}], 64, size: {16, 16}, fill: :white)
-      team_ship = Linocut.recolour(ship, %{{204, 51, 51, 255} => {51, 51, 204, 255}})
+      team_ship = Linocut.recolor(ship, %{{204, 51, 51, 255} => {51, 51, 204, 255}})
 
-  ## Colours
+  ## Colors
 
-  A colour in a palette or an option is `"#rgb"`, `"#rrggbb"`, `"#rrggbbaa"`, one of the
+  A color in a palette or an option is `"#rgb"`, `"#rrggbb"`, `"#rrggbbaa"`, one of the
   names `Linocut.Palette` knows, or an `{r, g, b}` or `{r, g, b, a}` tuple. `.` and space
   in a picture are transparent.
 
@@ -39,9 +39,9 @@ defmodule Linocut do
 
   ## Options
 
-    * `:size` — `{width, height}` of the raster, with the picture centred in it. Default:
+    * `:size` — `{width, height}` of the raster, with the picture centered in it. Default:
       the picture's own size
-    * `:background` — the colour of `.` and space. Default: transparent
+    * `:background` — the color of `.` and space. Default: transparent
   """
   @spec sprite(String.t(), keyword() | map(), keyword()) :: Raster.t()
   def sprite(picture, palette, opts \\ []) do
@@ -52,7 +52,7 @@ defmodule Linocut do
     height = length(rows)
     {canvas_width, canvas_height} = Keyword.get(opts, :size, {width, height})
     background = opts |> Keyword.get(:background, {0, 0, 0, 0}) |> Palette.color()
-    colours = Map.new(palette, fn {name, spec} -> {to_string(name), Palette.color(spec)} end)
+    colors = Map.new(palette, fn {name, spec} -> {to_string(name), Palette.color(spec)} end)
     left = div(canvas_width - width, 2)
     top = div(canvas_height - height, 2)
 
@@ -60,14 +60,14 @@ defmodule Linocut do
         {char, x} <- Enum.with_index(row),
         char not in [".", " "],
         reduce: Raster.new(canvas_width, canvas_height, background: background) do
-      raster -> Raster.put_pixel(raster, left + x, top + y, colour_of(colours, char))
+      raster -> Raster.put_pixel(raster, left + x, top + y, color_of(colors, char))
     end
   end
 
-  defp colour_of(colours, char) do
-    case Map.fetch(colours, char) do
-      {:ok, colour} -> colour
-      :error -> raise ArgumentError, "no colour for #{inspect(char)} in the palette"
+  defp color_of(colors, char) do
+    case Map.fetch(colors, char) do
+      {:ok, color} -> color
+      :error -> raise ArgumentError, "no color for #{inspect(char)} in the palette"
     end
   end
 
@@ -77,8 +77,8 @@ defmodule Linocut do
   ## Options
 
     * `:size` — `{width, height}` of the raster. Required
-    * `:fill` — the colour inside. Default: none
-    * `:stroke` — the colour of the outline. Default: the fill
+    * `:fill` — the color inside. Default: none
+    * `:stroke` — the color of the outline. Default: the fill
     * `:scale` — pixels per shape unit. Default: whatever fits the shape's farthest point
       inside the raster with a one-pixel margin
     * `:rotate` — radians to turn the shape counter-clockwise on screen. Default `0`
@@ -90,8 +90,8 @@ defmodule Linocut do
     angle = Keyword.get(opts, :rotate, 0)
     fill = opts |> Keyword.get(:fill) |> maybe_color()
     stroke = opts |> Keyword.get(:stroke, Keyword.get(opts, :fill)) |> maybe_color()
-    centre = {width / 2, height / 2}
-    placed = Enum.map(points, &place(&1, angle, scale, centre))
+    center = {width / 2, height / 2}
+    placed = Enum.map(points, &place(&1, angle, scale, center))
 
     Raster.new(width, height)
     |> paint_fill(placed, fill)
@@ -138,22 +138,22 @@ defmodule Linocut do
     end
   end
 
-  @doc "Every pixel passed through `mapping`: a map from colour to colour, or a function of a colour."
-  @spec recolour(
+  @doc "Every pixel passed through `mapping`: a map from color to color, or a function of a color."
+  @spec recolor(
           Raster.t(),
           %{Raster.color() => color_spec()} | (Raster.color() -> Raster.color())
         ) :: Raster.t()
-  def recolour(%Raster{} = raster, mapping) when is_map(mapping) do
+  def recolor(%Raster{} = raster, mapping) when is_map(mapping) do
     resolved = Map.new(mapping, fn {from, to} -> {from, Palette.color(to)} end)
-    recolour(raster, fn colour -> Map.get(resolved, colour, colour) end)
+    recolor(raster, fn color -> Map.get(resolved, color, color) end)
   end
 
-  def recolour(%Raster{} = raster, fun) when is_function(fun, 1), do: map_pixels(raster, fun)
+  def recolor(%Raster{} = raster, fun) when is_function(fun, 1), do: map_pixels(raster, fun)
 
-  @doc "Every opaque pixel mixed `amount` (0.0 to 1.0) of the way toward `colour`; transparent ones untouched."
+  @doc "Every opaque pixel mixed `amount` (0.0 to 1.0) of the way toward `color`; transparent ones untouched."
   @spec tint(Raster.t(), color_spec(), number()) :: Raster.t()
-  def tint(%Raster{} = raster, colour, amount) do
-    {tr, tg, tb, _} = Palette.color(colour)
+  def tint(%Raster{} = raster, color, amount) do
+    {tr, tg, tb, _} = Palette.color(color)
 
     map_pixels(raster, fn
       {_r, _g, _b, 0} = clear -> clear
@@ -169,7 +169,7 @@ defmodule Linocut do
 
   ## Options
 
-    * `:anchor` — `:centre` (default) or `:bottom`, where the scaled picture sits
+    * `:anchor` — `:center` (default) or `:bottom`, where the scaled picture sits
     * `:lean` — `-1.0..1.0`, how far toward an edge it slides across. Default `0.0`
   """
   @spec squash(Raster.t(), {number(), number()}, keyword()) :: Raster.t()
@@ -181,9 +181,9 @@ defmodule Linocut do
     left = div(width - narrow, 2) + round(lean * (width - narrow) / 2)
 
     top =
-      case Keyword.get(opts, :anchor, :centre) do
+      case Keyword.get(opts, :anchor, :center) do
         :bottom -> height - short
-        _centre -> div(height - short, 2)
+        _center -> div(height - short, 2)
       end
 
     for y <- 0..(short - 1)//1, x <- 0..(narrow - 1)//1, reduce: Raster.new(width, height) do
@@ -200,13 +200,13 @@ defmodule Linocut do
         x <- 0..(width - 1)//1,
         reduce: Raster.new(width * factor, height * factor, background: raster.background) do
       acc ->
-        colour = Raster.get_pixel(raster, x, y)
+        color = Raster.get_pixel(raster, x, y)
 
         Draw.fill_rect(
           acc,
           {x * factor, y * factor},
           {x * factor + factor - 1, y * factor + factor - 1},
-          colour
+          color
         )
     end
   end

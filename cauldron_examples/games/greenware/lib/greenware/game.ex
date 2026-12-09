@@ -858,7 +858,7 @@ defmodule Greenware.Game do
     mend = state.mend
 
     %{
-      puzzle: Map.take(mend.puzzle, [:id, :title, :goal, :hint, :colour, :holes, :mask, :zones]),
+      puzzle: Map.take(mend.puzzle, [:id, :title, :goal, :hint, :color, :holes, :mask, :zones]),
       heights: mend.heights,
       wire: mend.wire,
       wet: mend.wet,

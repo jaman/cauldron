@@ -10,17 +10,17 @@ defmodule Cauldron3D.Scene.Sprite do
       turned about; default `{0, 0}`
     * `scale` — `{x, y}`; negative mirrors, zero draws nothing; default `{1, 1}`
     * `angle` — degrees, counter-clockwise as seen; exact at whole quarter turns
-    * `colour` — `{r, g, b}` from 0 to 1, multiplied into the texture's colours
+    * `color` — `{r, g, b}` from 0 to 1, multiplied into the texture's colors
     * `alpha` — 0 to 1, multiplied into the texture's alpha
     * `mode` — `:over` (the default), `:add` or `:subtract`
 
-  Colours are display values: they are blended as stored, with no conversion to linear
-  light. A pixel is drawn when its centre lies inside the turned and scaled rectangle;
+  Colors are display values: they are blended as stored, with no conversion to linear
+  light. A pixel is drawn when its center lies inside the turned and scaled rectangle;
   it takes the texture's sample at that point, by the texture's own filter.
 
-  `:over` lays the colour over what is there by its alpha. `:add` adds the colour times
+  `:over` lays the color over what is there by its alpha. `:add` adds the color times
   its alpha, each channel at most 1, and adds the alpha. `:subtract` multiplies each
-  channel by one less the colour times its alpha, keeping the alpha.
+  channel by one less the color times its alpha, keeping the alpha.
   """
 
   alias Cauldron3D.Scene.Handle
@@ -32,7 +32,7 @@ defmodule Cauldron3D.Scene.Sprite do
           origin: {number(), number()},
           scale: {number(), number()},
           angle: number(),
-          colour: {number(), number(), number()},
+          color: {number(), number(), number()},
           alpha: number(),
           mode: :over | :add | :subtract
         }
@@ -45,7 +45,7 @@ defmodule Cauldron3D.Scene.Sprite do
     origin: {0, 0},
     scale: {1, 1},
     angle: 0,
-    colour: {1.0, 1.0, 1.0},
+    color: {1.0, 1.0, 1.0},
     alpha: 1.0,
     mode: :over
   ]

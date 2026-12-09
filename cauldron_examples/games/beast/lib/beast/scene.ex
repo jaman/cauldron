@@ -17,8 +17,8 @@ defmodule Beast.Scene do
   alias Cauldron.Impact
   alias Cauldron2D.{BoxBody, Camera, Parallax}
 
-  @body_colour {90, 200, 255, 220}
-  @strike_colour {255, 70, 70, 230}
+  @body_color {90, 200, 255, 220}
+  @strike_color {255, 70, 70, 230}
 
   @doc "The scene for `view` and the client's `look`."
   @spec build(map(), map()) :: map()
@@ -40,13 +40,13 @@ defmodule Beast.Scene do
   defp outlines(view, %{boxes?: true}) do
     heroes = Enum.reject([view.me | view.others], &is_nil/1)
 
-    for(hero <- heroes, do: {BoxBody.box(hero.body), @body_colour}) ++
-      for(hero <- heroes, {box, _data} <- List.wrap(Hero.strike(hero)), do: {box, @strike_colour}) ++
-      for(c <- view.creatures, c.state != :dead, do: {BoxBody.box(c.body), @body_colour}) ++
+    for(hero <- heroes, do: {BoxBody.box(hero.body), @body_color}) ++
+      for(hero <- heroes, {box, _data} <- List.wrap(Hero.strike(hero)), do: {box, @strike_color}) ++
+      for(c <- view.creatures, c.state != :dead, do: {BoxBody.box(c.body), @body_color}) ++
       for(
         c <- view.creatures,
         {box, _damage} <- List.wrap(Creature.strike(c)),
-        do: {box, @strike_colour}
+        do: {box, @strike_color}
       ) ++
       boss_outlines(view.boss)
   end
@@ -56,8 +56,8 @@ defmodule Beast.Scene do
   defp boss_outlines(nil), do: []
 
   defp boss_outlines(boss) do
-    for({box, colour} <- [{Boss.hurtbox(boss), @body_colour}], box != nil, do: {box, colour}) ++
-      for({box, _damage} <- List.wrap(Boss.strike(boss)), do: {box, @strike_colour})
+    for({box, color} <- [{Boss.hurtbox(boss), @body_color}], box != nil, do: {box, color}) ++
+      for({box, _damage} <- List.wrap(Boss.strike(boss)), do: {box, @strike_color})
   end
 
   defp focus(%{me: nil, region: region}), do: {region.width / 2, region.height / 2}

@@ -1,5 +1,39 @@
 import QuartzCore
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
+
+final class MetalTouchObserver: UIGestureRecognizer {
+    override init(target: Any?, action: Selector?) {
+        super.init(target: target, action: action)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+        #if !os(tvOS)
+        requiresExclusiveTouchType = false
+        #endif
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        forward(touches, phase: CN_TOUCH_BEGAN)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        forward(touches, phase: CN_TOUCH_MOVED)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        forward(touches, phase: CN_TOUCH_ENDED)
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        forward(touches, phase: CN_TOUCH_CANCELLED)
+    }
+
+    private func forward(_ touches: Set<UITouch>, phase: Int) {
+        guard UIHost.isShown, !Screen.shared.metalLayer.isHidden else { return }
+        Screen.shared.reportTouches(touches, phase: phase)
+    }
+}
 
 final class Screen: UIViewController {
     static let shared = Screen()
@@ -24,12 +58,14 @@ final class Screen: UIViewController {
         view.layer.addSublayer(picture)
         view.layer.addSublayer(metal)
         view.layer.addSublayer(shapes)
+        let touchObserver = MetalTouchObserver(target: nil, action: nil)
+        view.addGestureRecognizer(touchObserver)
     }
 
     #if !os(tvOS)
-    override var prefersStatusBarHidden: Bool { true }
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
-    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
+    override var prefersStatusBarHidden: Bool { !metal.isHidden || !UIHost.isShown }
+    override var prefersHomeIndicatorAutoHidden: Bool { !metal.isHidden }
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { !metal.isHidden ? .all : [] }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .all }
     #endif
 
@@ -77,9 +113,17 @@ final class Screen: UIViewController {
 
     var metalLayer: CAMetalLayer { metal }
 
-    func showMetal() { metal.isHidden = false }
+    func showMetal() {
+        metal.frame = view.bounds
+        metal.contentsScale = view.contentScaleFactor
+        metal.isHidden = false
+        UIHost.syncBackground()
+    }
 
-    func hideMetal() { metal.isHidden = true }
+    func hideMetal() {
+        metal.isHidden = true
+        UIHost.syncBackground()
+    }
 
     func takeFrame() -> CGImage? { pending.take() }
     func offerFrame(_ image: CGImage) -> Bool { pending.offer(image) }
@@ -96,12 +140,12 @@ final class Screen: UIViewController {
         picture.frame = CGRect(x: (view.bounds.width - width) / 2, y: (view.bounds.height - height) / 2, width: width, height: height)
     }
 
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { report(touches, phase: CN_TOUCH_BEGAN) }
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { report(touches, phase: CN_TOUCH_MOVED) }
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { report(touches, phase: CN_TOUCH_ENDED) }
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { report(touches, phase: CN_TOUCH_CANCELLED) }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { reportTouches(touches, phase: CN_TOUCH_BEGAN) }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { reportTouches(touches, phase: CN_TOUCH_MOVED) }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { reportTouches(touches, phase: CN_TOUCH_ENDED) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { reportTouches(touches, phase: CN_TOUCH_CANCELLED) }
 
-    private func report(_ touches: Set<UITouch>, phase: Int) {
+    func reportTouches(_ touches: Set<UITouch>, phase: Int) {
         let scale = view.contentScaleFactor
         var reported = touches.map { touch -> cn_touch in
             let point = touch.location(in: view)

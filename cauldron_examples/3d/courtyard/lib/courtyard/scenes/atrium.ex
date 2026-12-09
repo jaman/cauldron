@@ -4,7 +4,7 @@ defmodule Courtyard.Scenes.Atrium do
   the open roof as the view's `:hour` runs from sunrise (6) to sunset (18), its light and
   the sky warming and dimming towards the horizon. A `Courtyard.Scene`;
   `mix courtyard.fetch atrium` downloads it. Intel Sponza is © Intel Corporation, under
-  the Creative Commons Attribution licence.
+  the Creative Commons Attribution license.
 
   Options: `:side`, the texture size to load (2048, the default, or 1024).
 

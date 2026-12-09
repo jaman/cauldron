@@ -52,7 +52,7 @@ defmodule CisternComplete.Mishap do
     out(struck, [{:crack, Field.place(field, %{x: x, y: 9.0})} | events])
   end
 
-  defp side(field, x), do: if(x < field.yoke.centre, do: :left, else: :right)
+  defp side(field, x), do: if(x < field.yoke.center, do: :left, else: :right)
 
   defp out(field, events) do
     if Yoke.count(field.yoke) == 0,

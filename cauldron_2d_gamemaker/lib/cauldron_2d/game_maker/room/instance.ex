@@ -4,7 +4,7 @@ defmodule Cauldron2D.GameMaker.Room.Instance do
   knows it by.
 
   `scale` is `{x, y}`, negative to mirror; `rotation` is in degrees, counter-clockwise;
-  `colour` is `{r, g, b, a}` blended over the sprite; `image` is `{speed, index}` from
+  `color` is `{r, g, b, a}` blended over the sprite; `image` is `{speed, index}` from
   GameMaker Studio 2 files and `{1.0, 0}` from older ones. `creation_code` and
   `pre_create_code` are code entry indices, `nil` for none.
   """
@@ -20,7 +20,7 @@ defmodule Cauldron2D.GameMaker.Room.Instance do
     :pre_create_code,
     scale: {1.0, 1.0},
     rotation: 0.0,
-    colour: {255, 255, 255, 255},
+    color: {255, 255, 255, 255},
     image: {1.0, 0}
   ]
 
@@ -32,7 +32,7 @@ defmodule Cauldron2D.GameMaker.Room.Instance do
           pre_create_code: non_neg_integer() | nil,
           scale: {number(), number()},
           rotation: number(),
-          colour: {byte(), byte(), byte(), byte()},
+          color: {byte(), byte(), byte(), byte()},
           image: {number(), integer()}
         }
 
@@ -61,13 +61,13 @@ defmodule Cauldron2D.GameMaker.Room.Instance do
        when byte_size(rest) in [8, 12],
        do: rest(%{instance | image: {Bytes.float(speed), index}}, rest)
 
-  defp rest(instance, <<colour::little-32, rotation::binary-4>>),
-    do: %{instance | colour: Bytes.colour(colour), rotation: Bytes.float(rotation)}
+  defp rest(instance, <<color::little-32, rotation::binary-4>>),
+    do: %{instance | color: Bytes.color(color), rotation: Bytes.float(rotation)}
 
-  defp rest(instance, <<colour::little-32, rotation::binary-4, pre::little-signed-32>>),
+  defp rest(instance, <<color::little-32, rotation::binary-4, pre::little-signed-32>>),
     do: %{
       instance
-      | colour: Bytes.colour(colour),
+      | color: Bytes.color(color),
         rotation: Bytes.float(rotation),
         pre_create_code: code(pre)
     }

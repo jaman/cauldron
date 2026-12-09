@@ -90,7 +90,7 @@ Kino.Layout.tabs(tabs)
 ```
 
 `clang` plays a recording from `TuningFork.Kit`, so it is fetched the first time and needs
-network once; the rest are synthesised.
+network once; the rest are synthesized.
 
 ## A recipe that plays a recording
 

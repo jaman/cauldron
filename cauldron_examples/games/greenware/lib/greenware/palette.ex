@@ -1,5 +1,5 @@
 defmodule Greenware.Palette do
-  @moduledoc "The colours of the Bake. Everything is clay, ash, bone or lamplight."
+  @moduledoc "The colors of the Bake. Everything is clay, ash, bone or lamplight."
 
   @clay %{
     bone: {232, 220, 196, 255},
@@ -28,13 +28,13 @@ defmodule Greenware.Palette do
     clear: {0, 0, 0, 0}
   }
 
-  @doc "A named colour."
+  @doc "A named color."
   def c(name), do: Map.fetch!(@clay, name)
 
-  @doc "A named colour with another alpha."
+  @doc "A named color with another alpha."
   def a(name, alpha), do: put_elem(c(name), 3, clamp(round(alpha * 255)))
 
-  @doc "The colour `amount` (0..1) between `a` and `b`."
+  @doc "The color `amount` (0..1) between `a` and `b`."
   def mix({ar, ag, ab, aa}, {br, bg, bb, ba}, amount) do
     t = amount |> max(0.0) |> min(1.0)
 
@@ -42,7 +42,7 @@ defmodule Greenware.Palette do
      round(aa + (ba - aa) * t)}
   end
 
-  @doc "The colour darkened or lightened by `amount` (-1..1), alpha kept."
+  @doc "The color darkened or lightened by `amount` (-1..1), alpha kept."
   def shade({r, g, b, a}, amount) when amount >= 0 do
     {lerp(r, 255, amount), lerp(g, 255, amount), lerp(b, 255, amount), a}
   end

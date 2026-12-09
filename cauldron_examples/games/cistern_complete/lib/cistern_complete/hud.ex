@@ -5,7 +5,7 @@ defmodule CisternComplete.Hud do
   banner while a storm gathers, the prompts to pour, and the pause menu when it is open.
 
   Everything is placed against the square's own corners (the square is 256 by 192
-  pixels, centred on the pane), so the hud frames the square whatever the pane's size.
+  pixels, centered on the pane), so the hud frames the square whatever the pane's size.
   """
 
   alias Cauldron.Menu
@@ -36,10 +36,10 @@ defmodule CisternComplete.Hud do
       prompt(me, view.capacity) ++ menu(Map.get(look, :menu))
   end
 
-  defp text(words, at, colour, opts \\ []),
+  defp text(words, at, color, opts \\ []),
     do:
       {:text, :pixel, words, at,
-       [anchor: :centre, pivot: :top_left, colour: colour, outline: @ink] ++ opts}
+       [anchor: :center, pivot: :top_left, color: color, outline: @ink] ++ opts}
 
   defp storm(me), do: [text("STORM #{me.level}", {@left + 6, @top + 5}, @gold)]
 
@@ -53,8 +53,8 @@ defmodule CisternComplete.Hud do
     fill = min(1.0, me.water / @cistern)
 
     [
-      {:art, :gauge, at, anchor: :centre, pivot: :top_left},
-      {:bar, :gauge_water, at, fill, anchor: :centre, pivot: :top_left, direction: :up},
+      {:art, :gauge, at, anchor: :center, pivot: :top_left},
+      {:bar, :gauge_water, at, fill, anchor: :center, pivot: :top_left, direction: :up},
       text("#{me.water}", {@left + 6, @top + 58}, @water)
     ]
   end
@@ -64,7 +64,7 @@ defmodule CisternComplete.Hud do
 
     backing =
       {:panel, :frame, {@left + 1, @bottom - 28}, {70, 26},
-       anchor: :centre, pivot: :top_left, border: 5}
+       anchor: :center, pivot: :top_left, border: 5}
 
     [
       backing
@@ -76,16 +76,16 @@ defmodule CisternComplete.Hud do
 
   defp jar_gauge(nil, _capacity, {x, y}) do
     [
-      {:art, :jar_icon, {x, y - 9}, anchor: :centre, pivot: :top_left, alpha: 0.35},
-      {:art, :fill_track, {x - 4, y}, anchor: :centre, pivot: :top_left, alpha: 0.35}
+      {:art, :jar_icon, {x, y - 9}, anchor: :center, pivot: :top_left, alpha: 0.35},
+      {:art, :fill_track, {x - 4, y}, anchor: :center, pivot: :top_left, alpha: 0.35}
     ]
   end
 
   defp jar_gauge(fill, capacity, {x, y}) do
     [
-      {:art, :jar_icon, {x, y - 9}, anchor: :centre, pivot: :top_left},
-      {:art, :fill_track, {x - 4, y}, anchor: :centre, pivot: :top_left},
-      {:bar, :fill_bar, {x - 3, y + 1}, fill / capacity, anchor: :centre, pivot: :top_left}
+      {:art, :jar_icon, {x, y - 9}, anchor: :center, pivot: :top_left},
+      {:art, :fill_track, {x - 4, y}, anchor: :center, pivot: :top_left},
+      {:bar, :fill_bar, {x - 3, y + 1}, fill / capacity, anchor: :center, pivot: :top_left}
     ]
   end
 
@@ -95,8 +95,8 @@ defmodule CisternComplete.Hud do
     |> Enum.map(fn {rival, index} ->
       status = if rival.out?, do: "OUT", else: "#{rival.score}"
       words = "#{String.upcase(rival.name)} #{status}"
-      colour = if rival.robot?, do: {170, 215, 245}, else: @cream
-      text(words, {@right - 6 - width(words), @top + 17 + index * 10}, colour)
+      color = if rival.robot?, do: {170, 215, 245}, else: @cream
+      text(words, {@right - 6 - width(words), @top + 17 + index * 10}, color)
     end)
   end
 
@@ -129,19 +129,19 @@ defmodule CisternComplete.Hud do
   defp prompt(me, capacity) do
     cond do
       Yoke.water(me.yoke) > 0 and Yoke.over_grate?(me.yoke) ->
-        [centred("POUR!", {8, 9.2}, @water)]
+        [centered("POUR!", {8, 9.2}, @water)]
 
       Yoke.all_full?(me.yoke, capacity) and blink?(me.clock) ->
-        [centred("JARS FULL - TO THE GRATE!", {8, 4.8}, @gold)]
+        [centered("JARS FULL - TO THE GRATE!", {8, 4.8}, @gold)]
 
       true ->
         []
     end
   end
 
-  defp centred(words, at, colour) do
+  defp centered(words, at, color) do
     {x, y} = Scene.pixel(at)
-    text(words, {x - div(width(words), 2), y}, colour)
+    text(words, {x - div(width(words), 2), y}, color)
   end
 
   defp blink?(clock), do: rem(trunc(clock * 3), 2) == 0
@@ -160,7 +160,7 @@ defmodule CisternComplete.Hud do
         row: 12,
         padding: 10,
         outline: @ink,
-        colours: %{
+        colors: %{
           text: @cream,
           focused: @gold,
           value: @water,

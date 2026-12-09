@@ -62,15 +62,15 @@ defmodule Cauldron2D.Projection.GroundTest do
     assert Ground.available?(), "the plane NIF did not build or load"
   end
 
-  test "the NIF and Elixir answer the same bytes where a tile is one colour" do
+  test "the NIF and Elixir answer the same bytes where a tile is one color" do
     size = {96, 64}
 
-    one_colour =
+    one_color =
       for shade <- [40, 120, 200],
           into: <<>>,
           do: :binary.copy(<<shade, 160, 40, 255>>, @tile * @tile)
 
-    flat = %{grid: %{grid() | textures: one_colour}}
+    flat = %{grid: %{grid() | textures: one_color}}
 
     for heading <- [0.0, 0.7, 1.5708, 2.9, -1.2, 4.6], pitch <- [-0.6, 0.0, 0.35] do
       spec = Map.merge(spec(heading, pitch, size), flat)

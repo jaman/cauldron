@@ -46,7 +46,7 @@ Because the world module is pure, you can test it with no process and no clock.
 | A 3D game in a browser | [`cauldron_3d_net`](https://hexdocs.pm/cauldron_3d_net) | Open a `Cauldron3D.Net.Scene` and serve `Cauldron3D.Net.Page` |
 | The graphics card | [`cauldron_gpu`](https://hexdocs.pm/cauldron_gpu) | Give the scene a `:gpu` function; the terminal client draws on the card when there is one |
 
-A terminal draws pixels when it has an image protocol, and coloured glyphs from the same
+A terminal draws pixels when it has an image protocol, and colored glyphs from the same
 atlas when it does not. A game whose scene draws its own picture chooses how that picture
 reaches the terminal with the `:picture` mount prop, the `CAULDRON_PICTURE` environment
 variable, or the game's `look/0`.

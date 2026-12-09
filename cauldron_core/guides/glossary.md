@@ -13,7 +13,7 @@ buttons and controller controls. Read [Input and menus](input-and-menus.html).
 
 ## Arena
 
-The older word for a world, accepted where a ledger row or a recorder is labelled with
+The older word for a world, accepted where a ledger row or a recorder is labeled with
 the place a result came from. Read [Worlds and players](worlds-and-players.html).
 
 ## Atlas

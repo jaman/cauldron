@@ -11,7 +11,7 @@ defmodule Town.LegendTest do
   PPPPPP
   """
 
-  test "floors, props and storeys become cells, and a building's door faces the road" do
+  test "floors, props and stories become cells, and a building's door faces the road" do
     town = Legend.build(@legend)
 
     assert town.size == {6, 5}
@@ -32,7 +32,7 @@ defmodule Town.LegendTest do
     assert Enum.sort(town.paved) == [{2, 3}, {3, 3}]
   end
 
-  test "a two-storey building stacks an upper storey on the ground one" do
+  test "a two-story building stacks an upper story on the ground one" do
     town = Legend.build("H=\n")
     assert town.cells[{0, 0}] == {:cobble, [:plaster_ground_e, :plaster_upper], nil}
   end

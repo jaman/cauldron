@@ -178,13 +178,13 @@ static int get_set(ErlNifEnv *env, ERL_NIF_TERM term, set_t **out) {
 
 static ERL_NIF_TERM fill(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[]) {
   frame_t *frame;
-  int colour;
+  int color;
   (void)argc;
 
-  if (!get_frame(env, argv[0], &frame) || !enif_get_int(env, argv[1], &colour))
+  if (!get_frame(env, argv[0], &frame) || !enif_get_int(env, argv[1], &color))
     return enif_make_badarg(env);
 
-  memset(frame->pixels, colour & 255, (size_t)frame->width * (size_t)frame->height);
+  memset(frame->pixels, color & 255, (size_t)frame->width * (size_t)frame->height);
   return argv[0];
 }
 
@@ -373,18 +373,18 @@ static ERL_NIF_TERM plane(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[]) {
   return argv[0];
 }
 
-static void plot(frame_t *frame, int x, int y, int colour) {
+static void plot(frame_t *frame, int x, int y, int color) {
   if (x < 0 || y < 0 || x >= frame->width || y >= frame->height) return;
-  frame->pixels[(size_t)y * frame->width + x] = (unsigned char)colour;
+  frame->pixels[(size_t)y * frame->width + x] = (unsigned char)color;
 }
 
-static void line(frame_t *frame, int x0, int y0, int x1, int y1, int colour) {
+static void line(frame_t *frame, int x0, int y0, int x1, int y1, int color) {
   int dx = abs(x1 - x0), dy = -abs(y1 - y0);
   int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
   int err = dx + dy, e2, guard = 0;
 
   for (;;) {
-    plot(frame, x0, y0, colour);
+    plot(frame, x0, y0, color);
     if ((x0 == x1 && y0 == y1) || ++guard > 1 << 16) break;
     e2 = 2 * err;
     if (e2 >= dy) {

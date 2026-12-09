@@ -7,14 +7,14 @@ defmodule Cauldron.Front do
 
       def fronts(_props), do: %{title: MyGame.Title, summary: MyGame.GameOver}
 
-  A screen with no front is the client's own. A front is a module with this behaviour.
+  A screen with no front is the client's own. A front is a module with this behavior.
   The client calls `init/2` when the screen opens, `tick/2` as time passes, `event/3`
   for every key, mouse button and controller press (a controller's d-pad as the keys
   `:up`, `:down`, `:left` and `:right`, `A` as `:enter`, `B` and `Start` as `:escape`,
   each as `{:key, key, [:pad]}`), and draws `scene/1` as it draws a world's scene:
   atlas, layers, `:screen`, or a `:picture`.
 
-  `Cauldron.Menu` gives a front its menu behaviour: keep a menu in the front's state,
+  `Cauldron.Menu` gives a front its menu behavior: keep a menu in the front's state,
   hand it the events, and turn its requests into moves.
 
   ## Moves

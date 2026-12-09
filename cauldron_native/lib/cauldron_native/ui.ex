@@ -27,21 +27,21 @@ defmodule CauldronNative.UI do
       `background: :secondary_background`, `frame: [max_width: :infinity, height: 44]`
       (also `width`, `min_width`, `min_height` and `max_height`), `corner_radius: 12`,
       `opacity: 0.5`, `bold: true`, `gradient: [{:asset, "AccentColorDimmed"}, :accent]`
-      (a background shading from the first colour at the top leading corner to the last
+      (a background shading from the first color at the top leading corner to the last
       at the bottom trailing one); and under `ios:` (SwiftUI, on iOS, tvOS and macOS) or
       `android:` ones only that platform has. A renderer passes over a modifier it does
       not know.
       Fonts are text styles (`:large_title`, `:title`, `:title2`, `:title3`, `:headline`,
       `:body`, `:callout`, `:subheadline`, `:footnote`, `:caption`), sized by the
-      device's text size setting. Colours are roles (`:primary`, `:secondary`,
+      device's text size setting. Colors are roles (`:primary`, `:secondary`,
       `:accent`, `:background`, `:secondary_background`, `:destructive`), `"#rrggbb"`,
-      or `{:asset, name}`, a colour of the app's `:assets` catalog, with its dark
+      or `{:asset, name}`, a color of the app's `:assets` catalog, with its dark
       appearance
     * `:label` — what VoiceOver and TalkBack say for the control; `:hint` — what the
       control does, as an action ("open the settings"): VoiceOver reads it after the
       label, and TalkBack reads it as "double tap to open the settings" on a control the
       user taps or switches
-    * `:disabled` — `true` greys the control out and stops its events
+    * `:disabled` — `true` grays the control out and stops its events
     * `:on_tap` — makes any control, a stack or a card say, one the user taps: the event
       is sent on a tap, and VoiceOver and TalkBack announce it as a button
 
@@ -53,9 +53,10 @@ defmodule CauldronNative.UI do
   slider, the number of screens left after a back gesture.
   """
 
-  alias CauldronNative.UI.{Node, Value}
+  alias CauldronNative.UI.{Markdown, Node, Value}
 
   @type child :: Node.t() | [child()] | nil
+  @type image_source :: {:asset, String.t()} | String.t()
   @type opts :: keyword()
 
   @doc "Text, in the platform's body font unless a `font:` modifier says otherwise."
@@ -135,7 +136,16 @@ defmodule CauldronNative.UI do
   @spec divider(opts()) :: Node.t()
   def divider(opts \\ []), do: node(:divider, opts)
 
-  @doc "Children that scroll when they do not fit. Option: `axis` (`:vertical`, default, or `:horizontal`)."
+  @doc """
+  Children that scroll when they do not fit. Options: `axis` (`:vertical`, default, or
+  `:horizontal`); `follow`, for content that grows at its end, such as a conversation:
+  the scroll starts at its end and, while it is there, stays there as the content and the
+  window change size; scrolled up it keeps its place, until the user scrolls back to the
+  end (`:vertical` only, default `false`); `end_key`, a string or number: when it changes,
+  a `follow` scroll goes to its end from wherever it is.
+
+      scroll(messages, follow: true, end_key: last_prompt_id, id: {:chat, chat_id})
+  """
   @spec scroll([child()], opts()) :: Node.t()
   def scroll(children, opts \\ []), do: node(:scroll, opts, children)
 
@@ -303,22 +313,31 @@ defmodule CauldronNative.UI do
   is what the selected row shows, usually a `navigation/2` or `screen/3`. Options:
   `title`, the sidebar's; `selected`, the selected row's `:id`, or `nil` for none, which on
   a phone shows the sidebar; `on_select`, given the row's `:id` when the user picks one
-  and `nil` when they go back to the sidebar on a phone.
+  and `nil` when they go back to the sidebar on a phone; `footer`, controls kept at the
+  foot of the sidebar under its rows (a card of the account, the current item), which
+  are not rows and are not selected; `search`, the text of a search field over the rows
+  (SwiftUI's sidebar search field, a text field under the list pane's bar on Android),
+  shown while it is given; `on_search`, given the text after each edit; `search_prompt`,
+  the field's placeholder (default `"Search"`).
   """
   @spec split([child()], [child()], opts()) :: Node.t()
   def split(sidebar, detail, opts \\ []) do
     sidebar = flatten(sidebar)
     keys = Enum.map(sidebar_rows(sidebar), & &1.key)
     {selected, opts} = Keyword.pop(opts, :selected)
+    {footer, opts} = Keyword.pop(opts, :footer, [])
     index = if selected == nil, do: -1, else: Enum.find_index(keys, &(&1 == selected)) || -1
 
     node(
       :split,
       [selected: index] ++ opts,
-      [node(:sidebar, [], sidebar), node(:detail, [], detail)],
+      [node(:sidebar, [], sidebar), node(:detail, [], detail)] ++ split_footer(flatten(footer)),
       {:index, keys}
     )
   end
+
+  defp split_footer([]), do: []
+  defp split_footer(footer), do: [node(:sidebar_footer, [], footer)]
 
   @doc """
   Rows of data in columns: SwiftUI's table on an iPad and a Mac, a list of rows on an
@@ -367,9 +386,9 @@ defmodule CauldronNative.UI do
 
   @doc """
   The app's look for `children`: options `scheme`, `:system` (default), `:light` or
-  `:dark`; `accent`, a colour (`"#rrggbb"`) for the controls; `dynamic_color`, Android's
-  colours taken from the wallpaper (default `true` where the system has them); with it
-  `false`, Android derives Material's whole set of colours from `accent`. iOS, tvOS and
+  `:dark`; `accent`, a color (`"#rrggbb"`) for the controls; `dynamic_color`, Android's
+  colors taken from the wallpaper (default `true` where the system has them); with it
+  `false`, Android derives Material's whole set of colors from `accent`. iOS, tvOS and
   macOS take `scheme` and `accent`.
   """
   @spec theme([child()], opts()) :: Node.t()
@@ -398,7 +417,7 @@ defmodule CauldronNative.UI do
 
   @doc """
   An alert with `title` while `shown` is true, its `buttons` as its actions (a button's
-  `role: :cancel` or `:destructive` is placed and coloured as the platform does). Options:
+  `role: :cancel` or `:destructive` is placed and colored as the platform does). Options:
   `shown`, `message`, `on_dismiss`.
   """
   @spec alert(String.t(), [child()], opts()) :: Node.t()
@@ -440,7 +459,7 @@ defmodule CauldronNative.UI do
   def camera_preview(opts \\ []), do: node(:camera_preview, opts)
 
   @typedoc "One series of a chart, made by `series/3`."
-  @type series :: %{name: String.t(), mark: atom(), colour: String.t() | nil, points: list()}
+  @type series :: %{name: String.t(), mark: atom(), color: String.t() | nil, points: list()}
 
   @doc """
   A chart of `series` (each made by `series/3`) drawn by the platform: Swift Charts on
@@ -470,21 +489,21 @@ defmodule CauldronNative.UI do
   @doc """
   One series of `chart/2`: `points` as `{x, y}`, `y` a number. Options: `mark` —
   `:bar` (default), `:line`, `:area`, `:point` or `:sector` (a pie's slices, `x` naming
-  each; the only series in its chart); `colour` (`"#rrggbb"`), else the platform's own.
+  each; the only series in its chart); `color` (`"#rrggbb"`), else the platform's own.
   """
   @spec series(String.t(), [{term(), number()}], keyword()) :: series()
   def series(name, points, opts \\ []),
     do: %{
       name: name,
       mark: Keyword.get(opts, :mark, :bar),
-      colour: Keyword.get(opts, :colour),
+      color: Keyword.get(opts, :color),
       points: points
     }
 
   @doc """
   A map from the platform: MapKit on iOS, Google Maps on Android (which needs the app's
   `:maps` key, `CauldronNative.Build.App`). Options: `center`, `{latitude, longitude}`;
-  `distance`, the metres across the view (default `1000`); `markers`, each made by
+  `distance`, the meters across the view (default `1000`); `markers`, each made by
   `marker/3`; `style`: `:standard` (default), `:satellite` or `:hybrid`; `user_location`
   (`true` shows the phone's position, which needs the `:location` permission);
   `on_select`, given the id of the marker tapped; `on_move`, given
@@ -501,7 +520,7 @@ defmodule CauldronNative.UI do
 
   @doc """
   A marker on `map/1` at `{latitude, longitude}`, with `title` and the `id` the map's
-  `on_select` is given. Option: `colour` (`"#rrggbb"`).
+  `on_select` is given. Option: `color` (`"#rrggbb"`).
   """
   @spec marker(term(), String.t(), {number(), number()}, keyword()) :: map()
   def marker(id, title, {latitude, longitude}, opts \\ []),
@@ -510,8 +529,419 @@ defmodule CauldronNative.UI do
       title: title,
       latitude: latitude,
       longitude: longitude,
-      colour: Keyword.get(opts, :colour)
+      color: Keyword.get(opts, :color)
     }
+
+  @doc """
+  A resizable workbench split pairing `main` content with a collapsible, tabbed
+  right-hand artifact `pane`.
+
+  On macOS it renders as a resizable split pane, on wide iPad/Android screens as a side
+  pane, and on compact mobile screens as a presentation sheet when `open: true`.
+
+  `pane` may hold `tab/3` children or plain content paired with a `tabs:` descriptor list
+  (each entry `{id, title}`, `%{id: id, title: title, icon: icon, closable: bool}`, or a
+  string). Options: `tabs`, `active` (selected tab id), `open` (boolean, default `true`),
+  `width` (points, default `360`), `min_width` (default `240`), `max_width` (default
+  `640`), `title`, `on_select` (given the selected tab's id), `on_close` (given the
+  closed tab's id or `nil` when closing the inspector), `on_resize` (given the new width
+  in points).
+  """
+  @spec inspector([child()], [child()], opts()) :: Node.t()
+  def inspector(main, pane, opts \\ []) do
+    pane = flatten(pane)
+    {explicit_tabs, opts} = Keyword.pop(opts, :tabs)
+    {active, opts} = Keyword.pop(opts, :active)
+    {tab_defs, keys} = inspector_tabs(explicit_tabs, pane)
+    active_index = find_index(keys, active)
+
+    props =
+      [
+        open: Keyword.get(opts, :open, true),
+        width: Keyword.get(opts, :width, 360),
+        min_width: Keyword.get(opts, :min_width, 240),
+        max_width: Keyword.get(opts, :max_width, 640),
+        tabs: tab_defs,
+        active: active_index
+      ] ++ Keyword.drop(opts, [:open, :width, :min_width, :max_width])
+
+    decode = {:per_event, %{"select" => {:index, keys}, "close" => {:index, keys}}}
+
+    node(
+      :inspector,
+      props,
+      [node(:inspector_main, [], main), node(:inspector_pane, [], pane)],
+      decode
+    )
+  end
+
+  @doc """
+  Rich selectable Markdown document rendered from a raw Markdown string or pre-parsed
+  structured blocks (headings, paragraphs, inline formatting, lists, quotes, GFM tables,
+  rules, and syntax-highlighted fenced code blocks).
+
+  Options: `raw` (boolean, default `false` — show selectable monospaced source),
+  `selectable` (boolean, default `true`), `muted` (boolean, default `false`),
+  `on_link` (given the clicked link URL or path), `on_copy` (given the copied code block
+  text).
+  """
+  @spec markdown(String.t() | [map()], opts()) :: Node.t()
+  def markdown(content, opts \\ [])
+
+  def markdown(content, opts) when is_binary(content) do
+    raw? = Keyword.get(opts, :raw, false)
+    blocks = if raw?, do: [], else: Markdown.parse(content)
+
+    props =
+      [
+        source: content,
+        blocks: blocks,
+        raw: raw?,
+        selectable: Keyword.get(opts, :selectable, true),
+        muted: Keyword.get(opts, :muted, false)
+      ] ++ Keyword.drop(opts, [:raw, :selectable, :muted])
+
+    node(:markdown, props)
+  end
+
+  def markdown(blocks, opts) when is_list(blocks) do
+    props =
+      [
+        blocks: Markdown.normalize_blocks(blocks),
+        raw: Keyword.get(opts, :raw, false),
+        selectable: Keyword.get(opts, :selectable, true),
+        muted: Keyword.get(opts, :muted, false)
+      ] ++ Keyword.drop(opts, [:raw, :selectable, :muted])
+
+    node(:markdown, props)
+  end
+
+  @doc """
+  A selectable, syntax-highlighted code block with an integrated Copy action.
+
+  Options: `language`, `title`, `line_numbers` (boolean, default `false`), `copyable`
+  (boolean, default `true`), `selectable` (boolean, default `true`), `light` and `dark`
+  (optional pre-computed highlight runs), `on_copy` (given the copied code string).
+  """
+  @spec code_block(String.t(), opts()) :: Node.t()
+  def code_block(code, opts \\ []) when is_binary(code) do
+    language = Keyword.get(opts, :language)
+    {default_light, default_dark} = Markdown.highlight(code, language)
+    light = Keyword.get(opts, :light) || default_light
+    dark = Keyword.get(opts, :dark) || default_dark
+
+    props =
+      [
+        code: code,
+        language: if(language, do: to_string(language)),
+        light: light,
+        dark: dark,
+        line_numbers: Keyword.get(opts, :line_numbers, false),
+        copyable: Keyword.get(opts, :copyable, true),
+        selectable: Keyword.get(opts, :selectable, true)
+      ] ++ Keyword.drop(opts, [:language, :light, :dark, :line_numbers, :copyable, :selectable])
+
+    node(:code_block, props)
+  end
+
+  @doc """
+  Zoomable, pannable image viewer with an optional alpha checkerboard backdrop and
+  before/after comparison wipe.
+
+  `source` is `{:asset, name}`, a file path, or an `http(s)` URL. Options: `zoom`
+  (`:fit` default, or a zoom factor such as `1.0`, `2.0`), `min_zoom` (default `0.25`),
+  `max_zoom` (default `8.0`), `alpha_grid` (boolean, default `false`), `compare_source`
+  (second image for wipe overlay), `split` (`0.0..1.0`, default `0.5`), `before_label`,
+  `after_label`, `caption`, `controls` (boolean, default `true`), `on_zoom` (given the
+  new zoom factor), `on_split` (given the new split fraction), `on_action` (given an
+  action name such as `"fit"`, `"100%"`, `"200%"`, `"toggle_alpha"`, `"copy"`, `"save"`).
+  """
+  @spec image_viewer(image_source(), opts()) :: Node.t()
+  def image_viewer(source, opts \\ []) do
+    {compare, opts} = Keyword.pop(opts, :compare_source)
+
+    props =
+      image_source_props(source, :source, :asset) ++
+        image_source_props(compare, :compare_source, :compare_asset) ++
+        [
+          zoom: Keyword.get(opts, :zoom, :fit),
+          min_zoom: Keyword.get(opts, :min_zoom, 0.25),
+          max_zoom: Keyword.get(opts, :max_zoom, 8.0),
+          alpha_grid: Keyword.get(opts, :alpha_grid, false),
+          split: Keyword.get(opts, :split, 0.5),
+          controls: Keyword.get(opts, :controls, true)
+        ] ++ Keyword.drop(opts, [:zoom, :min_zoom, :max_zoom, :alpha_grid, :split, :controls])
+
+    node(:image_viewer, props)
+  end
+
+  @doc """
+  Side-by-side before/after image comparison with an interactive wipe slider, zoom/pan,
+  and optional alpha checkerboard backdrop.
+
+  Accepts either `compare_view(before_source, after_source, opts)` or
+  `compare_view({before_source, after_source}, opts)`. Options: `split` (`0.0..1.0`,
+  default `0.5`), `alpha_grid` (boolean, default `false`), `zoom` (`:fit` or number),
+  `before_label` (default `"Before"`), `after_label` (default `"After"`), `controls`
+  (boolean, default `true`), `on_split`, `on_zoom`, `on_action`.
+  """
+  @spec compare_view(image_source() | {image_source(), image_source()}, image_source() | opts()) ::
+          Node.t()
+  @spec compare_view(image_source(), image_source(), opts()) :: Node.t()
+  def compare_view(before_or_pair, after_or_opts \\ [])
+
+  def compare_view({before_source, after_source}, opts)
+      when before_source != :asset and is_list(opts) do
+    compare_view(before_source, after_source, opts)
+  end
+
+  def compare_view(before_source, after_source) do
+    compare_view(before_source, after_source, [])
+  end
+
+  def compare_view(before_source, after_source, opts) when is_list(opts) do
+    props =
+      image_source_props(before_source, :before_source, :before_asset) ++
+        image_source_props(after_source, :after_source, :after_asset) ++
+        [
+          split: Keyword.get(opts, :split, 0.5),
+          alpha_grid: Keyword.get(opts, :alpha_grid, false),
+          zoom: Keyword.get(opts, :zoom, :fit),
+          before_label: Keyword.get(opts, :before_label, "Before"),
+          after_label: Keyword.get(opts, :after_label, "After"),
+          controls: Keyword.get(opts, :controls, true)
+        ] ++
+        Keyword.drop(opts, [
+          :split,
+          :alpha_grid,
+          :zoom,
+          :before_label,
+          :after_label,
+          :controls
+        ])
+
+    node(:compare_view, props)
+  end
+
+  @doc """
+  Audio player with a scrubbable waveform canvas, playback controls, and optional
+  synchronized word-timing or lyric markers.
+
+  Accepts `audio_player(source, opts)` or `audio_player(opts)` with `source:` in `opts`.
+  Options: `source` (path or URL), `peaks` (list of amplitudes in `0.0..1.0`), `playing`
+  (boolean, default `false`), `position` (seconds, default `0.0`), `duration` (seconds,
+  default `0.0`), `loop` (boolean, default `false`), `title`, `markers` (list of
+  `%{label: text, start: s, end: e}`, `%{word: text, start: s, stop: e}`, or
+  `{label, start, stop}`), `on_toggle` (given `true` or `false`), `on_seek` (given new
+  position in seconds), `on_end`, `on_progress`.
+  """
+  @spec audio_player(String.t() | opts(), opts()) :: Node.t()
+  def audio_player(source_or_opts \\ [], opts \\ [])
+
+  def audio_player(opts, []) when is_list(opts), do: build_audio_player(opts)
+
+  def audio_player(source, opts) when is_binary(source) and is_list(opts) do
+    build_audio_player([source: source] ++ opts)
+  end
+
+  @doc """
+  Multi-line chat or prompt composer with Enter-to-send, Shift+Enter newline insertion,
+  and file drag-and-drop support.
+
+  Options: `value` (current text, default `""`), `send_on_enter` (boolean, default
+  `true`), `min_height` (points, default `44`), `max_height` (points, default `180`),
+  `on_change` (given updated text), `on_send` (given current text), `on_drop` (given a
+  list of dropped file path strings).
+  """
+  @spec composer(String.t(), opts()) :: Node.t()
+  def composer(placeholder, opts \\ []) when is_binary(placeholder) do
+    props =
+      [
+        placeholder: placeholder,
+        value: Keyword.get(opts, :value, ""),
+        send_on_enter: Keyword.get(opts, :send_on_enter, true),
+        min_height: Keyword.get(opts, :min_height, 44),
+        max_height: Keyword.get(opts, :max_height, 180)
+      ] ++ Keyword.drop(opts, [:value, :send_on_enter, :min_height, :max_height])
+
+    node(:composer, props)
+  end
+
+  @doc """
+  Declarative keyboard shortcuts that fire events to Elixir when pressed.
+
+  Each binding in `bindings` may be `{key, id}`, `{key, modifiers, id}`, or a map
+  `%{key: key, modifiers: modifiers, id: id, title: title}`. Keys include `"a"`..`"z"`,
+  `"0"`..`"9"`, `:escape`, `:return`, `:tab`, `:delete`, `:space`, `:up`, `:down`,
+  `:left`, `:right`. Modifiers include `:command`, `:control`, `:option`, `:shift`, and
+  `:primary` (Command on Apple platforms, Control elsewhere).
+
+  Option `on_trigger` names the event sent to `handle_event/3` with the triggered
+  binding's `id` (defaults to `:shortcut`).
+  """
+  @spec shortcuts([term()], opts()) :: Node.t()
+  def shortcuts(bindings, opts \\ []) when is_list(bindings) do
+    {encoded, ids} = bindings |> Enum.map(&normalize_shortcut/1) |> Enum.unzip()
+    {on_trigger, opts} = Keyword.pop(opts, :on_trigger, :shortcut)
+    node(:shortcuts, [bindings: encoded, on_trigger: on_trigger] ++ opts, [], {:index, ids})
+  end
+
+  @doc """
+  A button that opens a native file, folder, or save dialog and reports chosen paths.
+
+  Options: `mode` (`:open` default, `:save`, or `:folder`), `types` (list of types or
+  file extensions, default `[:any]`), `multiple` (boolean, default `false`), `filename`
+  (suggested name for `:save`), `message` (dialog prompt), `icon`, `style` (`:plain`,
+  `:bordered`, `:prominent`, `:icon`), `request` (integer counter that triggers the panel
+  when incremented), `on_pick` (given the chosen path string, or list of paths when
+  `multiple: true`), `on_cancel`.
+  """
+  @spec file_button(String.t(), opts()) :: Node.t()
+  def file_button(title, opts \\ []) when is_binary(title) do
+    mode = Keyword.get(opts, :mode, :open)
+    default_icon = if mode == :save, do: "save", else: "folder"
+    icon = Keyword.get(opts, :icon, default_icon)
+    types = opts |> Keyword.get(:types, [:any]) |> List.wrap() |> Enum.map(&to_string/1)
+
+    props =
+      [
+        title: title,
+        mode: mode,
+        types: types,
+        multiple: Keyword.get(opts, :multiple, false),
+        filename: Keyword.get(opts, :filename, ""),
+        message: Keyword.get(opts, :message, ""),
+        icon: to_string(icon)
+      ] ++ Keyword.drop(opts, [:mode, :types, :multiple, :filename, :message, :icon])
+
+    node(:file_button, props)
+  end
+
+  @doc """
+  A button that copies `text:` to the system clipboard and optionally fires `on_copy`.
+
+  Options: `text` (string to copy, default `""`), `copied_title` (temporary confirmation
+  label, default `"Copied"`), `icon` (default `"copy"`), `style` (`:plain`, `:bordered`,
+  `:prominent`, `:icon`), `on_copy` (given the copied string).
+  """
+  @spec copy_button(String.t(), opts()) :: Node.t()
+  def copy_button(title, opts \\ []) when is_binary(title) do
+    icon = Keyword.get(opts, :icon, "copy")
+
+    props =
+      [
+        title: title,
+        text: Keyword.get(opts, :text, ""),
+        copied_title: Keyword.get(opts, :copied_title, "Copied"),
+        icon: to_string(icon)
+      ] ++ Keyword.drop(opts, [:text, :copied_title, :icon])
+
+    node(:copy_button, props)
+  end
+
+  defp build_audio_player(opts) do
+    markers = opts |> Keyword.get(:markers, []) |> Enum.map(&normalize_marker/1)
+
+    props =
+      [
+        source: Keyword.get(opts, :source, ""),
+        peaks: Keyword.get(opts, :peaks, []),
+        playing: Keyword.get(opts, :playing, false),
+        position: Keyword.get(opts, :position, 0.0),
+        duration: Keyword.get(opts, :duration, 0.0),
+        loop: Keyword.get(opts, :loop, false),
+        markers: markers
+      ] ++
+        Keyword.drop(opts, [:source, :peaks, :playing, :position, :duration, :loop, :markers])
+
+    node(:audio_player, props)
+  end
+
+  defp normalize_marker({label, start_s, end_s}),
+    do: %{label: to_string(label), start: start_s, end: end_s}
+
+  defp normalize_marker(marker) when is_map(marker) do
+    label = first_present(marker, [:label, :word, "label", "word"], "")
+    start_s = first_present(marker, [:start, "start"], 0.0)
+    end_s = first_present(marker, [:end, :stop, "end", "stop"], start_s)
+    %{label: to_string(label), start: start_s, end: end_s}
+  end
+
+  defp first_present(map, keys, default) do
+    Enum.find_value(keys, default, &Map.get(map, &1))
+  end
+
+  defp inspector_tabs(nil, pane) do
+    tab_nodes = Enum.filter(pane, &(&1.type == :tab))
+
+    tab_nodes
+    |> Enum.with_index()
+    |> Enum.map(fn {tab, index} ->
+      key = tab.key || index
+      icon = Map.get(tab.props, :icon)
+
+      descriptor = %{
+        title: Map.get(tab.props, :title, ""),
+        icon: if(icon, do: to_string(icon)),
+        closable: Map.get(tab.props, :closable, true)
+      }
+
+      {descriptor, key}
+    end)
+    |> Enum.unzip()
+  end
+
+  defp inspector_tabs(tabs, _pane) when is_list(tabs) do
+    tabs
+    |> Enum.with_index()
+    |> Enum.map(&normalize_inspector_tab/1)
+    |> Enum.unzip()
+  end
+
+  defp normalize_inspector_tab({{id, title}, _index}) do
+    {%{title: to_string(title), icon: nil, closable: true}, id}
+  end
+
+  defp normalize_inspector_tab({tab, index}) when is_map(tab) do
+    id = Map.get(tab, :id, index)
+    icon = Map.get(tab, :icon)
+
+    descriptor = %{
+      title: to_string(Map.get(tab, :title, "")),
+      icon: if(icon, do: to_string(icon)),
+      closable: Map.get(tab, :closable, true)
+    }
+
+    {descriptor, id}
+  end
+
+  defp normalize_inspector_tab({title, index}) do
+    {%{title: to_string(title), icon: nil, closable: true}, index}
+  end
+
+  defp find_index([], _active), do: -1
+  defp find_index(_keys, nil), do: 0
+  defp find_index(keys, active), do: Enum.find_index(keys, &(&1 == active)) || 0
+
+  defp image_source_props(nil, _source_key, _asset_key), do: []
+  defp image_source_props({:asset, name}, _source_key, asset_key), do: [{asset_key, name}]
+  defp image_source_props(source, source_key, _asset_key), do: [{source_key, source}]
+
+  defp normalize_shortcut({key, id}) do
+    {%{key: to_string(key), modifiers: [], title: ""}, id}
+  end
+
+  defp normalize_shortcut({key, modifiers, id}) when is_list(modifiers) do
+    {%{key: to_string(key), modifiers: Enum.map(modifiers, &to_string/1), title: ""}, id}
+  end
+
+  defp normalize_shortcut(binding) when is_map(binding) do
+    key = Map.fetch!(binding, :key)
+    id = Map.get(binding, :id, Map.get(binding, :action, key))
+    modifiers = binding |> Map.get(:modifiers, []) |> Enum.map(&to_string/1)
+    title = binding |> Map.get(:title, "") |> to_string()
+    {%{key: to_string(key), modifiers: modifiers, title: title}, id}
+  end
 
   defp chart_points(series) do
     x_type = series |> Enum.flat_map(& &1.points) |> List.first() |> x_type()

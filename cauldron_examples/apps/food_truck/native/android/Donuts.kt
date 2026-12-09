@@ -47,7 +47,7 @@ import cauldron.app.CauldronNativeView
 import cauldron.app.UiEvents
 import cauldron.app.UiNode
 import cauldron.app.cauldronAsset
-import cauldron.app.cauldronAssetColour
+import cauldron.app.cauldronAssetColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.floor
@@ -80,8 +80,8 @@ object DonutView : CauldronNativeView {
         if (background == null) {
             DonutLayers(layers, Modifier.fillMaxSize())
         } else {
-            val colour = cauldronAssetColour(background)
-            val shade = Brush.verticalGradient(listOf(colour.copy(alpha = 0.85f), colour))
+            val color = cauldronAssetColor(background)
+            val shade = Brush.verticalGradient(listOf(color.copy(alpha = 0.85f), color))
             Box(
                 Modifier.fillMaxSize()
                     .background(shade, CircleShape)

@@ -34,6 +34,8 @@ defmodule Cauldron2D.Drafter.Client.Settings do
           pointer: boolean(),
           sfx: float(),
           music: float(),
+          voice: float(),
+          ambience: float(),
           display: display(),
           drawing: drawing(),
           fps: fps(),
@@ -47,6 +49,8 @@ defmodule Cauldron2D.Drafter.Client.Settings do
             pointer: true,
             sfx: 0.85,
             music: 0.35,
+            voice: 1.0,
+            ambience: 0.7,
             display: :auto,
             drawing: :auto,
             fps: :auto,
@@ -91,6 +95,8 @@ defmodule Cauldron2D.Drafter.Client.Settings do
       pointer: Map.get(overrides, :pointer, true),
       sfx: Map.get(overrides, :sfx, levels.sfx) / 1,
       music: Map.get(overrides, :music, levels.music) / 1,
+      voice: Map.get(overrides, :voice, 1.0) / 1,
+      ambience: Map.get(overrides, :ambience, 0.7) / 1,
       display: overrides |> Map.get(:display, :auto) |> display_option(),
       drawing: overrides |> Map.get(:drawing, :auto) |> drawing_option(),
       options:
@@ -110,19 +116,52 @@ defmodule Cauldron2D.Drafter.Client.Settings do
           | :pointer
           | :sfx
           | :music
+          | :voice
+          | :ambience
           | :display
           | :drawing
           | :fps
 
   @doc """
-  The settings screen's items for `game`, top to bottom; `:drawing` is there when the
-  build has the graphics card renderer (`cauldron_gpu`).
+  The settings screen's items for `game`, top to bottom: the game's offered options come
+  after its actions as `{:option, key}`; `:drawing` is there when the build has the
+  graphics card renderer (`cauldron_gpu`).
   """
   @spec items(module()) :: [item()]
   def items(game) do
     [:preset] ++
       Enum.map(game.actions(), &{:action, &1}) ++
-      [:pointer, :sfx, :music, :display] ++ drawing_item() ++ [:fps]
+      Enum.map(Game.options_offered(game), &{:option, &1.key}) ++
+      [:pointer, :sfx, :music, :voice, :ambience, :display] ++ drawing_item() ++ [:fps]
+  end
+
+  @doc "The settings with the game's option `key` stepped `delta` places along its offered choices (`Cauldron.Client.Game.options_offered/1`), round from the last to the first."
+  @spec step_option(t(), module(), atom(), integer()) :: t()
+  def step_option(%__MODULE__{} = settings, game, key, delta) do
+    case Enum.find(Game.options_offered(game), &(&1.key == key)) do
+      nil ->
+        settings
+
+      offered ->
+        values = Enum.map(offered.choices, &elem(&1, 0))
+        current = Enum.find_index(values, &(&1 == Map.get(settings.options, key))) || 0
+        value = Enum.at(values, Integer.mod(current + delta, length(values)))
+        %{settings | options: Map.put(settings.options, key, value)}
+    end
+  end
+
+  @doc "The text of the game's option `key` as the settings have it."
+  @spec option_text(t(), module(), atom()) :: String.t()
+  def option_text(%__MODULE__{} = settings, game, key) do
+    offered = Enum.find(Game.options_offered(game), &(&1.key == key))
+    value = Map.get(settings.options, key)
+
+    text =
+      Enum.find_value(offered.choices, inspect(value), fn {choice, text} ->
+        if choice == value, do: text
+      end)
+
+    "#{offered.label}   #{text}"
   end
 
   @doc """
@@ -138,18 +177,18 @@ defmodule Cauldron2D.Drafter.Client.Settings do
   """
   @spec menu_items(module(), (String.t() -> String.t())) :: [Cauldron.Menu.Item.t()]
   def menu_items(game, text \\ & &1) do
-    [Item.choice(text.("Display"), [:display], labelled(@displays, &display_text/1, text))] ++
+    [Item.choice(text.("Display"), [:display], labeled(@displays, &display_text/1, text))] ++
       drawing_rows(text) ++
-      [Item.choice(text.("Frame rate"), [:fps], labelled(frame_rates(game), &fps_text/1, text))]
+      [Item.choice(text.("Frame rate"), [:fps], labeled(frame_rates(game), &fps_text/1, text))]
   end
 
   defp drawing_rows(text) do
     if Code.ensure_loaded?(CauldronGPU.Host),
-      do: [Item.choice(text.("Drawing"), [:drawing], labelled(@drawings, &drawing_text/1, text))],
+      do: [Item.choice(text.("Drawing"), [:drawing], labeled(@drawings, &drawing_text/1, text))],
       else: []
   end
 
-  defp labelled(values, describe, text), do: Enum.map(values, &{&1, text.(describe.(&1))})
+  defp labeled(values, describe, text), do: Enum.map(values, &{&1, text.(describe.(&1))})
 
   defp display_text(:auto), do: "pixels"
   defp display_text(:half), do: "half blocks"
@@ -274,8 +313,9 @@ defmodule Cauldron2D.Drafter.Client.Settings do
   end
 
   @doc "Move a 0.0–1.0 level by `delta`, clamped."
-  @spec nudge(t(), :sfx | :music, number()) :: t()
-  def nudge(%__MODULE__{} = settings, level, delta) when level in [:sfx, :music] do
+  @spec nudge(t(), :sfx | :music | :voice | :ambience, number()) :: t()
+  def nudge(%__MODULE__{} = settings, level, delta)
+      when level in [:sfx, :music, :voice, :ambience] do
     Map.update!(settings, level, fn current ->
       current |> Kernel.+(delta) |> max(0.0) |> min(1.0) |> Float.round(2)
     end)

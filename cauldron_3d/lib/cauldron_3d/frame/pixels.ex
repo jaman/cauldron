@@ -25,7 +25,7 @@ defmodule Cauldron3D.Frame.Pixels do
 
   @doc """
   `above` laid over `under`, both RGBA of the same length: where `above`'s alpha is 255
-  its colour, where 0 `under`'s pixel, and otherwise each channel
+  its color, where 0 `under`'s pixel, and otherwise each channel
   `div(above * a + under * (255 - a), 255)` with `under`'s alpha kept.
   """
   @spec lay(binary(), binary()) :: binary()

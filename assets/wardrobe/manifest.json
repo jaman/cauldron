@@ -1,0 +1,273 @@
+{
+  "spec": "cauldron-wardrobe-1",
+  "bases": {
+    "human_a": {
+      "asset": "bases/human_a.glb",
+      "height_m": 1.76,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Swing"
+      ],
+      "morph_targets": [
+        "jaw_width",
+        "cheek_fullness",
+        "ear_point",
+        "smile"
+      ]
+    },
+    "human_b": {
+      "asset": "bases/human_b.glb",
+      "height_m": 1.68,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Swing"
+      ],
+      "morph_targets": [
+        "jaw_width",
+        "cheek_fullness",
+        "ear_point",
+        "smile"
+      ]
+    }
+  },
+  "items": {
+    "tunic": {
+      "id": "tunic",
+      "slot": "chest",
+      "kind": "skinned",
+      "hides_regions": [
+        "torso",
+        "upper_arms",
+        "forearms"
+      ],
+      "hides_slots": [],
+      "assets": {
+        "human_a": "fitted/tunic_a.glb",
+        "human_b": "fitted/tunic_b.glb"
+      },
+      "triangles": {
+        "human_a": 424,
+        "human_b": 424
+      }
+    },
+    "cuirass": {
+      "id": "cuirass",
+      "slot": "chest",
+      "kind": "skinned",
+      "hides_regions": [
+        "torso"
+      ],
+      "hides_slots": [],
+      "assets": {
+        "human_a": "fitted/cuirass_a.glb",
+        "human_b": "fitted/cuirass_b.glb"
+      },
+      "triangles": {
+        "human_a": 142,
+        "human_b": 142
+      }
+    },
+    "robe": {
+      "id": "robe",
+      "slot": "chest",
+      "kind": "skinned",
+      "hides_regions": [
+        "torso",
+        "upper_arms",
+        "forearms",
+        "pelvis",
+        "thighs"
+      ],
+      "hides_slots": [],
+      "assets": {
+        "human_a": "fitted/robe_a.glb",
+        "human_b": "fitted/robe_b.glb"
+      },
+      "triangles": {
+        "human_a": 368,
+        "human_b": 368
+      }
+    },
+    "trousers": {
+      "id": "trousers",
+      "slot": "legs",
+      "kind": "skinned",
+      "hides_regions": [
+        "pelvis",
+        "thighs",
+        "calves"
+      ],
+      "hides_slots": [],
+      "assets": {
+        "human_a": "fitted/trousers_a.glb",
+        "human_b": "fitted/trousers_b.glb"
+      },
+      "triangles": {
+        "human_a": 400,
+        "human_b": 400
+      }
+    },
+    "boots": {
+      "id": "boots",
+      "slot": "feet",
+      "kind": "skinned",
+      "hides_regions": [
+        "feet",
+        "calves"
+      ],
+      "hides_slots": [],
+      "assets": {
+        "human_a": "fitted/boots_a.glb",
+        "human_b": "fitted/boots_b.glb"
+      },
+      "triangles": {
+        "human_a": 208,
+        "human_b": 208
+      }
+    },
+    "gloves": {
+      "id": "gloves",
+      "slot": "hands",
+      "kind": "skinned",
+      "hides_regions": [
+        "hands"
+      ],
+      "hides_slots": [],
+      "assets": {
+        "human_a": "fitted/gloves_a.glb",
+        "human_b": "fitted/gloves_b.glb"
+      },
+      "triangles": {
+        "human_a": 172,
+        "human_b": 172
+      }
+    },
+    "cloak": {
+      "id": "cloak",
+      "slot": "back",
+      "kind": "skinned",
+      "hides_regions": [],
+      "hides_slots": [],
+      "assets": {
+        "human_a": "fitted/cloak_a.glb",
+        "human_b": "fitted/cloak_b.glb"
+      },
+      "triangles": {
+        "human_a": 60,
+        "human_b": 60
+      }
+    },
+    "hair_short": {
+      "id": "hair_short",
+      "slot": "hair",
+      "kind": "skinned",
+      "hides_regions": [],
+      "hides_slots": [],
+      "asset": "fitted/hair_short.glb",
+      "triangles": 252
+    },
+    "hair_ponytail": {
+      "id": "hair_ponytail",
+      "slot": "hair",
+      "kind": "skinned",
+      "hides_regions": [],
+      "hides_slots": [],
+      "asset": "fitted/hair_ponytail.glb",
+      "triangles": 328
+    },
+    "iron_helm": {
+      "id": "iron_helm",
+      "slot": "head",
+      "kind": "socket",
+      "socket": "socket:head",
+      "hides_regions": [],
+      "hides_slots": [
+        "hair"
+      ],
+      "asset": "props/iron_helm.glb",
+      "triangles": 308
+    },
+    "wizard_hat": {
+      "id": "wizard_hat",
+      "slot": "head",
+      "kind": "socket",
+      "socket": "socket:head",
+      "hides_regions": [],
+      "hides_slots": [],
+      "asset": "props/wizard_hat.glb",
+      "triangles": 172
+    },
+    "crown": {
+      "id": "crown",
+      "slot": "head",
+      "kind": "socket",
+      "socket": "socket:head",
+      "hides_regions": [],
+      "hides_slots": [],
+      "asset": "props/crown.glb",
+      "triangles": 180
+    },
+    "longsword": {
+      "id": "longsword",
+      "slot": "main_hand",
+      "kind": "socket",
+      "socket": "socket:main_hand",
+      "hides_regions": [],
+      "hides_slots": [],
+      "asset": "props/longsword.glb",
+      "triangles": 140
+    },
+    "battleaxe": {
+      "id": "battleaxe",
+      "slot": "main_hand",
+      "kind": "socket",
+      "socket": "socket:main_hand",
+      "hides_regions": [],
+      "hides_slots": [],
+      "asset": "props/battleaxe.glb",
+      "triangles": 64
+    },
+    "staff": {
+      "id": "staff",
+      "slot": "main_hand",
+      "kind": "socket",
+      "socket": "socket:main_hand",
+      "hides_regions": [],
+      "hides_slots": [],
+      "asset": "props/staff.glb",
+      "triangles": 196
+    },
+    "kite_shield": {
+      "id": "kite_shield",
+      "slot": "off_hand",
+      "kind": "socket",
+      "socket": "socket:off_hand",
+      "hides_regions": [],
+      "hides_slots": [],
+      "asset": "props/kite_shield.glb",
+      "triangles": 160
+    },
+    "pauldron_left": {
+      "id": "pauldron_left",
+      "slot": "shoulders",
+      "kind": "socket",
+      "socket": "socket:left_shoulder",
+      "hides_regions": [],
+      "hides_slots": [],
+      "asset": "props/pauldron_left.glb",
+      "triangles": 168
+    },
+    "pauldron_right": {
+      "id": "pauldron_right",
+      "slot": "shoulders",
+      "kind": "socket",
+      "socket": "socket:right_shoulder",
+      "hides_regions": [],
+      "hides_slots": [],
+      "asset": "props/pauldron_right.glb",
+      "triangles": 168
+    }
+  }
+}

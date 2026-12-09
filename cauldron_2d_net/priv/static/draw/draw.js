@@ -10,7 +10,7 @@
  *   - `CauldronDraw.surface.compose(atlas, rows, movers, opts)` — `Cauldron2D.Surface.compose/4`:
  *     `rows` of cells (`null` or `{base, overlays, tint}`), `movers` of
  *     `{art, x, y, tint, pose, flip}` in pixels, `opts` `{scale, at, labels, volumes, void}`,
- *     labels `{text, x, y, colour, scale, background}` in pixels
+ *     labels `{text, x, y, color, scale, background}` in pixels
  *   - `CauldronDraw.parallax.compose(atlas, layers, opts)` — `Cauldron2D.Parallax.compose/3`,
  *     each layer as the reader gives it (its `focus` the point it is seen from),
  *     `opts` `{focus, size, pixels, at, scale, front}`; `null` for no layers that side
@@ -116,7 +116,7 @@
   function labels(view, camera) {
     var tile = tileOf(view), ox = camera.origin[0], oy = camera.origin[1];
     return view.labels.map(function (l) {
-      return { text: l[0], x: (l[1] - ox) * tile, y: (l[2] - oy) * tile, colour: l[3], scale: l[4], background: l[5] };
+      return { text: l[0], x: (l[1] - ox) * tile, y: (l[2] - oy) * tile, color: l[3], scale: l[4], background: l[5] };
     });
   }
 
@@ -135,7 +135,7 @@
     if (!view.outlines.length) return view.screen;
     var tile = tileOf(view), fx = view.focus[0], fy = view.focus[1];
     return view.screen.concat(view.outlines.map(function (o) {
-      return ["box", [(o[0] - fx) * tile, (o[1] - fy) * tile], [(o[2] - o[0]) * tile, (o[3] - o[1]) * tile], o[4], { anchor: "centre", pivot: "top_left" }];
+      return ["box", [(o[0] - fx) * tile, (o[1] - fy) * tile], [(o[2] - o[0]) * tile, (o[3] - o[1]) * tile], o[4], { anchor: "center", pivot: "top_left" }];
     }));
   };
 

@@ -4,7 +4,7 @@ defmodule Courtyard.Fetch.Atrium do
   read out of Intel's archive over byte ranges, so the archive's other formats are never
   downloaded. The archive's size and the SHA-256 of its central directory must match the
   manifest, and every file its recorded CRC-32. Each texture is written again at each of
-  the manifest's sizes (`CauldronGPU.reduce_image/2`) — colour pictures resized in
+  the manifest's sizes (`CauldronGPU.reduce_image/2`) — color pictures resized in
   linear light, normals and roughness as data — with a glTF for each size naming those
   copies; the full-size originals are not kept. A texture already reduced is skipped, so
   a fetch that stopped carries on where it was.
@@ -74,14 +74,14 @@ defmodule Courtyard.Fetch.Atrium do
   end
 
   defp textures(location, entries, base, json, folder, sizes, report) do
-    colours = colours(json)
+    colors = colors(json)
     images = Enum.with_index(json["images"])
     total = length(images)
 
     images
     |> Task.async_stream(
       fn {image, index} ->
-        texture(location, entries, base, image, Map.get(colours, index, :linear), folder, sizes)
+        texture(location, entries, base, image, Map.get(colors, index, :linear), folder, sizes)
       end,
       max_concurrency: @texture_workers,
       timeout: :infinity
@@ -97,16 +97,16 @@ defmodule Courtyard.Fetch.Atrium do
     end)
   end
 
-  defp colours(json) do
+  defp colors(json) do
     for material <- json["materials"],
-        {key, colour} <- [{"baseColorTexture", :srgb}, {"emissiveTexture", :srgb}],
+        {key, color} <- [{"baseColorTexture", :srgb}, {"emissiveTexture", :srgb}],
         info = get_in(material, ["pbrMetallicRoughness", key]) || material[key],
         info != nil,
         into: %{},
-        do: {Enum.at(json["textures"], info["index"])["source"], colour}
+        do: {Enum.at(json["textures"], info["index"])["source"], color}
   end
 
-  defp texture(location, entries, base, image, colour, folder, sizes) do
+  defp texture(location, entries, base, image, color, folder, sizes) do
     name = image["uri"] |> URI.decode() |> Path.basename() |> Path.rootname()
 
     entry = Map.fetch!(entries, Path.join(base, URI.decode(image["uri"])))
@@ -115,13 +115,13 @@ defmodule Courtyard.Fetch.Atrium do
       :ok
     else
       with {:ok, bytes} <- Zip.extract(location, entry) do
-        Enum.reduce_while(sizes, :ok, &reduce_to(&1, &2, bytes, colour, folder, name))
+        Enum.reduce_while(sizes, :ok, &reduce_to(&1, &2, bytes, color, folder, name))
       end
     end
   end
 
-  defp reduce_to(side, :ok, bytes, colour, folder, name) do
-    case CauldronGPU.reduce_image(bytes, max_side: side, colour: colour) do
+  defp reduce_to(side, :ok, bytes, color, folder, name) do
+    case CauldronGPU.reduce_image(bytes, max_side: side, color: color) do
       {:ok, reduced} ->
         write_texture(folder, side, name, reduced)
         {:cont, :ok}

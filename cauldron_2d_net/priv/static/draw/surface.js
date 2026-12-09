@@ -142,7 +142,7 @@
     return { raster: picture, at: [D.round(mover.x / scale), D.round(mover.y / scale)] };
   }
 
-  function colour(spec) {
+  function color(spec) {
     return [spec[0], spec[1], spec[2], spec.length > 3 ? spec[3] : 255];
   }
 
@@ -159,7 +159,7 @@
   /** `Linocut.Font.render/3`: `text` in `rgba` (`[r, g, b]` or `[r, g, b, a]`) as a picture, `scale` times the font's size. */
   D.labelText = function (font, text, rgba, scale) {
     var chars = graphemes(text), width = Math.max(1, Math.max(0, chars.length * font.advance - 1));
-    var picture = D.raster(width, font.height), lit = colour(rgba), data = picture.data;
+    var picture = D.raster(width, font.height), lit = color(rgba), data = picture.data;
     chars.forEach(function (char, index) {
       glyph(font, char).forEach(function (row, y) {
         Array.from(row).forEach(function (pixel, x) {
@@ -174,9 +174,9 @@
   };
 
   function labelPicture(atlas, label) {
-    var text = D.labelText(atlas.labelFont, label.text, label.colour, label.scale || 1);
+    var text = D.labelText(atlas.labelFont, label.text, label.color, label.scale || 1);
     if (label.background === null || label.background === undefined) return text;
-    return D.over(D.raster(text.width, text.height, colour(label.background)), text);
+    return D.over(D.raster(text.width, text.height, color(label.background)), text);
   }
 
   function labelOperation(atlas, label, scale) {
@@ -194,7 +194,7 @@
   /**
    * `Cauldron2D.Surface.compose/4`: `rows` of cells into a picture `tile / scale` pixels a
    * cell, with `movers` (`{art, x, y, tint, pose, flip}`, top-left corner in full-size
-   * pixels) drawn over in order, then `opts.labels` (`{text, x, y, colour, scale,
+   * pixels) drawn over in order, then `opts.labels` (`{text, x, y, color, scale,
    * background}`), then `opts.volumes` (wire form, `at` in tiles from the grid's corner).
    * `opts` also takes `scale` (default 1), `at` (default 0) and `void`, `"opaque"` (the
    * default) or `"transparent"`.

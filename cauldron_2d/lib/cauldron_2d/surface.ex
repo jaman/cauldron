@@ -12,7 +12,7 @@ defmodule Cauldron2D.Surface do
 
   `base` must be an art of the atlas's tile size. An overlay may be any size: one the tile's
   size is blended into its cell; any other stands on its cell, its bottom edge on the cell's
-  bottom edge and centred across it, drawn over every cell and tinted with its cell's tint.
+  bottom edge and centered across it, drawn over every cell and tinted with its cell's tint.
 
   Overlays and movers are composited source-over: a half-transparent sprite on a
   half-transparent base leaves the result more opaque than either, not as opaque as the more
@@ -28,23 +28,32 @@ defmodule Cauldron2D.Surface do
   existing raster.
 
   A mover may also be `{art, {x, y}, tint}`, or `{art, {x, y}, tint, pose, flip}` to draw
-  one of the art's poses — `:front`, `:back`, `:side` — mirrored when `flip` is true, so a
+  one of the art's poses (`Cauldron2D.Atlas.Facing.poses/0`) mirrored when `flip` is true, so a
   view that knows which way a mover faces can show it.
 
   ## Labels
 
   `compose/4` also takes `:labels`, text drawn in the built-in label font over everything else:
-  `[{text, {x, y}, colour}]` or `[{text, {x, y}, colour, opts}]`, positioned by the
+  `[{text, {x, y}, color}]` or `[{text, {x, y}, color, opts}]`, positioned by the
   text's top-left corner in the raster's pixel coordinates, with `opts` of `:scale`
-  (default `1`) and `:background`, a colour filled behind the text (default none).
+  (default `1`) and `:background`, a color filled behind the text (default none).
 
   ## Volumes
 
-  `compose/4` also takes `:volumes`, coloured regions of space as
+  `compose/4` also takes `:volumes`, colored regions of space as
   `Cauldron2D.Projection.Volume` describes them, seen from directly above. A volume's
   `:at` is in tiles from the grid's top-left corner, and its shape is in tiles. Each
   tints the grid and everything drawn on it, by how much of it a viewer looking straight
   down has to see through.
+
+  ## Lighting
+
+  `compose/4` also takes `:lighting`, as `Cauldron2D.Projection.Lighting` describes it.
+  Every pixel is lit as the top of the tile under it, at that tile's height, movers and
+  standing overlays included. Lights are placed in world tiles: `:origin` says which
+  world tile the first row's first cell is, and `:cell` answers for the world beyond the
+  rows, whose standing arts cast shadows into them. Labels are drawn after the light and
+  the volumes, so neither touches them.
 
   ## Caching
 
@@ -53,12 +62,13 @@ defmodule Cauldron2D.Surface do
   byte-identical rasters share one entry.
 
   The cache outlives `Cauldron2D.Atlas.install/1` when the atlas installed is the same one.
-  Installing a changed atlas — new art, a redefined tint, a different void colour — empties it,
+  Installing a changed atlas — new art, a redefined tint, a different void color — empties it,
   so a tint re-registered under a name it already had takes effect rather than serving tiles as
   they used to look.
   """
 
   alias Cauldron2D.{Atlas, Blend, Render}
+  alias Cauldron2D.Projection.Lighting.Pass
   alias Cauldron2D.Projection.Volume
   alias Cauldron2D.Raster
 
@@ -86,13 +96,19 @@ defmodule Cauldron2D.Surface do
       the first frame of everything
     * `:labels` — text drawn over the grid and the movers, as the module documentation
       describes. Default `[]`
-    * `:volumes` — coloured regions tinting everything beneath them, as the module
+    * `:volumes` — colored regions tinting everything beneath them, as the module
       documentation describes. Default `[]`
-    * `:void` — `:opaque`, filling an empty tile with the atlas's void colour, or
+    * `:void` — `:opaque`, filling an empty tile with the atlas's void color, or
       `:transparent`, leaving it clear so whatever is under the raster shows through.
       Default `:opaque`
     * `:under` — a raster of the same size composited beneath the result, which is how
       `Cauldron2D.Parallax` puts a background behind the world. Default `nil`
+    * `:lighting` — the light the picture is drawn in, as the module documentation
+      describes. Default `nil`, unlit
+    * `:origin` — the world tile `{x, y}` of the first row's first cell, which lights are
+      placed against. Default `{0, 0}`
+    * `:cell` — `fn {x, y} -> cell end` for the world in world tiles, read for the light
+      round the rows. Default the rows themselves, nothing outside them
   """
   @spec compose(
           Atlas.name() | Atlas.t(),
@@ -120,19 +136,56 @@ defmodule Cauldron2D.Surface do
     grid = grid_rows(atlas, fitted, tile, scale, at, Keyword.get(opts, :void, :opaque))
     labels = Keyword.get(opts, :labels, [])
     volumes = Volume.list(Keyword.get(opts, :volumes, []))
+    pass = lighting_pass(atlas, rows, opts, {columns, length(rows)}, scale)
 
     pixels =
-      case {standing ++ movers, labels, volumes} do
-        {[], [], []} ->
+      case {standing ++ movers, labels, volumes, pass} do
+        {[], [], [], nil} ->
           grid
 
-        {sprites, _labels, _volumes} ->
-          paint(atlas, grid, sprites, labels, volumes, {width, height, tile}, scale, at)
+        {sprites, _labels, _volumes, _pass} ->
+          paint(atlas, grid, {sprites, labels, volumes, pass}, {width, height, tile}, scale, at)
       end
 
     width
     |> Raster.from_rgba(height, IO.iodata_to_binary(pixels))
     |> beneath(Keyword.get(opts, :under))
+  end
+
+  defp lighting_pass(atlas, rows, opts, {columns, count}, scale) do
+    case Keyword.get(opts, :lighting) do
+      nil ->
+        nil
+
+      lighting ->
+        {ox, oy} = Keyword.get(opts, :origin, {0, 0})
+        cell = Keyword.get(opts, :cell) || rows_cell(rows, {ox, oy})
+        step = scale / atlas.tile
+
+        plan =
+          Volume.ground_plan(fn {px, py} -> {ox + px * step, oy + py * step} end, {0.0, 0.0, 1.0})
+
+        Pass.new(
+          lighting,
+          atlas,
+          cell,
+          {ox, oy, ox + columns - 1, oy + count - 1},
+          {:ground, plan}
+        )
+    end
+  end
+
+  defp rows_cell(rows, {ox, oy}) do
+    grid = rows |> Enum.map(&List.to_tuple/1) |> List.to_tuple()
+
+    fn {x, y} ->
+      {row, column} = {y - oy, x - ox}
+
+      if row >= 0 and row < tuple_size(grid) and column >= 0 and
+           column < tuple_size(elem(grid, row)),
+         do: elem(elem(grid, row), column),
+         else: :void
+    end
   end
 
   @doc "`above` composited over `beneath`, two rasters of the same width and height."
@@ -191,32 +244,59 @@ defmodule Cauldron2D.Surface do
     end)
   end
 
-  defp paint(atlas, grid, movers, labels, volumes, {width, height, tile}, scale, at) do
-    operations =
-      Enum.map(movers, &mover_operation(atlas, &1, scale, at)) ++
-        Enum.map(labels, &label_operation(&1, scale))
-
-    background = {width, height, IO.iodata_to_binary(grid)}
+  defp paint(atlas, grid, {movers, labels, volumes, pass}, {width, height, tile}, scale, at) do
+    background = IO.iodata_to_binary(grid)
 
     rgba =
-      {width, height}
-      |> Render.render(operations, background: background)
-      |> Raster.to_rgba_binary()
+      case movers |> Enum.map(&mover_operation(atlas, &1, scale, at)) |> Enum.reject(&empty?/1) do
+        [] ->
+          background
 
-    case volumes do
+        operations ->
+          {width, height}
+          |> Render.render(operations, background: {width, height, background})
+          |> Raster.to_rgba_binary()
+      end
+
+    canvas =
+      %{width: width, height: height, rows: lines(rgba, width, height)}
+      |> then(&Pass.shade(pass, &1))
+      |> then(fn canvas ->
+        %{
+          canvas
+          | rows: Enum.reduce(volumes, canvas.rows, &blit_volume(&1, &2, {width, height}, tile))
+        }
+      end)
+
+    labeled(canvas, labels, scale)
+  end
+
+  defp lines(rgba, width, height),
+    do:
+      for(
+        y <- 0..(height - 1)//1,
+        into: %{},
+        do: {y, binary_part(rgba, y * width * 4, width * 4)}
+      )
+
+  defp joined(%{height: height, rows: rows}),
+    do: for(y <- 0..(height - 1)//1, do: Map.fetch!(rows, y))
+
+  defp labeled(%{width: width, height: height} = canvas, labels, scale) do
+    case labels |> Enum.map(&label_operation(&1, scale)) |> Enum.reject(&empty?/1) do
       [] ->
-        [rgba]
+        joined(canvas)
 
-      _ ->
-        lines =
-          for y <- 0..(height - 1)//1,
-              into: %{},
-              do: {y, binary_part(rgba, y * width * 4, width * 4)}
-
-        lines = Enum.reduce(volumes, lines, &blit_volume(&1, &2, {width, height}, tile))
-        for y <- 0..(height - 1)//1, do: Map.fetch!(lines, y)
+      operations ->
+        {width, height}
+        |> Render.render(operations,
+          background: {width, height, IO.iodata_to_binary(joined(canvas))}
+        )
+        |> Raster.to_rgba_binary()
     end
   end
+
+  defp empty?({:raster, {width, height, _rgba}, _at}), do: width <= 0 or height <= 0
 
   defp mover_operation(atlas, {art, position}, scale, at),
     do: mover_operation(atlas, {art, position, nil, nil, false}, scale, at)
@@ -229,11 +309,11 @@ defmodule Cauldron2D.Surface do
     {:raster, {width, height, binary}, {round(x / scale), round(y / scale)}}
   end
 
-  defp label_operation({text, position, colour}, scale),
-    do: label_operation({text, position, colour, []}, scale)
+  defp label_operation({text, position, color}, scale),
+    do: label_operation({text, position, color, []}, scale)
 
-  defp label_operation({text, {x, y}, colour, opts}, scale) do
-    raster = label_raster(text, colour, opts)
+  defp label_operation({text, {x, y}, color, opts}, scale) do
+    raster = label_raster(text, color, opts)
     {:raster, {raster.width, raster.height, raster.rgba}, {round(x / scale), round(y / scale)}}
   end
 
@@ -264,8 +344,8 @@ defmodule Cauldron2D.Surface do
     )
   end
 
-  defp label_raster(text, colour, opts) do
-    rendered = Linocut.Font.render(text, colour, scale: Keyword.get(opts, :scale, 1))
+  defp label_raster(text, color, opts) do
+    rendered = Linocut.Font.render(text, color, scale: Keyword.get(opts, :scale, 1))
 
     case Keyword.get(opts, :background) do
       nil ->
@@ -513,10 +593,10 @@ defmodule Cauldron2D.Surface do
   end
 
   @doc """
-  Apply the tint named `tint` to a plain RGB colour, for renderers that draw characters.
+  Apply the tint named `tint` to a plain RGB color, for renderers that draw characters.
 
-  The colour is passed to the tint function at full alpha and the alpha of the result is
-  dropped. A `nil` tint returns the colour unchanged.
+  The color is passed to the tint function at full alpha and the alpha of the result is
+  dropped. A `nil` tint returns the color unchanged.
   """
   @spec shade_color(Atlas.name() | Atlas.t(), Atlas.rgb(), Atlas.tint() | nil) :: Atlas.rgb()
   def shade_color(_atlas, rgb, nil), do: rgb

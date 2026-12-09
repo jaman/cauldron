@@ -5,17 +5,19 @@ defmodule Cauldron2D.Atlas.Manifest do
 
       wall	# 	#5a7cf0	
       flame	f 	#ff7000	12
-      flame_blue	f 	#3070ff	12	from flame; colour F #3070ff
+      flame_blue	f 	#3070ff	12	from flame; color F #3070ff
 
-  One art a line, tab-separated: the name, the glyph (two columns), the colour as
+  One art a line, tab-separated: the name, the glyph (two columns), the color as
   `#rrggbb`, the frames a second, and, for an art made from another, its derivation
   (see "Derivations"); an empty field leaves that setting to the picture.
-  Four more fields make an art stand or pose: its height in storeys, its faces as
+  Four more fields make an art stand or pose: its height in stories, its faces as
   `top=ART side=ART south=ART` (`top`, `side`, `north`, `east`, `south`, `west`), its
-  poses as `front=ART back=ART side=ART`, each naming other arts of the same directory,
-  and how tall it stands in tiles when drawn as a billboard — the projections draw a
-  standing art of no height at its picture's size against the tile unless this says
-  otherwise.
+  poses as `front=ART back=ART side=ART` (and for eight directions `front_side=ART
+  back_side=ART`, with `side_left`, `front_side_left` and `back_side_left` for an art
+  not the same both ways; see `Cauldron2D.Atlas.Facing`), each naming other arts of the
+  same directory, and how tall it stands in tiles when drawn as a billboard — the
+  projections draw a standing art of no height at its picture's size against the tile
+  unless this says otherwise.
 
       house	# 	#a08060			2	top=roof side=wall south=door
       hero	@ 						front=hero_front back=hero_back side=hero_side	0.75
@@ -25,15 +27,17 @@ defmodule Cauldron2D.Atlas.Manifest do
   ## Derivations
 
   A derived art is made from another by a short line of operations, so one drawing gives
-  many views: a recoloured costume, a mirrored heading, a hat laid on.
+  many views: a recolored costume, a mirrored heading, a hat laid on.
 
-      from knight; colour C #c02020; flip h
+      from knight; color C #c02020; flip h
       from walk; frame 2; over hat 0 -2
 
   The operations, separated by `;`, in the order they run:
 
     * `from NAME` — the picture to start from; always first
-    * `colour KEY COLOUR` (or `color`) — what `KEY` means, as a palette line takes it
+    * `color KEY COLOR` — what `KEY` means, as a palette line takes it
+    * `recolor KEYS COLOR` — each of `KEYS` given `COLOR`'s hue and
+      saturation, kept as light or dark as it was, so a ramp of shades changes together
     * `swap KEY KEY` — exchange what two keys mean
     * `flip h` / `flip v` — mirror left to right, or top to bottom
     * `turn 90` / `180` / `270` — clockwise, a quarter turn at a time
@@ -44,7 +48,7 @@ defmodule Cauldron2D.Atlas.Manifest do
     * `reverse` — the frames in the other order
     * `over NAME [DX DY]` — lay `NAME`'s first frame on every frame, its transparent
       keys letting the picture through, moved by `DX DY`; the palettes are merged, and a
-      key the two pictures use for different colours is refused
+      key the two pictures use for different colors is refused
 
   The operations work on the text of a `.pic` (`Cauldron2D.Picture.pic/2`) — keys, not
   pixels — so the art to start from is a `.pic` in the directory or another derived art.
@@ -89,15 +93,15 @@ defmodule Cauldron2D.Atlas.Manifest do
   end
 
   @faces ~w(top side north east south west)a
-  @poses ~w(front back side)a
+  @poses ~w(front back side front_side back_side side_left front_side_left back_side_left)a
 
   defp entry(fields) do
-    [glyph, colour, fps, derive, height, faces, poses, stand] =
+    [glyph, color, fps, derive, height, faces, poses, stand] =
       Enum.take(fields ++ List.duplicate("", 8), 8)
 
     %{}
     |> put_if(:glyph, if(glyph != "", do: glyph))
-    |> put_if(:color, colour(colour))
+    |> put_if(:color, color(color))
     |> put_if(:fps, fps(fps))
     |> put_if(:derive, if(String.trim(derive) != "", do: String.trim(derive)))
     |> put_if(:height, height(height))
@@ -144,10 +148,10 @@ defmodule Cauldron2D.Atlas.Manifest do
   defp put_if(map, _key, nil), do: map
   defp put_if(map, key, value), do: Map.put(map, key, value)
 
-  defp colour("#" <> hex) when byte_size(hex) == 6,
+  defp color("#" <> hex) when byte_size(hex) == 6,
     do: hex |> Base.decode16!(case: :mixed) |> then(fn <<r, g, b>> -> {r, g, b} end)
 
-  defp colour(_other), do: nil
+  defp color(_other), do: nil
 
   defp fps(text) do
     case Integer.parse(String.trim(text)) do

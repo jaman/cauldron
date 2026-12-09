@@ -98,7 +98,7 @@ path to the drawer as `:sheet_url`. The docs of `Cauldron2D.Net.Pages`,
 server:
 
 * `:server` — the server draws everything with `Cauldron2D.Draw` and sends each frame
-  as a truecolour PNG (`Cauldron2D.Net.Picture`). Every client sees exactly what the
+  as a truecolor PNG (`Cauldron2D.Net.Picture`). Every client sees exactly what the
   terminal draws, and the server pays for it in CPU and bandwidth.
 * `:client` — the client draws everything from scene data (`Cauldron2D.Net.Scene`). The
   server sends only what changed. This is the default.
@@ -175,7 +175,7 @@ contains it. `test/js/README.md` describes the fixtures.
 | `Cauldron2D.Net.Wire` | Reads the sheet and drawing messages for an Elixir client. |
 | `Cauldron2D.Net.Drawing` | Reads who draws: the server, the client, or split. |
 | `Cauldron2D.Net.Drawn` | Turns a scene into the pushes for one client under the drawing setting. |
-| `Cauldron2D.Net.Picture` | Encodes a server-drawn picture as a truecolour PNG. |
+| `Cauldron2D.Net.Picture` | Encodes a server-drawn picture as a truecolor PNG. |
 | `Cauldron2D.Net.Scene`, `Scene.Items` | Write a scene as data a client draws itself, sending each cell kind once, and read it back into a `Cauldron2D.Draw` view. |
 | `Cauldron2D.Net.Atlas` | Packs an atlas for a client that draws scenes itself, with tinted arts and tinted cells on request. |
 | `priv/static/cauldron.js` | Runs the game in a browser. Call `Cauldron.mount(canvas, opts)`. |
@@ -284,7 +284,7 @@ Client to server:
 | `padline` | `{line}`: a `Gamepad.Wire` line from the page's controllers. |
 | `hold` | `{action, down, strength}`: an action held by name, as a touch button holds it. |
 | `aim` | `{at}`: a world point, or `null`. |
-| `pan`, `recentre` | `{x, y}` as fractions of the pane, for a watching player. |
+| `pan`, `recenter` | `{x, y}` as fractions of the pane, for a watching player. |
 | `configure` | `{preset, pointer}`: settings changed beside the world. |
 | `say` | `{text}`: a chat line. |
 | `levels` | `{sfx, music}` |
@@ -318,7 +318,7 @@ The handle `mount` returns has:
 
 * `levels(sfx, music)`, `music(on)`, `unlockSound()`
 * `zoomIn()`, `zoomOut()`, `panBy(fx, fy)` (fractions of the pane, while watching),
-  `recentre()`
+  `recenter()`
 * `say(text)`: a line in the world's chat
 * `aim([x, y])` sets the aim to a world point, `null` lets go; `hold(action, down,
   strength)` holds or releases an action, `strength` from `0` to `1`. A page uses them

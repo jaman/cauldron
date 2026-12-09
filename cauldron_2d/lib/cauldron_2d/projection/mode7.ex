@@ -2,7 +2,7 @@ defmodule Cauldron2D.Projection.Mode7 do
   @moduledoc """
   Composes the world as a ground plane seen in perspective from above it, turning freely:
   the floor recedes to a horizon, movers stand on it as billboards, and everything fades
-  towards the atlas's void colour with distance.
+  towards the atlas's void color with distance.
 
       Cauldron2D.Projection.Mode7.render(:my_game,
         position: {12.5, 8.5},
@@ -12,7 +12,7 @@ defmodule Cauldron2D.Projection.Mode7 do
         movers: [{:hero, {14.5, 8.5}, 0.0}]
       )
 
-  The plane is drawn from each cell's `:top` face, so a cell with storeys lies flat like
+  The plane is drawn from each cell's `:top` face, so a cell with stories lies flat like
   any other: this projection has no verticality. Use `Cauldron2D.Projection.Iso`,
   `Cauldron2D.Projection.Oblique` or `Cauldron2D.Projection.FirstPerson` for a world
   whose walls must stand up.
@@ -24,7 +24,7 @@ defmodule Cauldron2D.Projection.Mode7 do
     * `:position` — `{x, y}` in tiles, where the camera is, required
     * `:heading` — radians, `0` along `+x`, required
     * `:cell` — `fn {x, y} -> cell end`, as `Cauldron2D.Surface` takes cells; `:void` is
-      drawn as the void colour, required
+      drawn as the void color, required
     * `:size` — `{width, height}` of the picture in pixels, required
     * `:eye` — how far above the plane the camera sits, in tiles. Default `1.6`
     * `:pitch` — `-0.8..0.8`, how far the horizon is moved down or up the picture.
@@ -33,17 +33,23 @@ defmodule Cauldron2D.Projection.Mode7 do
       not square keeps its proportions. Default `1.0`
     * `:fov` — the horizontal field of view in degrees. Default `70`
     * `:range` — how many tiles away the plane fades out entirely. Default `24`
-    * `:sky` — `{top, bottom}` colours above the horizon. Default a blue gradient
+    * `:sky` — `{top, bottom}` colors above the horizon. Default a blue gradient
     * `:movers` — `[{art, {x, y}}]` or `[{art, {x, y}, heading}]`; a mover shows its
       `:front` pose when heading towards the camera, `:back` away, `:side` across
-      (mirrored one way); with no heading it faces the camera. Default `[]`
-    * `:volumes` — coloured regions of space, as `Cauldron2D.Projection.Volume`
+      (mirrored one way), and an art with three-quarter poses shows eight directions
+      (`Cauldron2D.Atlas.Facing`); with no heading it faces the camera. Default `[]`
+    * `:volumes` — colored regions of space, as `Cauldron2D.Projection.Volume`
       describes them, each tinting the plane and the movers behind it. Default `[]`
+    * `:lighting` — the light the picture is drawn in, as
+      `Cauldron2D.Projection.Lighting` describes it: each tile's top lit where it stands,
+      at its height, as the top-down view lights it, and movers as upright figures. A lit
+      pixel fades with distance after it is lit. Default `nil`, unlit
     * `:at` — the time in milliseconds an animated art's frame is chosen for. Default `0`
   """
 
   alias Cauldron2D.Atlas
   alias Cauldron2D.Projection.{Canvas, Ground, Volume}
+  alias Cauldron2D.Projection.Lighting.{Pass, Where}
   alias Cauldron2D.Raster
 
   @fog_levels 6
@@ -63,6 +69,7 @@ defmodule Cauldron2D.Projection.Mode7 do
           | {:sky, {{byte(), byte(), byte()}, {byte(), byte(), byte()}}}
           | {:movers, [tuple()]}
           | {:volumes, [map()]}
+          | {:lighting, Cauldron2D.Projection.Lighting.t() | keyword() | nil}
           | {:at, integer()}
 
   @doc "The picture, as the module documentation describes."
@@ -70,7 +77,7 @@ defmodule Cauldron2D.Projection.Mode7 do
   def render(atlas, opts) do
     atlas = Atlas.fetch(atlas)
     context = context(atlas, opts)
-    {width, height} = context.size
+    pass = lighting(Keyword.get(opts, :lighting), context, atlas)
 
     rows =
       Ground.rows(%{
@@ -79,7 +86,7 @@ defmodule Cauldron2D.Projection.Mode7 do
         tile: atlas.tile,
         camera: camera(context),
         void: atlas.void,
-        levels: @fog_levels,
+        levels: if(pass, do: 0, else: @fog_levels),
         sky: context.sky
       })
 
@@ -89,28 +96,91 @@ defmodule Cauldron2D.Projection.Mode7 do
       |> Enum.map(&billboard(&1, context, atlas))
       |> Enum.reject(&is_nil/1)
 
-    (boards ++ volume_items(opts, context))
+    (boards ++ volume_items(opts, context, pass))
     |> Enum.sort_by(& &1.depth, :desc)
-    |> Enum.reduce(%{width: width, height: height, rows: rows}, &painted(&2, &1))
+    |> Enum.reduce(plane_canvas(rows, context, pass), &painted(&2, &1))
+    |> then(&Pass.shade(pass, &1))
     |> Canvas.to_raster()
+  end
+
+  defp lighting(nil, _context, _atlas), do: nil
+
+  defp lighting(lighting, context, atlas) do
+    {px, py} = context.position
+    {dx, dy} = context.direction
+    {rx, ry} = context.right
+    {width, _height} = context.size
+    far = context.range
+    spread = far * width / 2 / context.projection
+
+    corners = [
+      {px, py},
+      {px + dx * far + rx * spread, py + dy * far + ry * spread},
+      {px + dx * far - rx * spread, py + dy * far - ry * spread}
+    ]
+
+    xs = Enum.map(corners, &elem(&1, 0))
+    ys = Enum.map(corners, &elem(&1, 1))
+
+    box =
+      {floor(Enum.min(xs)) - 1, floor(Enum.min(ys)) - 1, ceil(Enum.max(xs)) + 1,
+       ceil(Enum.max(ys)) + 1}
+
+    plan = Volume.eye_plan({px, py, context.eye}, &looking(&1, context))
+
+    Pass.new(lighting, atlas, context.cell, box, {:eye, plan},
+      fog: {atlas.void, context.range, @fog_levels}
+    )
+  end
+
+  defp plane_canvas(rows, context, nil) do
+    {width, height} = context.size
+    %{width: width, height: height, rows: rows}
+  end
+
+  defp plane_canvas(rows, context, _pass) do
+    {width, height} = context.size
+    nothing = :binary.copy(Where.pixel(:none, 0), width)
+
+    where =
+      Map.new(0..(height - 1)//1, fn y ->
+        depth = if y > context.horizon, do: context.eye * context.vertical / (y - context.horizon)
+
+        if depth == nil or depth > context.range,
+          do: {y, nothing},
+          else: {y, :binary.copy(Where.pixel(:flat, depth), width)}
+      end)
+
+    %{
+      width: width,
+      height: height,
+      rows: rows,
+      where: %{width: width, height: height, rows: where}
+    }
   end
 
   defp painted(canvas, %{paint: paint}), do: paint.(canvas)
   defp painted(canvas, board), do: paint_billboard(canvas, board)
 
-  defp volume_items(opts, context) do
+  defp volume_items(opts, context, pass) do
     for volume <- Volume.list(Keyword.get(opts, :volumes, [])) do
       {depth, _lateral} = camera_space(context, volume.at)
-      %{depth: depth, paint: &volume(&1, volume, context)}
+      %{depth: depth, paint: &volume(&1, volume, context, pass)}
     end
   end
 
-  defp volume(canvas, volume, context) do
+  defp volume(canvas, volume, context, pass) do
     {fx, fy} = context.position
     plan = Volume.eye_plan({fx, fy, context.eye}, &looking(&1, context))
+    box = volume_box(volume, context)
 
-    Volume.paint(canvas, volume, volume_box(volume, context), plan)
+    canvas
+    |> then(&Pass.shade(pass, &1, rect(box)))
+    |> Volume.paint(volume, box, plan)
   end
+
+  defp rect(nil), do: {0, 0, 0, 0}
+  defp rect({left, top, right, bottom}), do: {left, top, right - left + 1, bottom - top + 1}
 
   defp looking({px, py}, context) do
     {dx, dy} = context.direction
@@ -199,7 +269,17 @@ defmodule Cauldron2D.Projection.Mode7 do
 
       {x0, y0, _x1, _y1} = window ->
         stamp = Canvas.stamp(stretched(board.image, size, window))
-        Canvas.paint(canvas, stamp, {left + x0, top + y0})
+        at = {left + x0, top + y0}
+
+        canvas
+        |> Canvas.paint(stamp, at)
+        |> then(fn
+          %{where: _where} = lit ->
+            Where.paint(lit, Where.even_stamp(stamp, :upright, board.depth), at)
+
+          unlit ->
+            unlit
+        end)
     end
   end
 
@@ -288,6 +368,7 @@ defmodule Cauldron2D.Projection.Mode7 do
       right: {-:math.sin(heading), :math.cos(heading)},
       eye: Keyword.get(opts, :eye, 1.6) / 1,
       range: Keyword.get(opts, :range, 24) / 1,
+      lit: Keyword.get(opts, :lighting) != nil,
       sky: sky(height, height / 2 + pitch * height / 2, Keyword.get(opts, :sky, @default_sky))
     }
   end
@@ -309,6 +390,8 @@ defmodule Cauldron2D.Projection.Mode7 do
     |> List.to_tuple()
   end
 
+  defp fog_level(%{lit: true}, _depth), do: 0
+
   defp fog_level(context, depth),
     do: min(@fog_levels, trunc(max(depth, 0) / context.range * @fog_levels))
 
@@ -317,7 +400,7 @@ defmodule Cauldron2D.Projection.Mode7 do
     {depth, lateral} = camera_space(context, {x, y})
 
     if depth > 0.2 and depth < context.range do
-      {pose, flip} = pose(heading, context)
+      {pose, flip} = pose(atlas, art, heading, context)
       sprite = Atlas.pose(atlas, art, pose, context.at)
       stand = Atlas.entry(atlas, art).stand || sprite.height / atlas.tile
       image = shaded(context, sprite, flip, fog_level(context, depth))
@@ -341,20 +424,14 @@ defmodule Cauldron2D.Projection.Mode7 do
 
   defp with_heading({art, position}), do: {art, position, nil}
   defp with_heading({art, position, heading}), do: {art, position, heading}
+  defp with_heading({art, position, heading, _opts}), do: {art, position, heading}
 
-  defp pose(nil, _context), do: {:front, false}
+  defp pose(_atlas, _art, nil, _context), do: {:front, false}
 
-  defp pose(heading, context) do
+  defp pose(atlas, art, heading, context) do
     {hx, hy} = {:math.cos(heading), :math.sin(heading)}
     {dx, dy} = context.direction
-    dot = hx * dx + hy * dy
-    cross = hx * dy - hy * dx
-
-    cond do
-      dot < -0.5 -> {:front, false}
-      dot > 0.5 -> {:back, false}
-      true -> {:side, cross > 0}
-    end
+    Atlas.facing(atlas, art, -(hx * dx + hy * dy), -(hx * dy - hy * dx))
   end
 
   defp shaded(context, sprite, flip, level) do

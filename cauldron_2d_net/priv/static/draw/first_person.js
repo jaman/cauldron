@@ -2,7 +2,7 @@
  * `Cauldron2D.Projection.FirstPerson` in the browser: the world seen from a point inside
  * it along a heading, standing arts as textured walls of their height, floors textured to
  * the horizon, movers and the standing arts of no height as billboards, everything fading
- * towards the atlas's void colour with distance. The same bytes
+ * towards the atlas's void color with distance. The same bytes
  * `Cauldron2D.Projection.FirstPerson.render/2` gives.
  *
  *     var picture = CauldronDraw.firstPerson.render(atlas, {
@@ -28,8 +28,8 @@
     return Math.max(0, Math.min(255, D.round(value + (fog - value) * mix)));
   }
 
-  function skyRows(height, horizon, colours) {
-    var top = colours[0], bottom = colours[1], rows = [];
+  function skyRows(height, horizon, colors) {
+    var top = colors[0], bottom = colors[1], rows = [];
     for (var y = 0; y < height; y++) {
       var mix = Math.min(1.0, y / Math.max(horizon, 1));
       rows.push([D.round(top[0] + (bottom[0] - top[0]) * mix), D.round(top[1] + (bottom[1] - top[1]) * mix),
@@ -110,7 +110,7 @@
     return rayY > 0 ? "north" : "south";
   }
 
-  function wallSpan(ctx, rayDir, art, from, storeys, side, distance) {
+  function wallSpan(ctx, rayDir, art, from, stories, side, distance) {
     var rayX = rayDir[0], rayY = rayDir[1], px = ctx.position[0], py = ctx.position[1];
     var scale = ctx.vertical / Math.max(distance, 1.0e-6);
     var hit = side === 0 ? py + distance * rayY : px + distance * rayX;
@@ -119,7 +119,7 @@
     var tile = ctx.atlas.tile;
     var texture = shaded(ctx, face(ctx, art, faceHit(side, rayX, rayY)), fogLevel(ctx, distance), side === 0 ? 0.72 : 1.0);
     return {
-      wall: true, distance: distance, top: ctx.horizon - (from + storeys - ctx.eye) * scale, bottom: ctx.horizon - (from - ctx.eye) * scale,
+      wall: true, distance: distance, top: ctx.horizon - (from + stories - ctx.eye) * scale, bottom: ctx.horizon - (from - ctx.eye) * scale,
       texture: texture, u: Math.min(tile - 1, Math.trunc(fraction * tile)), factor: distance / ctx.vertical
     };
   }
@@ -198,8 +198,8 @@
 
   function spanPixel(span, yc, ctx) {
     if (span.wall) {
-      var tile = ctx.atlas.tile, z = ctx.eye + (ctx.horizon - yc) * span.factor, storey = Math.trunc(z);
-      var row = tile - 1 - Math.min(tile - 1, Math.trunc((z - storey) * tile));
+      var tile = ctx.atlas.tile, z = ctx.eye + (ctx.horizon - yc) * span.factor, story = Math.trunc(z);
+      var row = tile - 1 - Math.min(tile - 1, Math.trunc((z - story) * tile));
       return [span.texture, (row * tile + span.u) * 4];
     }
     var image = span.image, v = Math.max(0, Math.min(image.height - 1, Math.trunc((yc - span.top) / span.tall * image.height)));

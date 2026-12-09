@@ -2,7 +2,7 @@
 
 Cauldron3D is a 3D software renderer with collision, written in Elixir. It draws
 cameras, polygons, keyframed meshes, billboards and BSP worlds with lightmaps. It traces
-boxes through collision hulls. Each frame comes out as indexed-colour or full-colour
+boxes through collision hulls. Each frame comes out as indexed-color or full-color
 pixels, drawn in parallel across the schedulers.
 
 Nothing in it belongs to one game. Your game reads its own files into these structures.
@@ -49,7 +49,6 @@ the same pixels are made in Elixir, more slowly.
 | `Cauldron3D.Setup`, `Cauldron3D.Raster` | Do the drawing. Setup clips and projects a polygon. Raster fills each row. |
 | `Cauldron3D.Mesh` | Holds textured triangles posed by keyframes. It blends between frames, and turns and lights the triangles by their normals. |
 | `Cauldron3D.Skeleton` | Poses bones from their parents into transforms. |
-| `Cauldron3D.SpringBones` | Swings chains of bones on their own — hair, sleeves, skirts — with drag, stiffness and gravity, posed with the rest of a skeleton. |
 | `Cauldron3D.WalkGrid` | Finds where something walking on a flat floor can go: a grid of cells seen from above, blocked where a triangle crosses between a low and a high height. |
 | `Cauldron3D.Quat` | Holds rotations as quaternions. |
 | `Cauldron3D.Billboard` | Stands a picture in the world facing the camera, upright or not. |
@@ -59,12 +58,12 @@ the same pixels are made in Elixir, more slowly.
 | `Cauldron3D.Bsp.Light` | Says how brightly the world is lit at a point. Use it to light the models standing there. |
 | `Cauldron3D.Hull` | Traces a point through a collision hull and says what it hit. |
 | `Cauldron3D.Move` | Slides a box along what it hits and steps it up ledges. |
-| `Cauldron3D.Texture`, `Cauldron3D.Frame` | Hold indexed-colour and RGBA pictures. Frame also scales pictures and lays one over another. |
+| `Cauldron3D.Texture`, `Cauldron3D.Frame` | Hold indexed-color and RGBA pictures. Frame also scales pictures and lays one over another. |
 | `Cauldron3D.Vec` | Does vector arithmetic. |
 
 ## A first picture
 
-This draws one square in front of the camera, in full colour:
+This draws one square in front of the camera, in full color:
 
 ```elixir
 camera = Cauldron3D.Camera.first_person({0.0, 0.0, 0.0}, 0.0, 0.0)
@@ -82,7 +81,7 @@ rgba = Cauldron3D.Frame.rgba(frame, nil)
 The world has `z` up. Yaw 0 faces `+x`.
 
 Pass `:palette` to `Render.draw/3` to draw four bytes a pixel (`Cauldron3D.Paint.Rgba`).
-In full colour, polygons can have tints, blending and dynamic lights. Leave `:palette`
+In full color, polygons can have tints, blending and dynamic lights. Leave `:palette`
 out to draw one palette index a pixel through `:light_table`.
 
 ## Drawing a world
@@ -100,7 +99,7 @@ frame = Cauldron3D.Render.draw(view, polygons, light_table: colormap)
 Cauldron3D.Frame.rgba(frame, palette)
 ```
 
-Give a polygon a `clear` colour to make it see-through there. Give it `depth: :always`
+Give a polygon a `clear` color to make it see-through there. Give it `depth: :always`
 to draw it over everything, as for a held weapon. Both kinds are painted after the solid
 polygons.
 

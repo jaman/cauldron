@@ -11,13 +11,13 @@ defmodule Cauldron2D.Sectors.Pictures do
 
       Cauldron2D.Sectors.Pictures.id(pictures, "STARTAN3")
 
-  A picture is indexed colour stored **column by column**: `pixels` holds `height` bytes
+  A picture is indexed color stored **column by column**: `pixels` holds `height` bytes
   for column 0, then column 1, and so on, `width * height` bytes in all. `mask` is `nil`
   for a picture with no holes, or as many bytes as `pixels` with `0` where the picture is
   transparent. Every picture is addressed by its position in the list given to `new/2`,
   which `id/2` looks up by name.
 
-  `tables` is the light tables: 256 bytes each, a colour index in, the colour to draw out.
+  `tables` is the light tables: 256 bytes each, a color index in, the color to draw out.
   Table `0` draws a picture as it is. How many there are and what each does is the
   caller's; `Cauldron2D.Sectors.Light` builds a ramp from a palette.
 

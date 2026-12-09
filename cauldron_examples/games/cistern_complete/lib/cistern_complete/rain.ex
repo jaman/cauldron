@@ -112,7 +112,7 @@ defmodule CisternComplete.Rain do
     with true <- field.streak >= Tuning.get(tuning, :streak),
          %Yoke{} = mended <- Yoke.mend(field.yoke) do
       {%{field | yoke: mended, streak: 0},
-       [{:mend, Field.place(field, %{x: mended.centre, y: 10})} | events]}
+       [{:mend, Field.place(field, %{x: mended.center, y: 10})} | events]}
     else
       _no_mend -> {field, events}
     end

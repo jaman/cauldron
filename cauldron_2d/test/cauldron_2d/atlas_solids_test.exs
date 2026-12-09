@@ -6,7 +6,7 @@ defmodule Cauldron2D.AtlasSolidsTest do
 
   @tile 4
 
-  defp raster(colour), do: Raster.new(@tile, @tile, background: colour)
+  defp raster(color), do: Raster.new(@tile, @tile, background: color)
 
   test "an art is flat with its own picture for every face and pose unless told otherwise" do
     atlas = Atlas.new(:solids_plain, tile: @tile) |> Atlas.put(:floor, raster({1, 2, 3, 255}))
@@ -19,7 +19,7 @@ defmodule Cauldron2D.AtlasSolidsTest do
     assert Atlas.pose(atlas, :floor, :back, 0) == entry.sprite
   end
 
-  test "a block has a height in storeys and pictures for its top and its sides" do
+  test "a block has a height in stories and pictures for its top and its sides" do
     atlas =
       Atlas.new(:solids_block, tile: @tile)
       |> Atlas.put(:wall, raster({9, 9, 9, 255}),
@@ -96,7 +96,7 @@ defmodule Cauldron2D.AtlasSidesTest do
 
   @tile 4
 
-  defp raster(colour), do: Raster.new(@tile, @tile, background: colour)
+  defp raster(color), do: Raster.new(@tile, @tile, background: color)
 
   test "a compass side falls back to the side face, then to the art's own picture" do
     atlas =
@@ -125,7 +125,7 @@ defmodule Cauldron2D.AtlasClockTest do
 
   @tile 4
 
-  defp raster(colour), do: Raster.new(@tile, @tile, background: colour)
+  defp raster(color), do: Raster.new(@tile, @tile, background: color)
 
   test "frames advance on a clock that reads negative, as a monotonic clock may" do
     atlas =
@@ -152,7 +152,7 @@ defmodule Cauldron2D.AtlasSizesTest do
 
   @tile 4
 
-  defp raster(w, h, colour), do: Raster.new(w, h, background: colour)
+  defp raster(w, h, color), do: Raster.new(w, h, background: color)
 
   test "an art may be larger than a tile, in any dimension, and says its size" do
     atlas =

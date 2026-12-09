@@ -55,7 +55,7 @@ own. Its callbacks cover both ends:
 * **The server.** `open/2` gives the drawer's state and the first pushes; `draw/2` and
   `tick/2` give the pushes that show a scene, from the props the game's view draws it
   with (`c:Cauldron.Client.View.props/4`); `pane/2`, `rate/2`, `world_at/3`, `changed/3`,
-  `close/2`, and `colour/1` for the colours a hud names.
+  `close/2`, and `color/1` for the colors a hud names.
 * **A client in this node.** `local/2` turns a push into the messages
   `Cauldron.Net.Link.Local` gives its owner.
 * **A client over the socket.** `reader/1` and `read/4` read the pushes
@@ -103,7 +103,7 @@ pushes; `Cauldron.Net.Sound` plays what a link delivers through this machine's s
 | `Cauldron.Net.Channel` | Defines your channel module when you `use` it. One channel runs a world, the game's title front, or the lobby chat. |
 | `Cauldron.Net.Session` | Runs one player's time in a world: join, frames, raw input, the pane, chat, levels, leave. |
 | `Cauldron.Net.FrontSession` | Runs one player on a title or summary the game draws itself (`Cauldron.Front`). |
-| `Cauldron.Net.Drawer` | The behaviour a drawer implements. |
+| `Cauldron.Net.Drawer` | The behavior a drawer implements. |
 | `Cauldron.Net.Frame` | Gives a frame's status: the hud rows, the outcome, the subject and the focus. |
 | `Cauldron.Net.Keys` | Turns a browser's `KeyboardEvent.key` into the key `Cauldron.Input` names, and back. |
 | `Cauldron.Net.Audio` | Sets the server's sound policy. |

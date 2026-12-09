@@ -51,7 +51,7 @@ internal fun NodeMap(node: UiNode, modifier: Modifier) {
             org.json.JSONObject()
                 .put("latitude", target.latitude)
                 .put("longitude", target.longitude)
-                .put("distance", metres(target.latitude, camera.position.zoom.toDouble(), widthDp))
+                .put("distance", meters(target.latitude, camera.position.zoom.toDouble(), widthDp))
         )
     }
 
@@ -83,11 +83,11 @@ private class MapMarker(val title: String, val position: LatLng, val hue: Float)
 private fun markers(node: UiNode): List<MapMarker> = (node.props["markers"] as? List<Map<String, Any?>> ?: emptyList()).mapNotNull { raw ->
     val latitude = (raw["latitude"] as? Number)?.toDouble() ?: return@mapNotNull null
     val longitude = (raw["longitude"] as? Number)?.toDouble() ?: return@mapNotNull null
-    MapMarker(raw["title"] as? String ?: "", LatLng(latitude, longitude), hue(raw["colour"] as? String))
+    MapMarker(raw["title"] as? String ?: "", LatLng(latitude, longitude), hue(raw["color"] as? String))
 }
 
-private fun hue(colour: String?): Float {
-    val color = colour?.let(::hexColor) ?: return BitmapDescriptorFactory.HUE_RED
+private fun hue(hex: String?): Float {
+    val color = hex?.let(::hexColor) ?: return BitmapDescriptorFactory.HUE_RED
     val hsv = FloatArray(3)
     android.graphics.Color.RGBToHSV((color.red * 255).toInt(), (color.green * 255).toInt(), (color.blue * 255).toInt(), hsv)
     return hsv[0]
@@ -102,12 +102,12 @@ private fun mapType(style: String?): MapType = when (style) {
 private fun zoom(latitude: Double, distance: Double, widthDp: Double): Float =
     log2(EARTH * cos(Math.toRadians(latitude)) * widthDp / 256.0 / distance).toFloat().coerceIn(2f, 21f)
 
-private fun metres(latitude: Double, zoom: Double, widthDp: Double): Double =
+private fun meters(latitude: Double, zoom: Double, widthDp: Double): Double =
     EARTH * cos(Math.toRadians(latitude)) * widthDp / 256.0 / 2.0.pow(zoom)
 
 /**
  * A map an app's own view places, looking at `latitude`, `longitude` from `distance`
- * metres away, tilted `tilt` degrees and turned to `bearing`, with the user's gestures
+ * meters away, tilted `tilt` degrees and turned to `bearing`, with the user's gestures
  * off; it follows each change of the camera's values.
  */
 @Composable

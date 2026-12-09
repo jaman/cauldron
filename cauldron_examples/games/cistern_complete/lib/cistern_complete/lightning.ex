@@ -44,7 +44,7 @@ defmodule CisternComplete.Lightning do
       {%{field | until_strike: left}, events}
     else
       {offset, rng} = Rng.between(field.rng, -2, 2)
-      x = (field.yoke.centre + offset) |> max(0.5) |> min(15.5)
+      x = (field.yoke.center + offset) |> max(0.5) |> min(15.5)
       strike = %{x: x, left: Tuning.get(tuning, :flicker)}
 
       {%{field | rng: rng, strike: strike},
@@ -56,7 +56,7 @@ defmodule CisternComplete.Lightning do
     struck = %{field | bolts: [%{x: x, age: 0.0} | field.bolts]}
     events = [{:thunder, Field.place(field, %{x: x, y: 5})} | events]
 
-    if abs(field.yoke.centre - x) < @reach,
+    if abs(field.yoke.center - x) < @reach,
       do: Mishap.bolt({struck, events}, x),
       else: {struck, events}
   end

@@ -70,11 +70,11 @@ defmodule Beast.Title do
 
     [
       {:text, :pixel, "BEAST", {-122, -90},
-       anchor: :centre, pivot: :top_left, colour: @bone, shadow: @blood, scale: 3},
+       anchor: :center, pivot: :top_left, color: @bone, shadow: @blood, scale: 3},
       {:text, :pixel, "A JOURNEY ACROSS FOUR LANDS", {-122, -62},
-       anchor: :centre, pivot: :top_left, colour: @gold, outline: @ink},
+       anchor: :center, pivot: :top_left, color: @gold, outline: @ink},
       {:text, :pixel, keys, {-div(width(keys), 2), 84},
-       anchor: :centre, pivot: :top_left, colour: @bone, outline: @ink}
+       anchor: :center, pivot: :top_left, color: @bone, outline: @ink}
     ] ++
       Layout.items(state.menu, Art.name(),
         font: :pixel,
@@ -87,7 +87,7 @@ defmodule Beast.Title do
         row: 12,
         padding: 9,
         outline: @ink,
-        colours: %{text: @bone, focused: @gold, value: @blood, title: @gold, prompt: @gold}
+        colors: %{text: @bone, focused: @gold, value: @blood, title: @gold, prompt: @gold}
       )
   end
 

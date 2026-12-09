@@ -10,7 +10,7 @@ review are yours: each app is published by the person or company whose name is o
 | Cauldron | You |
 | --- | --- |
 | Writes the icon in every form each platform needs, from one PNG | Draw the icon |
-| Writes the launch screen | Choose its colour and image |
+| Writes the launch screen | Choose its color and image |
 | Writes the permission reasons into `Info.plist` and the Android manifest | Write a reason for each permission |
 | Writes iOS's privacy manifest, with the reasons for the system interfaces the runtime uses | Say what data your app collects |
 | Answers the export compliance question in `Info.plist` | Say whether your app uses non-standard encryption |

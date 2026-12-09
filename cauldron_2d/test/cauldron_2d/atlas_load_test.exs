@@ -50,7 +50,7 @@ defmodule Cauldron2D.AtlasLoadTest do
     assert Raster.get_pixel(Enum.at(flame.frames, 1).raster, 1, 0) == {1, 2, 3, 255}
   end
 
-  test "a pic smaller than a tile is centred in it", %{dir: dir} do
+  test "a pic smaller than a tile is centered in it", %{dir: dir} do
     File.write!(Path.join(dir, "dot.pic"), "D white\n\nDD\nDD\n")
     assert {:ok, atlas} = Atlas.load(:atlas_load_small, dir, tile: @tile)
     assert Raster.get_pixel(Atlas.entry(atlas, :dot).sprite.raster, 1, 1) == {255, 255, 255, 255}
@@ -102,7 +102,7 @@ defmodule Cauldron2D.AtlasLoadDeriveTest do
   } do
     File.write!(
       Path.join(dir, "atlas.txt"),
-      "knight_red\tR \t#c02020\t\tfrom knight; colour C #c02020\nknight_red_hat\t\t\t\tfrom knight_red; over hat\nknight_left\t\t\t\tfrom knight; flip h\n"
+      "knight_red\tR \t#c02020\t\tfrom knight; color C #c02020\nknight_red_hat\t\t\t\tfrom knight_red; over hat\nknight_left\t\t\t\tfrom knight; flip h\n"
     )
 
     assert {:ok, atlas} = Atlas.load(:atlas_derived, dir, tile: 4)
@@ -161,7 +161,7 @@ defmodule Cauldron2D.AtlasLoadSolidsTest do
     File.mkdir_p!(dir)
     on_exit(fn -> File.rm_rf!(dir) end)
 
-    for {name, key, colour} <- [
+    for {name, key, color} <- [
           {"wall", "W", "#808080"},
           {"roof", "R", "#c03030"},
           {"door", "D", "#603010"},
@@ -169,7 +169,7 @@ defmodule Cauldron2D.AtlasLoadSolidsTest do
           {"hero_b", "B", "#a08060"}
         ] do
       rows = String.duplicate(String.duplicate(key, @tile) <> "\n", @tile)
-      File.write!(Path.join(dir, "#{name}.pic"), "#{key} #{colour}\n\n#{rows}")
+      File.write!(Path.join(dir, "#{name}.pic"), "#{key} #{color}\n\n#{rows}")
     end
 
     File.write!(

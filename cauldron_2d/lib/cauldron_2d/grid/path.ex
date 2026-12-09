@@ -13,7 +13,7 @@ defmodule Cauldron2D.Grid.Path do
 
     * `:size` — `{width, height}` of the grid in cells. Required
     * `:wrap?` — whether the edges join. Default `false`
-    * `:neighbours` — `:four` or `:eight`. Default `:four`
+    * `:neighbors` — `:four` or `:eight`. Default `:four`
     * `:limit` — how many cells may be expanded before giving up. Default `10_000`
     * `:cost` — `astar/4` only: a function from a cell to the cost of stepping into it,
       a positive number. Default `1` everywhere
@@ -56,10 +56,10 @@ defmodule Cauldron2D.Grid.Path do
 
       {{:value, cell}, queue} ->
         next =
-          for neighbour <- neighbours(grid, cell),
-              grid.passable?.(neighbour),
-              not Map.has_key?(seen, neighbour),
-              do: neighbour
+          for neighbor <- neighbors(grid, cell),
+              grid.passable?.(neighbor),
+              not Map.has_key?(seen, neighbor),
+              do: neighbor
 
         if goal in next do
           {:ok, walk_back(Map.put(seen, goal, cell), goal)}
@@ -110,28 +110,28 @@ defmodule Cauldron2D.Grid.Path do
 
   defp expand(grid, cost, {{_estimate, so_far, cell}, open}, seen, goal, limit) do
     {open, seen} =
-      for neighbour <- neighbours(grid, cell), grid.passable?.(neighbour), reduce: {open, seen} do
-        acc -> consider(acc, grid, neighbour, so_far + cost.(neighbour), cell, goal)
+      for neighbor <- neighbors(grid, cell), grid.passable?.(neighbor), reduce: {open, seen} do
+        acc -> consider(acc, grid, neighbor, so_far + cost.(neighbor), cell, goal)
       end
 
     best_first(grid, cost, open, seen, goal, limit - 1)
   end
 
-  defp consider({open, seen} = acc, grid, neighbour, total, from, goal) do
-    case Map.get(seen, neighbour) do
+  defp consider({open, seen} = acc, grid, neighbor, total, from, goal) do
+    case Map.get(seen, neighbor) do
       {known, _} when known <= total ->
         acc
 
       _further_or_new ->
-        {:gb_sets.add({total + heuristic(grid, neighbour, goal), total, neighbour}, open),
-         Map.put(seen, neighbour, {total, from})}
+        {:gb_sets.add({total + heuristic(grid, neighbor, goal), total, neighbor}, open),
+         Map.put(seen, neighbor, {total, from})}
     end
   end
 
   defp heuristic(grid, {x1, y1}, {x2, y2}) do
     dx = axis_distance(x1, x2, grid.width, grid.wrap?)
     dy = axis_distance(y1, y2, grid.height, grid.wrap?)
-    if grid.neighbours == :eight, do: max(dx, dy), else: dx + dy
+    if grid.neighbors == :eight, do: max(dx, dy), else: dx + dy
   end
 
   defp axis_distance(a, b, extent, true), do: min(abs(a - b), extent - abs(a - b))
@@ -152,15 +152,15 @@ defmodule Cauldron2D.Grid.Path do
       width: width,
       height: height,
       wrap?: Keyword.get(opts, :wrap?, false),
-      neighbours: Keyword.get(opts, :neighbours, :four)
+      neighbors: Keyword.get(opts, :neighbors, :four)
     }
   end
 
   @four [{1, 0}, {-1, 0}, {0, 1}, {0, -1}]
   @eight @four ++ [{1, 1}, {1, -1}, {-1, 1}, {-1, -1}]
 
-  defp neighbours(grid, {x, y}) do
-    steps = if grid.neighbours == :eight, do: @eight, else: @four
+  defp neighbors(grid, {x, y}) do
+    steps = if grid.neighbors == :eight, do: @eight, else: @four
 
     for {dx, dy} <- steps, cell = shifted(grid, {x + dx, y + dy}), cell != nil, do: cell
   end

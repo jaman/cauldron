@@ -8,7 +8,7 @@ defmodule Cauldron.Net.Audio do
 
   ## Music
 
-    * `:personal` — every session synthesises its own music, cued by its own view.
+    * `:personal` — every session synthesizes its own music, cued by its own view.
       Default
     * `:world` — one stage a world (`Cauldron.Net.Audio.Shared`), cued by the world's
       state, its music mixed under each session's own effects

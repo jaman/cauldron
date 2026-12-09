@@ -15,7 +15,7 @@ defmodule Cauldron2D.Fit do
   @doc """
   The rectangle `{x, y, width, height}` of a `{width, height}` picture, whose pixels are
   `aspect` times as wide as they are tall, that shows a frame of shape `frame` as large
-  as it fits, centred. `aspect` is the one a `:picture` function is given.
+  as it fits, centered. `aspect` is the one a `:picture` function is given.
   """
   @spec letterbox({pos_integer(), pos_integer()}, number(), {number(), number()}) ::
           {non_neg_integer(), non_neg_integer(), pos_integer(), pos_integer()}

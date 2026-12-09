@@ -1,6 +1,6 @@
 defmodule FoodTruck.Ingredient do
   @moduledoc """
-  A donut's dough, glaze or topping: its name, the flavours it adds, and the picture of
+  A donut's dough, glaze or topping: its name, the flavors it adds, and the picture of
   it in the app's catalog, a full size one and a thumbnail (`picture/1`). The truck's
   ingredients are `doughs/0`, `glazes/0` and `toppings/0`, toppings also grouped as the
   editor lists them (`topping_groups/0`).
@@ -117,7 +117,7 @@ defmodule FoodTruck.Ingredient do
   @spec picture(t()) :: String.t()
   def picture(%__MODULE__{kind: kind, picture: picture}), do: "#{kind}/#{picture}"
 
-  @doc "The catalog name of a dough's background colour."
+  @doc "The catalog name of a dough's background color."
   @spec background(t()) :: String.t()
   def background(%__MODULE__{kind: :dough, picture: picture}), do: "dough/#{picture}-bg"
 

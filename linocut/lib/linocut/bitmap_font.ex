@@ -7,8 +7,8 @@ defmodule Linocut.BitmapFont do
       font = Linocut.BitmapFont.from_sheet(sheet, {8, 10}, " !\\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 
       Linocut.BitmapFont.width(font, "SCORE 120")
-      Linocut.BitmapFont.layout(font, "PRESS START\\nTO PLAY", align: :centre)
-      Linocut.BitmapFont.render(font, "GAME OVER", colour: {255, 220, 0, 255}, shadow: {0, 0, 0, 255})
+      Linocut.BitmapFont.layout(font, "PRESS START\\nTO PLAY", align: :center)
+      Linocut.BitmapFont.render(font, "GAME OVER", color: {255, 220, 0, 255}, shadow: {0, 0, 0, 255})
 
   ## The sheet
 
@@ -100,7 +100,7 @@ defmodule Linocut.BitmapFont do
   Where each glyph of `text` goes, as `{char, {x, y}}` from the text's top-left corner,
   leaving out characters the font cannot draw.
 
-  Options: `:align` — `:left` (default), `:centre` or `:right`, each line against the
+  Options: `:align` — `:left` (default), `:center` or `:right`, each line against the
   widest; `:wrap` — a width in pixels at which lines break between words.
   """
   @spec layout(t(), String.t(), keyword()) :: [placement()]
@@ -120,9 +120,9 @@ defmodule Linocut.BitmapFont do
   @doc """
   `text` drawn onto a raster just big enough for it.
 
-  Options: `:colour` — `{r, g, b, a}` every glyph pixel is drawn in, keeping its own
-  alpha; default the glyphs' own colours. `:shadow` — a colour drawn one pixel down and
-  right behind the text. `:outline` — a colour drawn one pixel around it. With `layout/3`'s
+  Options: `:color` — `{r, g, b, a}` every glyph pixel is drawn in, keeping its own
+  alpha; default the glyphs' own colors. `:shadow` — a color drawn one pixel down and
+  right behind the text. `:outline` — a color drawn one pixel around it. With `layout/3`'s
   `:align` and `:wrap`.
   """
   @spec render(t(), String.t(), keyword()) :: Raster.t()
@@ -137,10 +137,10 @@ defmodule Linocut.BitmapFont do
     canvas
     |> stamp_ring(font, placements, opts[:outline], shift)
     |> stamp(font, placements, opts[:shadow], &shift.(&1, {1, 1}))
-    |> stamp(font, placements, opts[:colour], &shift.(&1, {0, 0}))
+    |> stamp(font, placements, opts[:color], &shift.(&1, {0, 0}))
   end
 
-  @doc "The font with every glyph pixel turned white, alpha kept: for drawing it in a colour by multiplying."
+  @doc "The font with every glyph pixel turned white, alpha kept: for drawing it in a color by multiplying."
   @spec silhouette(t()) :: t()
   def silhouette(%__MODULE__{} = font) do
     glyphs =
@@ -199,7 +199,7 @@ defmodule Linocut.BitmapFont do
   end
 
   defp indent(:left, _widest, _width), do: 0
-  defp indent(:centre, widest, width), do: div(widest - width, 2)
+  defp indent(:center, widest, width), do: div(widest - width, 2)
   defp indent(:right, widest, width), do: widest - width
 
   defp placed(font, line, {start, top}) do
@@ -224,25 +224,25 @@ defmodule Linocut.BitmapFont do
 
   defp stamp_ring(canvas, _font, _placements, nil, _shift), do: canvas
 
-  defp stamp_ring(canvas, font, placements, colour, shift) do
+  defp stamp_ring(canvas, font, placements, color, shift) do
     for dx <- -1..1, dy <- -1..1, {dx, dy} != {0, 0}, reduce: canvas do
-      acc -> stamp(acc, font, placements, colour, &shift.(&1, {dx, dy}))
+      acc -> stamp(acc, font, placements, color, &shift.(&1, {dx, dy}))
     end
   end
 
-  defp stamp(canvas, font, placements, colour, at) do
+  defp stamp(canvas, font, placements, color, at) do
     Enum.reduce(placements, canvas, fn {char, position}, acc ->
       {x, y} = at.(position)
-      paint(acc, glyph(font, char).raster, {x, y}, colour)
+      paint(acc, glyph(font, char).raster, {x, y}, color)
     end)
   end
 
-  defp paint(canvas, %Raster{width: width} = raster, {left, top}, colour) do
+  defp paint(canvas, %Raster{width: width} = raster, {left, top}, color) do
     raster
     |> Raster.to_rgba_binary()
     |> pixels(width)
     |> Enum.reduce(canvas, fn {{x, y}, {r, g, b, a}}, acc ->
-      Raster.put_pixel(acc, left + x, top + y, coloured({r, g, b, a}, colour))
+      Raster.put_pixel(acc, left + x, top + y, colored({r, g, b, a}, color))
     end)
   end
 
@@ -254,8 +254,8 @@ defmodule Linocut.BitmapFont do
 
   defp chunks(rgba), do: for(<<pixel::binary-4 <- rgba>>, do: pixel)
 
-  defp coloured(pixel, nil), do: pixel
-  defp coloured({_r, _g, _b, a}, {r, g, b, ca}), do: {r, g, b, div(a * ca, 255)}
+  defp colored(pixel, nil), do: pixel
+  defp colored({_r, _g, _b, a}, {r, g, b, ca}), do: {r, g, b, div(a * ca, 255)}
 
   defp whitened(%Raster{width: width, height: height} = raster) do
     rgba =

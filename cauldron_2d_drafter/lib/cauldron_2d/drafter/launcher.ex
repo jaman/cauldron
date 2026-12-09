@@ -329,10 +329,10 @@ defmodule Cauldron2D.Drafter.Launcher do
     ]
   end
 
-  defp button_row(text, true, colour),
-    do: label("▶ [ #{text} ]", style: %{fg: colour, bold: true})
+  defp button_row(text, true, color),
+    do: label("▶ [ #{text} ]", style: %{fg: color, bold: true})
 
-  defp button_row(text, false, _colour), do: label("  [ #{text} ]")
+  defp button_row(text, false, _color), do: label("  [ #{text} ]")
 
   defp help(%{editing: key}) when key != nil,
     do: label("Type the path, Enter to keep it, Esc to cancel", style: %{fg: :bright_black})

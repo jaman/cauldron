@@ -255,6 +255,33 @@ describes one never starts a renderer. It runs the renderer as a `CauldronGPU.Ho
 offscreen for the pane or in a window of its own, so a renderer crash does not take the
 game down.
 
+## Idle frames and rendering profiles
+
+The render thread sleeps when nothing in the scene is moving or changing, and skips drawing
+when a submitted batch repeats the exact camera, lights, environment, transforms, and effects
+already on screen.
+
+To keep desktop fans quiet and mobile batteries cool by default, drive 3D scenes through
+`Cauldron3D.Scene.Director` and `Cauldron3D.Scene.Profile`:
+
+```elixir
+director =
+  Cauldron3D.Scene.Director.new(gpu,
+    camera_rig: camera_rig,
+    light_rig: light_rig,
+    profile: :tabletop
+  )
+
+{director, base_changes} = Cauldron3D.Scene.Director.mount_changes(director)
+CauldronGPU.submit(gpu, base_changes ++ instances)
+```
+
+* Pick `:companion_mobile` for phone/tablet companion surfaces (shadow maps + upscaling, no
+  continuous RT passes), `:tabletop` for Apple TV and desktop parlor scenes (RT shadows +
+  RTAO + upscaling), `:cinema` for hero showcases, or `:action` for high-motion 3D worlds.
+* Use `Director.step/2` and `Director.ensure_tick/3` instead of an unconditional `33ms`
+  timer so `:tick` stops automatically as soon as camera and lighting transitions settle.
+
 ## Without a card
 
 Where the renderer was not built, `CauldronGPU.backends/0` answers `[]`. Where no card

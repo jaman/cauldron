@@ -5,13 +5,14 @@ defmodule Cauldron2D.Wx.Text do
   built from widgets.
 
       text = Cauldron2D.Wx.Text.new(frame, owner: self(), backdrop: &MyGame.Wx.stars/3)
-      Cauldron2D.Wx.Text.show(text, [{{:centre, 640}, 200, "DOTS", {127, 214, 255}, :title}, {60, 300, "Enter  play", {228, 231, 243}, :big}])
+      Cauldron2D.Wx.Text.show(text, [{{:center, 640}, 200, "DOTS", {127, 214, 255}, :title}, {60, 300, "Enter  play", {228, 231, 243}, :big}])
 
-  An item is `{x, y, text, colour, size}` — `x` a left edge in pixels or `{:centre, x}`,
-  `colour` an RGB triple, `size` one of `:small`, `:normal`, `:big`, `:title` — with an
+  An item is `{x, y, text, color, size}` — `x` a left edge in pixels or `{:center, x}`,
+  `color` an RGB triple, `size` one of `:small`, `:normal`, `:big`, `:title` — with an
   optional sixth element, an action: a click on the item's text sends the owner
   `{:cauldron_wx_text, :action, action}`. The owner also receives
-  `{:cauldron_wx_text, :key, code}` for every key that goes down (wx key codes) and
+  `{:cauldron_wx_text, :key, code, mods}` for every key that goes down (wx key codes,
+  with the modifiers held, `:ctrl`, `:shift`, `:alt` and `:meta`) and
   `{:cauldron_wx_text, :char, char}` for every character typed, and draws by calling
   `show/2` again.
 
@@ -36,7 +37,7 @@ defmodule Cauldron2D.Wx.Text do
   @background {5, 6, 15}
 
   @type item ::
-          {integer() | {:centre, integer()}, integer(), String.t(), {byte(), byte(), byte()},
+          {integer() | {:center, integer()}, integer(), String.t(), {byte(), byte(), byte()},
            :small | :normal | :big | :title}
           | tuple()
 
@@ -105,8 +106,8 @@ defmodule Cauldron2D.Wx.Text do
   end
 
   @impl :wx_object
-  def handle_event(wx(event: wxKey(type: :key_down, keyCode: code)), state) do
-    send(state.owner, {:cauldron_wx_text, :key, code})
+  def handle_event(wx(event: wxKey(type: :key_down, keyCode: code) = key), state) do
+    send(state.owner, {:cauldron_wx_text, :key, code, mods(key)})
     {:noreply, state}
   end
 
@@ -156,15 +157,15 @@ defmodule Cauldron2D.Wx.Text do
 
     hits =
       for item <- items,
-          {x, y, text, colour, size} = Tuple.to_list(item) |> Enum.take(5) |> List.to_tuple(),
+          {x, y, text, color, size} = Tuple.to_list(item) |> Enum.take(5) |> List.to_tuple(),
           text != "" do
         :wxDC.setFont(dc, Map.fetch!(fonts, size))
-        :wxDC.setTextForeground(dc, colour)
+        :wxDC.setTextForeground(dc, color)
         {w, h} = :wxDC.getTextExtent(dc, text)
 
         left =
           case x do
-            {:centre, centre} -> centre - div(w, 2)
+            {:center, center} -> center - div(w, 2)
             left -> left
           end
 
@@ -179,4 +180,10 @@ defmodule Cauldron2D.Wx.Text do
 
   defp action(item) when tuple_size(item) >= 6, do: elem(item, 5)
   defp action(_item), do: nil
+
+  defp mods(wxKey(controlDown: ctrl, shiftDown: shift, altDown: alt, metaDown: meta)) do
+    for {down?, mod} <- [{ctrl, :ctrl}, {shift, :shift}, {alt, :alt}, {meta, :meta}],
+        down?,
+        do: mod
+  end
 end

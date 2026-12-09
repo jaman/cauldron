@@ -11,7 +11,7 @@ defmodule Cauldron2D.Assets.Frames do
   """
 
   alias FrenchCurve.Raster
-  alias Linocut.{Pixelate, Quantise}
+  alias Linocut.{Pixelate, Quantize}
 
   @doc """
   `keep` frames of the clip at `path`. Options `:from` and `:to`, the share of the clip
@@ -84,28 +84,113 @@ defmodule Cauldron2D.Assets.Frames do
   @doc """
   The frames finished as pixel art together. Options as `Linocut.Pixelate.finish/2`
   takes them: `:key` and `:tolerance`, `:palette` (a count chosen from the first frame,
-  or a list), `:dither`, `:outline` and `:fit`.
+  or a list), `:dither`, `:outline` and `:fit`; `:palette_from`, `:first` (the default)
+  or `:all`, to choose a counted palette from every frame; and `:sample`:
+
+    * `:grid` (the default) — find the pixel grid of the first frame and take each
+      block's commonest color, for pictures drawn as pixel art drawn large
+    * `:area` — cut every frame to the box holding all of them, and average it down to
+      the largest size that fits `:fit` with room for the outline, for rendered pictures
   """
   @spec finish([Raster.t()], keyword()) :: [Raster.t()]
   def finish([_first | _] = frames, opts) do
     keyed = Enum.map(frames, &key(&1, opts))
+
+    case Keyword.get(opts, :sample, :grid) do
+      :grid -> gridded(keyed, opts)
+      :area -> averaged(keyed, opts)
+    end
+  end
+
+  defp gridded(keyed, opts) do
     grid = Pixelate.grid(hd(keyed))
     sampled = Enum.map(keyed, &Pixelate.sample(&1, grid))
-    palette = palette(hd(sampled), opts[:palette])
-
-    shared = [
-      palette: palette,
-      dither: Keyword.get(opts, :dither, :none),
-      outline: opts[:outline],
-      trim: false,
-      size: :grid
-    ]
 
     sampled
-    |> Enum.map(&Pixelate.finish(&1, Keyword.merge(shared, size: Raster.dimensions(&1))))
+    |> finished(opts)
     |> cropped()
     |> Enum.map(&fit(&1, opts[:fit]))
   end
+
+  defp averaged(keyed, opts) do
+    margin = if opts[:outline], do: 1, else: 0
+    [first | _] = boxed = cropped(keyed)
+    size = shrunk(Raster.dimensions(first), opts[:fit], 2 * margin)
+    {width, height} = size
+
+    boxed
+    |> Enum.map(&Linocut.Resample.to(&1, size, mode: :area))
+    |> Enum.map(&padded(&1, {margin, margin}, {width + 2 * margin, height + 2 * margin}))
+    |> finished(opts)
+  end
+
+  defp finished(sampled, opts) do
+    source = if opts[:palette_from] == :all, do: stacked(sampled), else: hd(sampled)
+
+    shared = [
+      palette: palette(source, opts[:palette]),
+      dither: Keyword.get(opts, :dither, :none),
+      outline: opts[:outline],
+      trim: false
+    ]
+
+    Enum.map(sampled, &Pixelate.finish(&1, Keyword.put(shared, :size, Raster.dimensions(&1))))
+  end
+
+  defp shrunk(size, nil, _margin), do: size
+
+  defp shrunk({width, height}, {most_w, most_h}, margin) do
+    scale = min(1.0, min((most_w - margin) / width, (most_h - margin) / height))
+    {max(1, round(width * scale)), max(1, round(height * scale))}
+  end
+
+  @doc """
+  Several views' frames placed on one canvas so their anchors meet: each view is
+  `{frames, {x, y}}`, the pixel where the character meets the ground in its frames (the
+  Studio's animation `anchor`). The views come back in order, every frame the same size.
+  """
+  @spec align([{[Raster.t()], {number(), number()}}]) :: [[Raster.t()]]
+  def align(views) do
+    placed =
+      for {[%Raster{width: width, height: height} | _] = frames, {x, y}} <- views,
+          do: {frames, round(x), round(y), width, height}
+
+    left = placed |> Enum.map(&elem(&1, 1)) |> Enum.max()
+    top = placed |> Enum.map(&elem(&1, 2)) |> Enum.max()
+    right = placed |> Enum.map(fn {_f, x, _y, width, _h} -> width - x end) |> Enum.max()
+    bottom = placed |> Enum.map(fn {_f, _x, y, _w, height} -> height - y end) |> Enum.max()
+
+    for {frames, x, y, _width, _height} <- placed,
+        do: Enum.map(frames, &padded(&1, {left - x, top - y}, {left + right, top + bottom}))
+  end
+
+  defp stacked(frames) do
+    width = frames |> Enum.map(& &1.width) |> Enum.max()
+    height = frames |> Enum.map(& &1.height) |> Enum.sum()
+
+    rows = for frame <- frames, do: frame |> padded({0, 0}, {width, frame.height}) |> rgba()
+    Raster.from_rgba(width, height, IO.iodata_to_binary(rows))
+  end
+
+  defp padded(%Raster{width: width, height: height} = raster, {x, y}, {wide, tall}) do
+    pixels = rgba(raster)
+    clear = fn count -> :binary.copy(<<0, 0, 0, 0>>, count) end
+
+    rows =
+      for row <- 0..(tall - 1)//1 do
+        if row < y or row >= y + height,
+          do: clear.(wide),
+          else: [
+            clear.(x),
+            binary_part(pixels, (row - y) * width * 4, width * 4),
+            clear.(wide - x - width)
+          ]
+      end
+
+    Raster.from_rgba(wide, tall, IO.iodata_to_binary(rows))
+  end
+
+  defp rgba(raster), do: Raster.to_rgba_binary(raster)
 
   @doc "The frames side by side, left to right."
   @spec strip([Raster.t()]) :: Raster.t()
@@ -120,6 +205,10 @@ defmodule Cauldron2D.Assets.Frames do
     Raster.from_rgba(width * length(frames), height, IO.iodata_to_binary(rows))
   end
 
+  @doc "Rows of frames as one picture: each row side by side, the rows top to bottom."
+  @spec rows([[Raster.t()]]) :: Raster.t()
+  def rows(rows), do: rows |> Enum.map(&strip/1) |> stacked()
+
   defp key(raster, opts) do
     case opts[:key] do
       nil -> raster
@@ -128,7 +217,7 @@ defmodule Cauldron2D.Assets.Frames do
   end
 
   defp palette(_raster, list) when is_list(list), do: list
-  defp palette(raster, count) when is_integer(count), do: Quantise.palette(raster, count)
+  defp palette(raster, count) when is_integer(count), do: Quantize.palette(raster, count)
   defp palette(_raster, nil), do: nil
 
   defp cropped(frames) do

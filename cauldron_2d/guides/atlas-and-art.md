@@ -1,7 +1,7 @@
 # Art: atlases, pictures and fonts
 
-A Cauldron2D game draws from an atlas: a named catalogue of tiles. Each tile has a
-picture, or a run of frames, and a glyph and a colour for terminals that draw characters.
+A Cauldron2D game draws from an atlas: a named catalog of tiles. Each tile has a
+picture, or a run of frames, and a glyph and a color for terminals that draw characters.
 Art is data. The renderer takes an atlas and a scene and asks for nothing else.
 
 ![From art to a frame](assets/atlas.svg)
@@ -15,7 +15,7 @@ build one for a whole game ([the tutorial](tutorial.html)).
 ## What an atlas holds
 
 `Cauldron2D.Atlas.new/2` starts an empty one. It needs a name and a tile size. The void
-colour fills a cell with nothing in it.
+color fills a cell with nothing in it.
 
 ```elixir
 alias Cauldron2D.{Atlas, Raster, Shapes}
@@ -48,7 +48,7 @@ An entry is more than a sprite:
 | `:frames`, `:fps` | the run of frames and how fast it loops (`frame_at/3`, `frame_index/3`) |
 | `:glyph`, `:color` | what a text renderer draws instead of the picture |
 | `:size` | the picture's `{width, height}` in pixels |
-| `:height` | how many storeys the art stands: a block in the isometric and first-person views |
+| `:height` | how many stories the art stands: a block in the isometric and first-person views |
 | `:faces` | `:top`, `:side` and the compass sides a standing art shows |
 | `:poses` | `:front`, `:back` and `:side` pictures for a mover that faces a camera |
 | `:stand` | how tall the art stands in tiles when drawn as a billboard |
@@ -60,7 +60,7 @@ its tile; that is how a sprite taller than its tile is stored, and it can never 
 cell's base. `Atlas.put/4` raises on frames that disagree in size, on an empty frame
 list, and on a face that is not a tile. `Atlas.put/4` takes `:glyph` (two columns wide),
 `:color`, `:fps`, `:height`, `:faces`, `:poses`, `:stand` and `:eye`; the defaults are
-the glyph `"??"`, the colour `{255, 0, 255}`, 8 frames a second and nothing standing.
+the glyph `"??"`, the color `{255, 0, 255}`, 8 frames a second and nothing standing.
 
 A tint is a named function over an RGBA tuple. `Atlas.tint/3` registers one; it is
 applied when a tile is composited, and the result is cached under the tint's name. A
@@ -95,7 +95,7 @@ Atlas.install(atlas)
 
 `Atlas.load/3` reads every `.png` and `.pic` in the directory, each art named by its
 file. A `.pic` gives its frames as it draws them, at their own size; one smaller than a
-tile is centred in one. A `.png` exactly one tile square is the art. One a whole number
+tile is centered in one. A `.png` exactly one tile square is the art. One a whole number
 of tiles wide and one tile tall is a strip of frames, left to right. Any other size is
 one art of that size. A file that will not read is `{:error, {:art, file, reason}}`.
 
@@ -125,10 +125,10 @@ ODLLLLDO
 ..OOOO..
 ```
 
-A palette colour may carry alpha, `#9fd8ff70`. A line holding `---` separates frames, so
+A palette color may carry alpha, `#9fd8ff70`. A line holding `---` separates frames, so
 the same file can hold a torch's flicker. `Cauldron2D.Picture.pic/2` reads the same text
 from a string; `Picture.load/2` reads a `.pic` or a `.png` from a path. A picture smaller
-than a tile is centred in one by `Atlas.load/3`, the background left transparent.
+than a tile is centered in one by `Atlas.load/3`, the background left transparent.
 
 ## Pictures in code
 
@@ -142,7 +142,7 @@ returns a `Cauldron2D.Raster`; one that reads text or bytes answers `{:ok, raste
 | a shape from an outline | `Cauldron2D.Picture.outline/2` |
 | the shape at every heading | `Cauldron2D.Picture.headings/3` |
 | mirror, turn, enlarge, squeeze | `flip/2`, `rotate/2`, `scale/2`, `squash/3` |
-| mix a colour, replace colours | `Cauldron2D.Picture.tint/3`, `recolour/2` |
+| mix a color, replace colors | `Cauldron2D.Picture.tint/3`, `recolor/2` |
 | cut into frames | `Cauldron2D.Picture.frames/2` |
 | move every pixel by a function | `Cauldron2D.Picture.transform/3` |
 | PNG bytes decoded | `Cauldron2D.Picture.decode_png/1` |
@@ -179,11 +179,11 @@ atlas =
 `Picture.frames/2` cuts a strip into frames `{width, height}` pixels each, left to right
 then top to bottom, and leaves out a remainder narrower or shorter than a frame.
 `Picture.squash/3` scales a picture on each axis and places it back in a canvas of the
-original size, with `:anchor` (`:centre` or `:bottom`) and `:lean`; it is what turns one
+original size, with `:anchor` (`:center` or `:bottom`) and `:lean`; it is what turns one
 standing picture into a lean, a crouch or a squash.
 
 `Cauldron2D.Picture` uses `Cauldron2D.Palette`'s names, `#rgb`, `#rrggbb` and
-`#rrggbbaa`, and `{r, g, b}` or `{r, g, b, a}` tuples interchangeably wherever a colour
+`#rrggbbaa`, and `{r, g, b}` or `{r, g, b, a}` tuples interchangeably wherever a color
 is asked for.
 
 ## Shapes
@@ -191,7 +191,7 @@ is asked for.
 `Cauldron2D.Shapes` draws lines, rectangles, circles and polygons onto a raster. Every
 function takes the raster first and returns a new one. Coordinates are integer pixels,
 `{0, 0}` at the top left, and may fall outside the raster: the part inside is drawn and
-the rest clipped. Colours are `{r, g, b, a}` written opaquely, with no blending against
+the rest clipped. Colors are `{r, g, b, a}` written opaquely, with no blending against
 what is already there.
 
 | call | draws |
@@ -216,7 +216,7 @@ gem =
 ## A picture's pixels
 
 `Cauldron2D.Raster` is the value every drawing and backend function works on: a width, a
-height, and a background colour for any pixel never written. Its contents sit in two
+height, and a background color for any pixel never written. Its contents sit in two
 layers — a dense RGBA base buffer and a sparse map of written pixels over it. `get_pixel/3`
 reads the top layer first. `finalize/1` folds the sparse writes into the dense buffer, so
 a raster sent to a backend more than once does not rebuild it each time. Drawing after it
@@ -228,11 +228,11 @@ stays correct.
 | `Cauldron2D.Raster.put_pixel/4`, `put_pixels/3` | one pixel, or many in one merge |
 | `Cauldron2D.Raster.get_pixel/3` | one pixel, or the background outside the raster |
 | `Cauldron2D.Raster.fill_spans/3` | horizontal runs straight into the base buffer |
-| `Cauldron2D.Raster.crop/3`, `rows/1` | a rectangle, or every pixel as rows of colours |
+| `Cauldron2D.Raster.crop/3`, `rows/1` | a rectangle, or every pixel as rows of colors |
 | `Cauldron2D.Raster.to_rgba_binary/1` | the dense RGBA bytes |
 | `Cauldron2D.Raster.from_rgba/4` | a raster from dense bytes, without copying |
 
-There is no alpha blending in `put_pixel/4`: the colour replaces. Compositing is
+There is no alpha blending in `put_pixel/4`: the color replaces. Compositing is
 `Cauldron2D.Blend`'s job, and `Cauldron2D.Surface`'s for a scene.
 
 ## Fonts
@@ -248,8 +248,8 @@ alphabet = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 font = Cauldron2D.Font.from_sheet(sheet, {8, 10}, alphabet)
 
 Cauldron2D.Font.width(font, "SCORE 120")
-Cauldron2D.Font.layout(font, "PRESS START\nTO PLAY", align: :centre)
-Cauldron2D.Font.render(font, "GAME OVER", colour: {255, 220, 0, 255}, shadow: {0, 0, 0, 255})
+Cauldron2D.Font.layout(font, "PRESS START\nTO PLAY", align: :center)
+Cauldron2D.Font.render(font, "GAME OVER", color: {255, 220, 0, 255}, shadow: {0, 0, 0, 255})
 ```
 
 `fixed: true` keeps every glyph cell. Otherwise the font trims each glyph's empty
@@ -262,7 +262,7 @@ the font lacks are drawn as capitals. Characters are graphemes; `"\n"` breaks a 
 `Font.height/2` is how tall a string is, and `Font.width/2` how wide its widest line is.
 `Font.layout/3` says where each glyph goes, with `:align` and `:wrap` (a width in pixels
 at which lines break between words). `Font.render/3` draws a string onto a raster big
-enough for it, with `:colour`, `:shadow` and `:outline`, and `Font.silhouette/1` turns
+enough for it, with `:color`, `:shadow` and `:outline`, and `Font.silhouette/1` turns
 every glyph pixel white while keeping its alpha.
 
 `Atlas.load/3`'s `:fonts` option cuts fonts from the same directory:
@@ -275,13 +275,13 @@ Atlas.load(:dungeon, "priv/art",
 ```
 
 `Atlas.put_font/3` adds one built in code. `Atlas.font!/2` fetches a font from an atlas,
-and `Atlas.white_font!/2` the version drawn in a colour. A scene's `:screen` items
+and `Atlas.white_font!/2` the version drawn in a color. A scene's `:screen` items
 (`Cauldron2D.Screen`) use these fonts for text fixed to the pane — a hud, a menu, a
 title.
 
-`Cauldron2D.Palette.names/0` lists the colour names every 2D front end understands, and
+`Cauldron2D.Palette.names/0` lists the color names every 2D front end understands, and
 `Cauldron2D.Palette.rgb/1` gives one as `{r, g, b}`. Picture palettes take these names,
-and so does a hud, through `Cauldron.Client.Hud.colour/2`.
+and so does a hud, through `Cauldron.Client.Hud.color/2`.
 
 ## The manifest
 
@@ -291,10 +291,10 @@ line, tab-separated:
 | field | example | meaning |
 | --- | --- | --- |
 | name, glyph | `wall`, `# ` | the art's name and file name; two columns for a text renderer |
-| colour | `#5a7cf0` | the glyph's colour |
+| color | `#5a7cf0` | the glyph's color |
 | fps | `12` | frames a second |
-| derivation | `from flame; colour F #3070ff` | how to make this art from another |
-| height | `2` | storeys tall |
+| derivation | `from flame; color F #3070ff` | how to make this art from another |
+| height | `2` | stories tall |
 | faces | `top=roof side=wall south=door` | pictures for the top and the sides |
 | poses | `front=hero_front back=hero_back side=hero_side` | pictures for each way it faces |
 | stand | `0.75` | how tall it stands in tiles as a billboard |
@@ -304,7 +304,7 @@ An empty field leaves that setting to the picture:
 ```
 wall	# 	#5a7cf0
 flame	f 	#ff7000	12
-flame_blue	f 	#3070ff	12	from flame; colour F #3070ff
+flame_blue	f 	#3070ff	12	from flame; color F #3070ff
 house	# 	#a08060			2	top=roof side=wall south=door
 hero	@ 						front=hero_front back=hero_back side=hero_side	0.75
 ```
@@ -322,7 +322,7 @@ so one drawing gives many views:
 | operation | does |
 | --- | --- |
 | `from NAME` | the picture to start from; always first |
-| `colour KEY COLOUR` | change what one palette key means |
+| `color KEY COLOR` | change what one palette key means |
 | `swap KEY KEY` | exchange what two keys mean |
 | `flip h` / `flip v` | mirror left to right, or top to bottom |
 | `turn 90` / `180` / `270` | clockwise, a quarter turn at a time |
@@ -333,12 +333,12 @@ so one drawing gives many views:
 | `over NAME [DX DY]` | lay `NAME`'s first frame on every frame, moved by `DX DY` |
 
 ```txt
-from knight; colour C #c02020; flip h
+from knight; color C #c02020; flip h
 from walk; frame 2; over hat 0 -2
 ```
 
 The `from` picture is a `.pic` in the directory or another derived art. `over` merges the
-palettes, and refuses a key the two pictures use for different colours. A derivation that
+palettes, and refuses a key the two pictures use for different colors. A derivation that
 leads back to itself is an error, and so is one that starts from nothing.
 
 A manifest line may also name an art the directory has no file for, when a face or a pose

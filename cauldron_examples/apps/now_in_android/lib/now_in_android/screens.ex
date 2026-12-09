@@ -99,7 +99,7 @@ defmodule NowInAndroid.Screens do
     )
   end
 
-  @doc "The settings' sections: the theme, Dynamic colour on Android, dark mode, and the app's links."
+  @doc "The settings' sections: the theme, Dynamic color on Android, dark mode, and the app's links."
   @spec settings(map()) :: [CauldronNative.UI.child()]
   def settings(user) do
     [

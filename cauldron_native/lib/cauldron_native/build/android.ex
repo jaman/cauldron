@@ -326,7 +326,7 @@ defmodule CauldronNative.Build.Android do
   defp themes!(app, res) do
     for folder <- ["values", "values-night"], do: File.mkdir_p!(Path.join(res, folder))
 
-    colours =
+    colors =
       [
         {"cauldron_icon_background", app.icon_background},
         app.launch.background && {"cauldron_launch_background", app.launch.background}
@@ -336,10 +336,10 @@ defmodule CauldronNative.Build.Android do
         "    <color name=\"#{name}\">#{value}</color>"
       end)
 
-    File.write!(Path.join(res, "values/cauldron_colours.xml"), """
+    File.write!(Path.join(res, "values/cauldron_colors.xml"), """
     <?xml version="1.0" encoding="utf-8"?>
     <resources>
-    #{colours}
+    #{colors}
     </resources>
     """)
 

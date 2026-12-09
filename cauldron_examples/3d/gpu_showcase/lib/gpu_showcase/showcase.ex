@@ -1,7 +1,7 @@
 defmodule GpuShowcase.Showcase do
   @moduledoc """
   A lit courtyard: a checkered floor, a ring of turning cubes, metal and plastic spheres,
-  a sun with shadows and coloured lamps. Fly with W A S D, Space and Left Shift, look
+  a sun with shadows and colored lamps. Fly with W A S D, Space and Left Shift, look
   with the mouse, Escape quits. `mix showcase [seconds] [backend]`
   stops by itself after `seconds` when given; with `CAPTURE=path.png` set it saves the
   last frame there before closing. `EFFECTS=rt,upscale` asks for ray-traced shadows, reflections and ambient

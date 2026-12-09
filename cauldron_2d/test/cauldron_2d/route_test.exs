@@ -8,7 +8,7 @@ defmodule Cauldron2D.RouteTest do
   defp open?({x, y}), do: x >= 0 and y >= 0 and x < 8 and y < 8 and not (x == 3 and y < 6)
 
   describe "to/4" do
-    test "gives the tile centres to walk through, the one under your feet left out" do
+    test "gives the tile centers to walk through, the one under your feet left out" do
       assert {:ok, [{1.5, 0.5}, {2.5, 0.5}]} =
                Route.to(&open?/1, {0.5, 0.5}, {2.5, 0.5}, size: @size)
     end

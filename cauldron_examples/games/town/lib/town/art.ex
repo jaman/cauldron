@@ -1,8 +1,8 @@
 defmodule Town.Art do
   @moduledoc """
   The town's pictures, loaded from `priv/art` into the atlas `:town`: floor textures,
-  props, the storeys of each kind of building (a ground storey with its door on one
-  side, an upper storey with windows, a roof on top), and the villagers in five tunics,
+  props, the stories of each kind of building (a ground story with its door on one
+  side, an upper story with windows, a roof on top), and the villagers in five tunics,
   each with a standing and a walking art posed front, back and side, in two looks: the
   plain villager and the finer-drawn hero, both standing three quarters of a tile tall.
   """
@@ -17,7 +17,7 @@ defmodule Town.Art do
   @spec name() :: Atlas.name()
   def name, do: @name
 
-  @doc "The tunic colours villagers come in; the player wears the first."
+  @doc "The tunic colors villagers come in; the player wears the first."
   @spec tunics() :: [atom()]
   def tunics, do: @tunics
 

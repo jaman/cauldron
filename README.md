@@ -43,7 +43,7 @@ Because the world module is pure, you can test it with no process and no clock.
 | 3D in a browser | [`cauldron_3d_net`](cauldron_3d_net) | Open a `Cauldron3D.Net.Scene` and serve `Cauldron3D.Net.Page`. three.js draws it |
 
 The terminal client draws pixels when the terminal has an image protocol. Otherwise it
-draws coloured glyphs from the same atlas. A game whose scene draws its own picture can
+draws colored glyphs from the same atlas. A game whose scene draws its own picture can
 choose how that picture reaches the terminal. Set the picture options with the `:picture`
 mount prop, the `CAULDRON_PICTURE` environment variable, or the game's `look/0`. The
 options are `native`, `native:N`, `size:WxH`, `png`, `swap`, `gpu`, `window`, `software` and
@@ -70,7 +70,7 @@ provide them. Add `tuning_fork_speaker` to your deps to hear sound on the local 
   `Cauldron2D.Shapes` draws lines, rectangles, circles and polygons;
   `Cauldron2D.Raster` is a picture's pixels; `Cauldron2D.Font` measures and draws text in
   an atlas's pixel fonts. An atlas derives one art from another with a line, such as a
-  recolour or a flip (`Cauldron2D.Atlas.Manifest`).
+  recolor or a flip (`Cauldron2D.Atlas.Manifest`).
 * The easel packages edit an art directory. [`cauldron_2d_easel`](cauldron_2d_easel)
   is the editing as data. [`cauldron_2d_easel_drafter`](cauldron_2d_easel_drafter) is the
   editor in a terminal (`mix cauldron.easel`). [`cauldron_2d_easel_web`](cauldron_2d_easel_web)
@@ -82,7 +82,7 @@ provide them. Add `tuning_fork_speaker` to your deps to hear sound on the local 
 **3D.**
 
 * [`cauldron_3d`](cauldron_3d) is a 3D engine in pure Elixir. It draws polygons, meshes,
-  billboards and BSP worlds into indexed-colour frames.
+  billboards and BSP worlds into indexed-color frames.
 * [`cauldron_3d_formats`](cauldron_3d_formats) reads the Quake family of files into
   `cauldron_3d`: paks, maps, models, sprites, textures and sounds. It also reads glTF
   2.0 (`.gltf`, `.glb`) with meshes, materials, skins and the node tree, and VRM
@@ -210,7 +210,7 @@ Cauldron.Test.view(driver, :alice).me.pos
 ### 4. Write the client module
 
 The atlas has three pictures, drawn with `Cauldron2D.Picture.sprite/3`. A tile here is 8 pixels
-square. Each picture also has a glyph and a colour for terminals without images.
+square. Each picture also has a glyph and a color for terminals without images.
 
 `scene/1` describes what to draw. `cell` gives each tile as `{base, overlays, tint}`, so
 the coin is an overlay on the grass. `movers` are pictures at any position, so the

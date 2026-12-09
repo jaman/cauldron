@@ -98,7 +98,7 @@ defmodule Cauldron2D.Drafter.SurfacePannedTest do
     assert source(bytes, scene_id(id)) != source(first, scene_id(id))
   end
 
-  test "panning past the margin composes the scene again, centred" do
+  test "panning past the margin composes the scene again, centered" do
     id = :panned_far
     state = mount(id)
     _first = frame(state, id)
@@ -126,11 +126,11 @@ defmodule Cauldron2D.Drafter.SurfacePannedTest do
     _first = frame(state, id)
 
     still = frame(state, id)
-    labelled = frame(%{state | labels: [{"x", {6.5, 6.5}, {255, 255, 255}}]}, id)
+    labeled = frame(%{state | labels: [{"x", {6.5, 6.5}, {255, 255, 255}}]}, id)
 
     refute still =~ "z=2"
-    assert labelled =~ "z=2"
-    refute transmits?(labelled, scene_id(id))
+    assert labeled =~ "z=2"
+    refute transmits?(labeled, scene_id(id))
   end
 
   test "a scene that changes every frame stops being stored and is drawn whole" do
@@ -156,7 +156,7 @@ defmodule Cauldron2D.Drafter.SurfacePannedTest do
     state = mount(id)
     _first = frame(state, id)
 
-    volume = %{at: {5.5, 5.5}, shape: {:sphere, 3.0, 0.0}, colour: {255, 0, 0}, strength: 0.5}
+    volume = %{at: {5.5, 5.5}, shape: {:sphere, 3.0, 0.0}, color: {255, 0, 0}, strength: 0.5}
     bytes = frame(%{state | volumes: [volume]}, id)
 
     assert bytes =~ "a=d,d=i,i=#{scene_id(id)},"
@@ -168,7 +168,7 @@ defmodule Cauldron2D.Drafter.SurfacePannedTest do
     id = :panned_return
     state = mount(id)
     _first = frame(state, id)
-    volume = %{at: {5.5, 5.5}, shape: {:sphere, 3.0, 0.0}, colour: {255, 0, 0}, strength: 0.5}
+    volume = %{at: {5.5, 5.5}, shape: {:sphere, 3.0, 0.0}, color: {255, 0, 0}, strength: 0.5}
     _whole = frame(%{state | volumes: [volume]}, id)
 
     bytes = frame(state, id)

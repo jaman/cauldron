@@ -30,12 +30,12 @@ defmodule Cauldron2D.Grid.PathTest do
     assert {:ok, []} = Path.find(&passable?/1, {1, 0}, {1, 0}, size: {6, 5})
   end
 
-  test "a wrapping grid goes round the edge, and eight neighbours cut corners" do
+  test "a wrapping grid goes round the edge, and eight neighbors cut corners" do
     assert {:ok, path} = Path.find(&passable?/1, {0, 0}, {5, 0}, size: {6, 5}, wrap?: true)
     assert path == [{5, 0}]
 
     assert {:ok, diagonal} =
-             Path.find(&passable?/1, {0, 0}, {1, 4}, size: {6, 5}, neighbours: :eight)
+             Path.find(&passable?/1, {0, 0}, {1, 4}, size: {6, 5}, neighbors: :eight)
 
     assert length(diagonal) == 4
   end
@@ -44,7 +44,7 @@ defmodule Cauldron2D.Grid.PathTest do
     assert :none = Path.find(&passable?/1, {0, 0}, {5, 4}, size: {6, 5}, limit: 3)
   end
 
-  test "A* finds the same length as breadth-first, and honours a cost" do
+  test "A* finds the same length as breadth-first, and honors a cost" do
     {:ok, bfs} = Path.find(&passable?/1, {0, 0}, {5, 2}, size: {6, 5})
     {:ok, astar} = Path.astar(&passable?/1, {0, 0}, {5, 2}, size: {6, 5})
     assert length(astar) == length(bfs)

@@ -42,7 +42,7 @@ defmodule Linocut.SheetTest do
       assert Sheet.cut(Raster.new(32, 32)) == []
     end
 
-    test "a frame narrower than the widest is centred in it" do
+    test "a frame narrower than the widest is centered in it" do
       [narrow, _wide] = Sheet.cut(sheet([{2, 0, 2, 8}, {20, 0, 8, 8}]), gap: 4)
 
       assert narrow.width == 8

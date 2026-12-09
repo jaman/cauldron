@@ -6,9 +6,9 @@ defmodule Cauldron2D.AtlasSubscribeTest do
 
   @tile 4
 
-  defp atlas(colour) do
+  defp atlas(color) do
     Atlas.new(:atlas_subscribe, tile: @tile)
-    |> Atlas.put(:floor, Raster.new(@tile, @tile, background: colour))
+    |> Atlas.put(:floor, Raster.new(@tile, @tile, background: color))
   end
 
   test "a subscriber hears when the atlas it watches is installed changed" do

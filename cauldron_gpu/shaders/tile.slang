@@ -36,6 +36,6 @@ float4 fragment_main(Varyings input) : SV_Target {
   uint pen = uint(texel.r * 255.0 + 0.5);
   if (pen == layer.counts.y) discard;
   if (((layer.counts.z >> pen) & 1u) == 0) discard;
-  float4 colour = layer.palette.Load(int3(int(input.base + pen), 0, 0));
-  return layer.counts.w != 0 ? float4(srgb_decode(colour.rgb), colour.a) : colour;
+  float4 color = layer.palette.Load(int3(int(input.base + pen), 0, 0));
+  return layer.counts.w != 0 ? float4(srgb_decode(color.rgb), color.a) : color;
 }

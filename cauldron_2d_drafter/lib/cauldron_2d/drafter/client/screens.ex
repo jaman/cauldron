@@ -81,6 +81,11 @@ defmodule Cauldron2D.Drafter.Client.Screens do
   defp key_name(:escape), do: "Esc"
   defp key_name(:tab), do: "Tab"
   defp key_name(:enter), do: "Enter"
+  defp key_name({key, [:ctrl]}), do: "^" <> String.upcase(key_name(key))
+
+  defp key_name({key, mods}),
+    do: Enum.map_join(mods, "+", &Atom.to_string/1) <> "+" <> key_name(key)
+
   defp key_name(key), do: Atom.to_string(key)
 
   @doc "A page the game added, by its key: its title, what it renders, and the way back."
@@ -218,13 +223,13 @@ defmodule Cauldron2D.Drafter.Client.Screens do
     chosen? = index == selected
     marker = if chosen?, do: "▶ ", else: "  "
     name_style = if chosen?, do: %{fg: :cyan, bold: true}, else: %{bold: true}
-    {kind, kind_colour} = kind_of(world)
+    {kind, kind_color} = kind_of(world)
     players = Map.get(world, :players, 0)
     players_style = if players > 0, do: %{fg: {111, 227, 154}}, else: @dim
 
     label(
       [{marker <> fit(world.name, @name_width), name_style}] ++
-        if(kinds?, do: [{fit(kind, @kind_width), %{fg: kind_colour}}], else: []) ++
+        if(kinds?, do: [{fit(kind, @kind_width), %{fg: kind_color}}], else: []) ++
         [
           {fit(players_text(players), @flying_width), players_style},
           {fit(Map.get(world, :map, ""), @map_width), if(chosen?, do: %{}, else: @dim)}
@@ -240,7 +245,7 @@ defmodule Cauldron2D.Drafter.Client.Screens do
 
   defp kind_of(world) do
     case Map.get(world, :kind) do
-      {text, {_, _, _} = colour} -> {text, colour}
+      {text, {_, _, _} = color} -> {text, color}
       text when is_binary(text) -> {text, {200, 200, 210}}
       _none -> {"", @dim.fg}
     end
@@ -272,14 +277,14 @@ defmodule Cauldron2D.Drafter.Client.Screens do
         []
 
       world ->
-        {kind, kind_colour} = kind_of(world)
+        {kind, kind_color} = kind_of(world)
         teams = Map.get(world, :teams, [])
 
         [
           label(world.name, style: %{fg: :cyan, bold: true}),
           rule(),
           label(Map.get(world, :map, "")),
-          label(kind, style: %{fg: kind_colour}),
+          label(kind, style: %{fg: kind_color}),
           label(Map.get(world, :note) || "", style: @dim),
           label(if(teams == [], do: "no teams", else: "teams " <> Enum.join(teams, ", ")),
             style: @dim
@@ -349,7 +354,7 @@ defmodule Cauldron2D.Drafter.Client.Screens do
         [
           rule(),
           label(
-            "↑ ↓  choose     ← →  change     Enter  add a key or mouse button     Backspace  remove the last     Esc  back (saves)",
+            "↑ ↓  choose   ← →  change   Enter  add a key   Backspace  remove   Esc  back (saves)",
             style: %{fg: :bright_black}
           )
         ],
@@ -375,11 +380,15 @@ defmodule Cauldron2D.Drafter.Client.Screens do
   defp item_text({:action, action}, settings, _game),
     do: "  #{action}: #{Settings.keys_text(settings, action)}"
 
+  defp item_text({:option, key}, settings, game), do: Settings.option_text(settings, game, key)
+
   defp item_text(:pointer, settings, _game),
     do: "Pointer steering   #{if settings.pointer, do: "on", else: "off"}"
 
   defp item_text(:sfx, settings, _game), do: "Effects   " <> bar(settings.sfx)
   defp item_text(:music, settings, _game), do: "Music     " <> bar(settings.music)
+  defp item_text(:voice, settings, _game), do: "Voices    " <> bar(settings.voice)
+  defp item_text(:ambience, settings, _game), do: "Ambience  " <> bar(settings.ambience)
 
   defp item_text(:display, %{display: :auto}, _game),
     do: "Display   pixels where the terminal has them, else glyphs"
@@ -486,19 +495,25 @@ defmodule Cauldron2D.Drafter.Client.Screens do
     )
   end
 
-  defp summary_keys(%{summary: %{next: :same_world}} = state) do
-    "Enter  " <>
-      Client.next_world(state).name <> " again     Esc  lobby     q  title"
-  end
+  defp summary_keys(%{summary: %{next: :same_world}} = state),
+    do: "Enter  " <> Client.next_world(state).name <> " again     Esc  " <> home_name(state)
 
   defp summary_keys(%{summary: %{next: :next_world}} = state) do
     case Client.next_world(state) do
-      nil -> "Enter  lobby     q  title"
-      world -> "Enter  next: " <> world.name <> "     Esc  lobby     q  title"
+      nil -> "Enter  " <> home_name(state)
+      world -> "Enter  next: " <> world.name <> "     Esc  " <> home_name(state)
     end
   end
 
-  defp summary_keys(_state), do: "Enter  lobby     q  title"
+  defp summary_keys(state), do: "Enter  " <> home_name(state)
+
+  defp home_name(state) do
+    case Client.home(state) do
+      :lobby -> "lobby"
+      :title -> "title"
+      :stop -> "quit"
+    end
+  end
 
   @doc "The world: the world with the game's hud beside or under it, and the hints when asked."
   @spec play(map()) :: term()

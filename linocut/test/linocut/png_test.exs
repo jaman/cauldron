@@ -9,11 +9,11 @@ defmodule Linocut.PngTest do
   defp chunk(type, data),
     do: <<byte_size(data)::32>> <> type <> data <> <<:erlang.crc32(type <> data)::32>>
 
-  defp png(width, height, colour_type, depth, scanlines, extra \\ []) do
+  defp png(width, height, color_type, depth, scanlines, extra \\ []) do
     deflated = :zlib.compress(IO.iodata_to_binary(scanlines))
 
     @signature <>
-      chunk("IHDR", <<width::32, height::32, depth, colour_type, 0, 0, 0>>) <>
+      chunk("IHDR", <<width::32, height::32, depth, color_type, 0, 0, 0>>) <>
       IO.iodata_to_binary(extra) <> chunk("IDAT", deflated) <> chunk("IEND", <<>>)
   end
 
@@ -31,18 +31,18 @@ defmodule Linocut.PngTest do
     assert Raster.get_pixel(read, 1, 0) == {0, 0, 0, 0}
   end
 
-  test "rgb, grey and grey-with-alpha pixels are widened to rgba" do
+  test "rgb, gray and gray-with-alpha pixels are widened to rgba" do
     assert {:ok, rgb} = Png.decode(png(2, 1, 2, 8, [<<0, 10, 20, 30, 40, 50, 60>>]))
     assert Raster.get_pixel(rgb, 1, 0) == {40, 50, 60, 255}
 
-    assert {:ok, grey} = Png.decode(png(2, 1, 0, 8, [<<0, 7, 200>>]))
-    assert Raster.get_pixel(grey, 1, 0) == {200, 200, 200, 255}
+    assert {:ok, gray} = Png.decode(png(2, 1, 0, 8, [<<0, 7, 200>>]))
+    assert Raster.get_pixel(gray, 1, 0) == {200, 200, 200, 255}
 
-    assert {:ok, grey_alpha} = Png.decode(png(1, 1, 4, 8, [<<0, 9, 99>>]))
-    assert Raster.get_pixel(grey_alpha, 0, 0) == {9, 9, 9, 99}
+    assert {:ok, gray_alpha} = Png.decode(png(1, 1, 4, 8, [<<0, 9, 99>>]))
+    assert Raster.get_pixel(gray_alpha, 0, 0) == {9, 9, 9, 99}
   end
 
-  test "a palette png reads its colours, with tRNS alpha where given" do
+  test "a palette png reads its colors, with tRNS alpha where given" do
     plte = chunk("PLTE", <<255, 0, 0, 0, 255, 0, 0, 0, 255>>)
     trns = chunk("tRNS", <<255, 128>>)
     assert {:ok, raster} = Png.decode(png(3, 1, 3, 8, [<<0, 0, 1, 2>>], [plte, trns]))

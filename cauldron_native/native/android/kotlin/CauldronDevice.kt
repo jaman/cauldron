@@ -98,6 +98,55 @@ object CauldronDevice {
             "location_watch" -> CauldronLocation.watch(activity, request)
             "location_stop" -> CauldronLocation.stop(activity)
             "push_register" -> CauldronPush.register(activity, request.getString("id"))
+            "clipboard_write" -> clipboardWrite(activity, request)
+            "clipboard_read" -> clipboardRead(activity, request)
+            "desktop_open_file" -> desktopOpenFile(activity, request)
+            "desktop_save_file" -> saveFile(activity, request)
+        }
+    }
+
+    private fun desktopOpenFile(activity: CauldronActivity, request: JSONObject) {
+        if (request.optBoolean("folders")) {
+            launch(activity, ActivityResultContracts.OpenDocumentTree(), null) { uri ->
+                if (uri == null) answer(request, "cancelled", null) else answer(request, "ok", JSONArray(listOf(uri.toString())))
+            }
+            return
+        }
+        val types = request.optJSONArray("types")
+        val mimes = if (types == null || types.length() == 0) arrayOf("*/*")
+        else (0 until types.length()).map { mime(types.getString(it)) }.toTypedArray()
+        val multiple = request.optBoolean("multiple") || request.optBoolean("many")
+        if (multiple) {
+            launch(activity, ActivityResultContracts.OpenMultipleDocuments(), mimes) { uris ->
+                if (uris.isEmpty()) answer(request, "cancelled", null) else answer(request, "ok", JSONArray(uris.map { copied(activity, it, "files") }))
+            }
+        } else {
+            launch(activity, ActivityResultContracts.OpenDocument(), mimes) { uri ->
+                if (uri == null) answer(request, "cancelled", null) else answer(request, "ok", JSONArray(listOf(copied(activity, uri, "files"))))
+            }
+        }
+    }
+
+    private fun clipboardWrite(activity: CauldronActivity, request: JSONObject) {
+        val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+        if (clipboard == null) return answer(request, "error", "unavailable")
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("text", request.optString("text", "")))
+        val id = request.optString("id", "")
+        if (id.isNotEmpty()) answer(id, "ok", true)
+    }
+
+    private fun clipboardRead(activity: CauldronActivity, request: JSONObject) {
+        val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+        val text = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(activity)?.toString() ?: ""
+        answer(request, "ok", text)
+    }
+
+    private fun saveFile(activity: CauldronActivity, request: JSONObject) {
+        val filename = request.optString("filename", "output")
+        val types = request.optJSONArray("types")
+        val firstType = if (types != null && types.length() > 0) mime(types.getString(0)) else "*/*"
+        launch(activity, ActivityResultContracts.CreateDocument(firstType), filename) { uri ->
+            if (uri == null) answer(request, "cancelled", null) else answer(request, "ok", uri.toString())
         }
     }
 

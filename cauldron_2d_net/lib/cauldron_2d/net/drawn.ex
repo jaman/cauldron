@@ -74,6 +74,24 @@ defmodule Cauldron2D.Net.Drawn do
       else: whole(drawn, view)
   end
 
+  @doc """
+  The pushes that show only `view`'s screen, over a world something else draws (a 3D
+  picture behind the page's canvas): `{"scene", payload}` with no cells, layers or movers.
+  """
+  @spec screen_only(t(), Draw.t()) :: {t(), [{String.t(), term()}]}
+  def screen_only(%{pane: nil} = drawn, _view), do: {drawn, []}
+
+  def screen_only(drawn, view) do
+    {writer, payload} =
+      Scene.write(
+        drawn.writer,
+        %{view | layers: [], movers: [], labels: [], volumes: []},
+        drawn.pane
+      )
+
+    {%{drawn | writer: writer}, [{"scene", %{payload | cells: %{}, kinds: []}}]}
+  end
+
   @doc "The world point under `{fx, fy}`, fractions of the picture of `view` over the pane."
   @spec world_at(t(), Draw.t(), {number(), number()}) :: {float(), float()} | nil
   def world_at(%{pane: nil}, _view, _fraction), do: nil

@@ -3,7 +3,7 @@ defmodule Mix.Tasks.Cauldron.Sfx.Import do
 
   @moduledoc """
   Adds the sounds of a recording to a sound-effect bank: cuts it at silence
-  (or into equal parts), normalises each cut, writes them beside the bank
+  (or into equal parts), normalizes each cut, writes them beside the bank
   and lists them as the variants of one event.
 
       mix cauldron.sfx.import woodpecker.wav --bank priv/sfx/sfx.json
@@ -23,7 +23,7 @@ defmodule Mix.Tasks.Cauldron.Sfx.Import do
     * `--gap-ms MS` — how long a silence cuts. Default `120`
     * `--pad-ms MS` — how much of the silence either side of a cut to keep.
       Default `10`
-    * `--peak-db DB` — the level each cut is normalised to. Default `-1`
+    * `--peak-db DB` — the level each cut is normalized to. Default `-1`
     * `--gain GAIN` — the variants' gain in the bank. Default `0.8`
   """
 

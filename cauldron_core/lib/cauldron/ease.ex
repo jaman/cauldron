@@ -13,6 +13,8 @@ defmodule Cauldron.Ease do
   `Cauldron.Tween` runs a value along one.
   """
 
+  alias Cauldron.Math
+
   @kinds [:quad, :cubic, :quart, :sine, :expo, :circ, :back, :elastic, :bounce]
 
   @type curve :: atom()
@@ -46,15 +48,15 @@ defmodule Cauldron.Ease do
   defp ease_in(:quad, t), do: t * t
   defp ease_in(:cubic, t), do: t * t * t
   defp ease_in(:quart, t), do: t * t * t * t
-  defp ease_in(:sine, t), do: 1.0 - :math.cos(t * :math.pi() / 2)
+  defp ease_in(:sine, t), do: 1.0 - Math.cos(t * Math.pi() / 2)
   defp ease_in(:expo, t) when t == 0, do: 0.0
-  defp ease_in(:expo, t), do: :math.pow(2, 10 * t - 10)
+  defp ease_in(:expo, t), do: Math.pow(2, 10 * t - 10)
   defp ease_in(:circ, t), do: 1.0 - :math.sqrt(1.0 - t * t)
   defp ease_in(:back, t), do: 2.70158 * t * t * t - 1.70158 * t * t
   defp ease_in(:elastic, t) when t == 0 or t == 1, do: t / 1
 
   defp ease_in(:elastic, t),
-    do: -:math.pow(2, 10 * t - 10) * :math.sin((t * 10 - 10.75) * (2 * :math.pi() / 3))
+    do: -Math.pow(2, 10 * t - 10) * Math.sin((t * 10 - 10.75) * (2 * Math.pi() / 3))
 
   defp ease_in(:bounce, t), do: 1.0 - bounce_out(1.0 - t)
 

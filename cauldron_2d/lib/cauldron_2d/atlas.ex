@@ -1,8 +1,8 @@
 defmodule Cauldron2D.Atlas do
   @moduledoc """
-  A named catalogue of tiles.
+  A named catalog of tiles.
 
-  Each entry holds a sprite — or a run of frames shown in turn — a glyph and a colour,
+  Each entry holds a sprite — or a run of frames shown in turn — a glyph and a color,
   which are what the pixel renderer and the text renderer respectively draw.
 
       Cauldron2D.Atlas.new(:my_game, tile: 16, void: {6, 7, 11})
@@ -33,16 +33,17 @@ defmodule Cauldron2D.Atlas do
   in milliseconds, and `sprite` is its first frame. Every reader that does not take a
   time draws the first frame.
 
-  An art may stand up: `height:` storeys tall with `faces:` for its top and sides, which
+  An art may stand up: `height:` stories tall with `faces:` for its top and sides, which
   the isometric and first-person projections draw as a block; and a mover may have
   `poses:`, pictures for the ways it can face the camera. `face/3` and `pose/4` read
-  them, falling back to the art's own picture.
+  them, falling back to the art's own picture, and `facing/5` chooses among them by
+  heading.
 
   `subscribe/1` delivers `{:cauldron_atlas, name, :changed}` to the calling process each
   time a different atlas is installed under `name`, including the first.
   """
 
-  alias Cauldron2D.Atlas.{Manifest, Tables}
+  alias Cauldron2D.Atlas.{Facing, Manifest, Tables}
   alias Cauldron2D.Raster
   alias FrenchCurve.Sprite
 
@@ -53,7 +54,7 @@ defmodule Cauldron2D.Atlas do
   @type rgba :: {0..255, 0..255, 0..255, 0..255}
 
   @type face :: :top | :side | :north | :east | :south | :west
-  @type pose :: :front | :back | :side
+  @type pose :: Facing.pose()
 
   @type entry :: %{
           sprite: Sprite.t(),
@@ -94,7 +95,7 @@ defmodule Cauldron2D.Atlas do
   ## Options
 
     * `:tile` — the pixel width and height of every tile, required
-    * `:void` — the colour of a cell with nothing in it, default `{0, 0, 0}`
+    * `:void` — the color of a cell with nothing in it, default `{0, 0, 0}`
 
   Raises `ArgumentError` when `:tile` is missing or is not a positive integer.
   """
@@ -121,17 +122,20 @@ defmodule Cauldron2D.Atlas do
 
     * `:glyph` — what a text renderer draws for this tile, two columns wide because a tile
       occupies two terminal cells across. Default `"??"`
-    * `:color` — the glyph's `{r, g, b}` colour before tinting, default `{255, 0, 255}`
+    * `:color` — the glyph's `{r, g, b}` color before tinting, default `{255, 0, 255}`
     * `:fps` — frames a second when `raster` is a list. Default `#{@default_fps}`
-    * `:height` — how many storeys the art stands, `0` for something flat on the ground.
+    * `:height` — how many stories the art stands, `0` for something flat on the ground.
       Default `0`
     * `:faces` — `%{top: raster, side: raster}`, the pictures of a standing art's top and
       of each of its sides, either omitted, with `:north`, `:east`, `:south` or `:west`
       for one side that differs (`:north` faces `-y`); a face left out is the `:side`
       face, then the art's own picture. Default `%{}`
     * `:poses` — `%{front: raster | [raster], back: ..., side: ...}`, the pictures of a
-      mover facing the camera, away from it, and across it (drawn mirrored for the other
-      way); a pose left out is the art's own frames. Default `%{}`
+      mover facing the camera, away from it, and across it to the right (drawn mirrored
+      for the left); `:front_side` and `:back_side` add three-quarter views for eight
+      directions, and `:side_left`, `:front_side_left` and `:back_side_left` replace the
+      mirrored pictures of an art that is not the same both ways (see
+      `Cauldron2D.Atlas.Facing`); a pose left out is the art's own frames. Default `%{}`
     * `:stand` — how tall the art is in tiles when a projection draws it as a
       billboard, its width in proportion. Default `nil`: its picture's height over the
       tile size
@@ -185,11 +189,11 @@ defmodule Cauldron2D.Atlas do
     raise ArgumentError, "#{inspect(art)} eye must be a height in tiles, got: #{inspect(tiles)}"
   end
 
-  defp height(_art, storeys) when is_integer(storeys) and storeys >= 0, do: storeys
+  defp height(_art, stories) when is_integer(stories) and stories >= 0, do: stories
 
-  defp height(art, storeys) do
+  defp height(art, stories) do
     raise ArgumentError,
-          "#{inspect(art)} height must be a whole number of storeys, got: #{inspect(storeys)}"
+          "#{inspect(art)} height must be a whole number of stories, got: #{inspect(stories)}"
   end
 
   defp faces(atlas, art, faces),
@@ -220,8 +224,8 @@ defmodule Cauldron2D.Atlas do
   end
 
   @doc """
-  The frame of `art` showing at `at_ms` in `pose`, `:front`, `:back` or `:side`, or of
-  its own frames when it has no such pose.
+  The frame of `art` showing at `at_ms` in `pose` (one of `Cauldron2D.Atlas.Facing.poses/0`),
+  or of its own frames when it has no such pose.
   """
   @spec pose(t() | name(), art(), pose(), integer()) :: Sprite.t()
   def pose(atlas, art, pose, at_ms) do
@@ -229,6 +233,18 @@ defmodule Cauldron2D.Atlas do
     frames = Map.get(entry.poses, pose, entry.frames)
     Enum.at(frames, Integer.mod(Integer.floor_div(at_ms * entry.fps, 1000), length(frames)))
   end
+
+  @doc """
+  The pose `art` shows for a mover heading `toward` the viewer and `across` to the viewer's
+  right, and whether it is mirrored, chosen among the art's own poses as
+  `Cauldron2D.Atlas.Facing.choose/4` chooses: from eight directions when the art has
+  three-quarter poses. `mode` is `:upright`, or `:diagonal` for a view whose screen axes
+  run corner to corner.
+  """
+  @spec facing(t() | name(), art(), number(), number(), Facing.mode()) ::
+          {pose(), boolean()}
+  def facing(atlas, art, toward, across, mode \\ :upright),
+    do: Facing.choose(toward, across, entry(fetch(atlas), art).poses, mode)
 
   defp frame(art, %FrenchCurve.Raster{} = raster) do
     {width, height} = Raster.dimensions(raster)
@@ -255,13 +271,13 @@ defmodule Cauldron2D.Atlas do
   An atlas from every `.png` and `.pic` file in `dir`, each art named by its file.
 
   A `.pic` gives its frames as it draws them, at their own size; one smaller than a tile
-  is centred in one. A `.png` exactly one tile square is that art; one wider than a
+  is centered in one. A `.png` exactly one tile square is that art; one wider than a
   tile, in whole tiles, is a strip of frames left to right; any other size is one art of
   that size. A file that will not read is `{:error, {:art, file, reason}}`.
 
   An `atlas.txt` in the directory (`Cauldron2D.Atlas.Manifest`) gives arts their glyph,
-  colour and rate; `:arts` lays over it. The glyph of an art named nowhere is the first
-  two characters of its name in capitals, and its colour the mean of its first frame's
+  color and rate; `:arts` lays over it. The glyph of an art named nowhere is the first
+  two characters of its name in capitals, and its color the mean of its first frame's
   opaque pixels. An art the manifest derives from another (`Cauldron2D.Atlas.Manifest`) is built
   after the pictures, from a `.pic` in the directory or another derived art; one that
   cannot be made is `{:error, {:art, name, message}}`.
@@ -383,7 +399,7 @@ defmodule Cauldron2D.Atlas do
           picture,
           [
             glyph: Keyword.get_lazy(options, :glyph, fn -> default_glyph(art) end),
-            color: Keyword.get_lazy(options, :color, fn -> mean_colour(first) end),
+            color: Keyword.get_lazy(options, :color, fn -> mean_color(first) end),
             fps: Keyword.get(options, :fps, @default_fps)
           ] ++ solid
         )
@@ -451,11 +467,11 @@ defmodule Cauldron2D.Atlas do
 
   defp put_derived(atlas, art, frames, per_art, fps) do
     options = Map.get(per_art, art, [])
-    colour = Keyword.get_lazy(options, :color, fn -> mean_colour(hd(frames)) end)
+    color = Keyword.get_lazy(options, :color, fn -> mean_color(hd(frames)) end)
     glyph = Keyword.get_lazy(options, :glyph, fn -> default_glyph(art) end)
 
     {:ok,
-     put(atlas, art, frames, glyph: glyph, color: colour, fps: Keyword.get(options, :fps, fps))}
+     put(atlas, art, frames, glyph: glyph, color: color, fps: Keyword.get(options, :fps, fps))}
   rescue
     error in ArgumentError -> {:error, Exception.message(error)}
   end
@@ -472,11 +488,11 @@ defmodule Cauldron2D.Atlas do
     options = Map.get(per_art, art, [])
 
     with {:ok, frames} <- picture_frames(path, atlas.tile, Keyword.get(options, :frame)) do
-      colour = Keyword.get_lazy(options, :color, fn -> mean_colour(hd(frames)) end)
+      color = Keyword.get_lazy(options, :color, fn -> mean_color(hd(frames)) end)
       glyph = Keyword.get_lazy(options, :glyph, fn -> default_glyph(art) end)
 
       {:ok,
-       put(atlas, art, frames, glyph: glyph, color: colour, fps: Keyword.get(options, :fps, fps))}
+       put(atlas, art, frames, glyph: glyph, color: color, fps: Keyword.get(options, :fps, fps))}
     end
   end
 
@@ -520,7 +536,7 @@ defmodule Cauldron2D.Atlas do
     art |> Atom.to_string() |> String.upcase() |> String.pad_trailing(2) |> String.slice(0, 2)
   end
 
-  defp mean_colour(raster) do
+  defp mean_color(raster) do
     opaque = for {_r, _g, _b, a} = pixel <- List.flatten(Raster.rows(raster)), a > 0, do: pixel
 
     case opaque do
@@ -559,7 +575,7 @@ defmodule Cauldron2D.Atlas do
   @spec font!(t() | name(), atom()) :: Cauldron2D.Font.t()
   def font!(atlas, name), do: Map.fetch!(fetch(atlas).fonts, name).font
 
-  @doc "The font under `name` with every glyph white (`Cauldron2D.Font.silhouette/1`), for drawing it in a colour."
+  @doc "The font under `name` with every glyph white (`Cauldron2D.Font.silhouette/1`), for drawing it in a color."
   @spec white_font!(t() | name(), atom()) :: Cauldron2D.Font.t()
   def white_font!(atlas, name), do: Map.fetch!(fetch(atlas).fonts, name).white
 

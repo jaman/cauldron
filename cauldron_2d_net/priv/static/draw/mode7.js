@@ -1,7 +1,7 @@
 /**
  * `Cauldron2D.Projection.Mode7` in the browser: the world as a textured ground plane seen
  * in perspective from above it, movers standing on it as billboards, everything fading
- * towards the atlas's void colour with distance. The same bytes
+ * towards the atlas's void color with distance. The same bytes
  * `Cauldron2D.Projection.Mode7.render/2` gives with its ground sampled by the plane NIF.
  *
  *     var picture = CauldronDraw.mode7.render(atlas, {
@@ -23,8 +23,8 @@
     return opts[name] === undefined || opts[name] === null ? fallback : opts[name];
   }
 
-  function skyRows(height, horizon, colours) {
-    var top = colours[0], bottom = colours[1], rows = [];
+  function skyRows(height, horizon, colors) {
+    var top = colors[0], bottom = colors[1], rows = [];
     for (var y = 0; y < height; y++) {
       var mix = Math.min(1.0, y / Math.max(horizon, 1));
       rows.push([D.round(top[0] + (bottom[0] - top[0]) * mix), D.round(top[1] + (bottom[1] - top[1]) * mix),

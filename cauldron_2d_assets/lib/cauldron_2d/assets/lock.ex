@@ -9,10 +9,11 @@ defmodule Cauldron2D.Assets.Lock do
   """
 
   @type candidate :: %{
-          id: String.t(),
-          path: String.t() | nil,
-          url: String.t() | nil,
-          seed: integer() | nil
+          required(:id) => String.t(),
+          required(:path) => String.t() | nil,
+          required(:url) => String.t() | nil,
+          optional(:seed) => integer() | nil,
+          optional(:views) => %{atom() => candidate()}
         }
   @type entry :: %{
           digest: non_neg_integer(),

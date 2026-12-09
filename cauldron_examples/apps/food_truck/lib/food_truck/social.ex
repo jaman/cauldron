@@ -2,7 +2,7 @@ defmodule FoodTruck.Social do
   @moduledoc """
   What people post about the truck: everyone's posts (`posts/1`), the highlighted ones
   Social Feed+ subscribers see (`highlighted/1`), and the trending topics
-  (`trending/0`). A post names its author's favourite donut and carries tags, each a
+  (`trending/0`). A post names its author's favorite donut and carries tags, each a
   title, a donut or a city.
   """
 

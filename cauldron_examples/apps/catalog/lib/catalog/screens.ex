@@ -88,7 +88,7 @@ defmodule Catalog.Screens do
           "Text styles",
           for(font <- @fonts, do: text("#{font}", id: font, modifiers: [font: font]))
         ),
-        section("Colours", [
+        section("Colors", [
           text("Primary", modifiers: [foreground: :primary]),
           text("Secondary", modifiers: [foreground: :secondary]),
           text("Accent", modifiers: [foreground: :accent]),
@@ -99,7 +99,7 @@ defmodule Catalog.Screens do
         section("Icons", [hstack(for(name <- @icons, do: icon(name, id: name)), spacing: 12)]),
         section("Labels", [
           label("Home", icon: :home),
-          label("Favourites", icon: :favorite),
+          label("Favorites", icon: :favorite),
           label("Settings", icon: :settings)
         ]),
         section("Links", [link("Elixir's website", "https://elixir-lang.org")])
@@ -183,10 +183,10 @@ defmodule Catalog.Screens do
             on_change: {:set, :size}
           ),
           picker(
-            "Flavour",
+            "Flavor",
             [vanilla: "Vanilla", chocolate: "Chocolate", strawberry: "Strawberry"],
-            value: state.flavour,
-            on_change: {:set, :flavour}
+            value: state.flavor,
+            on_change: {:set, :flavor}
           )
         ]),
         section("Inline", [
@@ -301,9 +301,9 @@ defmodule Catalog.Screens do
           section("Last event", [text(state.last)])
         ]),
         toolbar([
-          button("Favourite",
-            icon: if(state.favourite, do: :favorite, else: :favorite_border),
-            on_tap: :favourite
+          button("Favorite",
+            icon: if(state.favorite, do: :favorite, else: :favorite_border),
+            on_tap: :favorite
           ),
           menu("More", [button("Share", icon: :share, on_tap: {:pressed, "share"})], icon: :more)
         ]),
@@ -552,7 +552,7 @@ defmodule Catalog.Screens do
                   10_400,
                   6900
                 ]), mark: :line),
-              series("Goal", Enum.map(days, &{&1, 8000}), mark: :line, colour: "#8E8E93")
+              series("Goal", Enum.map(days, &{&1, 8000}), mark: :line, color: "#8E8E93")
             ],
             y_label: "Steps"
           )
@@ -694,7 +694,7 @@ defmodule Catalog.Screens do
     places = for {id, title, place} <- @places, do: marker(id, title, place)
 
     if reading,
-      do: [marker(:you, "You", {reading.latitude, reading.longitude}, colour: "#007AFF") | places],
+      do: [marker(:you, "You", {reading.latitude, reading.longitude}, color: "#007AFF") | places],
       else: places
   end
 

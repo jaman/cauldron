@@ -22,7 +22,7 @@
     return {
       tile: tile, rowH: Math.max(2, D.round(tile * squash)), lift: Math.max(1, D.round(tile * rise)),
       turn: given(opts.facings, 1) === 4 ? D.mod(Math.trunc(given(opts.facing, 0)), 4) : 0,
-      focus: opts.focus, size: [width, height], centre: [width / 2, height / 2]
+      focus: opts.focus, size: [width, height], center: [width / 2, height / 2]
     };
   }
 
@@ -35,13 +35,13 @@
 
   function place(x, y, g) {
     var r = spun(x - g.focus[0], y - g.focus[1], g.turn);
-    return [g.centre[0] + r[0] * g.tile, g.centre[1] + r[1] * g.rowH];
+    return [g.center[0] + r[0] * g.tile, g.center[1] + r[1] * g.rowH];
   }
 
   function depth(x, y, g) { return spun(x - g.focus[0], y - g.focus[1], g.turn)[1]; }
 
   function groundAt(px, py, g) {
-    var d = spun((px - g.centre[0]) / g.tile, (py - g.centre[1]) / g.rowH, D.mod(-g.turn, 4));
+    var d = spun((px - g.center[0]) / g.tile, (py - g.center[1]) / g.rowH, D.mod(-g.turn, 4));
     return [g.focus[0] + d[0], g.focus[1] + d[1]];
   }
 
@@ -73,8 +73,8 @@
     return image;
   }
 
-  function wall(atlas, side, g, storeys) {
-    var tile = g.tile, height = storeys * g.lift, image = D.raster(tile, height);
+  function wall(atlas, side, g, stories) {
+    var tile = g.tile, height = stories * g.lift, image = D.raster(tile, height);
     for (var y = 0; y < height; y++) {
       var v = D.rem(y, g.lift) / g.lift;
       for (var x = 0; x < tile; x++) {
@@ -91,19 +91,19 @@
     return C.paint(canvas, stamp, D.round(s[0]), D.round(s[1]));
   }
 
-  function block(canvas, atlas, art, tint, s, g, at, storeys) {
+  function block(canvas, atlas, art, tint, s, g, at, stories) {
     var height = atlas.art(art).height, side = C.faceAt(atlas, art, "south", at, tint), top = C.faceAt(atlas, art, "top", at, tint);
     var face = stampOf(atlas, "face|" + C.id(side) + "|" + g.lift + "|" + height, function () { return wall(atlas, side, g, height); });
     var capped = stampOf(atlas, "cap|" + C.id(top) + "|" + g.rowH, function () { return squashed(atlas, top, g, 1.0); });
-    var faceTop = D.round(s[1] + g.rowH - storeys * g.lift - height * g.lift);
+    var faceTop = D.round(s[1] + g.rowH - stories * g.lift - height * g.lift);
     C.paint(canvas, face, D.round(s[0]), faceTop);
     C.paint(canvas, capped, D.round(s[0]), faceTop - g.rowH);
-    return storeys + height;
+    return stories + height;
   }
 
-  function upright(canvas, atlas, sprite, flip, s, storeys, g) {
+  function upright(canvas, atlas, sprite, flip, s, stories, g) {
     var stamp = stampOf(atlas, "upright|" + C.id(sprite) + "|" + flip, function () { return flip ? C.flip(sprite) : sprite; });
-    var left = D.round(s[0] + g.tile / 2 - stamp.width / 2), bottom = D.round(s[1] + g.rowH - storeys * g.lift);
+    var left = D.round(s[0] + g.tile / 2 - stamp.width / 2), bottom = D.round(s[1] + g.rowH - stories * g.lift);
     return C.paint(canvas, stamp, left, bottom - stamp.height);
   }
 
@@ -112,9 +112,9 @@
     var standing = arts.filter(function (art) { return atlas.art(art).height > 0; });
     var flat = tile.overlays.filter(function (art) { return atlas.art(art).height === 0; });
     ground(canvas, atlas, tile.base, tile.tint, s, g, at);
-    var storeys = 0;
-    standing.forEach(function (art) { storeys = block(canvas, atlas, art, tile.tint, s, g, at, storeys); });
-    flat.forEach(function (art) { upright(canvas, atlas, atlas.frame(art, at), false, s, storeys, g); });
+    var stories = 0;
+    standing.forEach(function (art) { stories = block(canvas, atlas, art, tile.tint, s, g, at, stories); });
+    flat.forEach(function (art) { upright(canvas, atlas, atlas.frame(art, at), false, s, stories, g); });
     return canvas;
   }
 

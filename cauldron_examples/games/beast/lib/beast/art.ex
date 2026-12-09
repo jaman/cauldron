@@ -21,7 +21,7 @@ defmodule Beast.Art do
     * `<layer>_tile` is each painted layer beside its own mirror image, so it repeats
       along the region without a seam; the layers are muted and darkened, the sky most
       and the near layer least, so the actors in front of them read clearly, and the far
-      and near layers stand on solid ground of their own bottom's colour as tall again
+      and near layers stand on solid ground of their own bottom's color as tall again
       as themselves, so they never end in mid-air over a pit
 
   A picture the build has not made yet is left out; `fallback/2` gives what to draw in
@@ -258,17 +258,17 @@ defmodule Beast.Art do
 
     pixels =
       for <<r, g, b, a <- Raster.to_rgba_binary(raster)>>, into: <<>> do
-        grey = (r * 77 + g * 150 + b * 29) / 256
+        gray = (r * 77 + g * 150 + b * 29) / 256
 
-        <<toward(r, grey, hr, amount), toward(g, grey, hg, amount), toward(b, grey, hb, amount),
+        <<toward(r, gray, hr, amount), toward(g, gray, hg, amount), toward(b, gray, hb, amount),
           a>>
       end
 
     Raster.from_rgba(width, height, pixels)
   end
 
-  defp toward(channel, grey, haze, amount) do
-    muted = channel + (grey - channel) * @desaturate
+  defp toward(channel, gray, haze, amount) do
+    muted = channel + (gray - channel) * @desaturate
     round(muted * (1 - amount) + haze * amount)
   end
 

@@ -19,7 +19,7 @@ defmodule Linocut.Preview do
 
     * `:columns` — rasters per row. Default `8`
     * `:gap` — pixels between rasters. Default `1`
-    * `:background` — the sheet's colour. Default transparent
+    * `:background` — the sheet's color. Default transparent
   """
   @spec sheet([Raster.t()], keyword()) :: Raster.t()
   def sheet(rasters, opts \\ []) do
@@ -72,8 +72,8 @@ defmodule Linocut.Preview do
 
   @doc "A raster with a one-pixel frame drawn around it, to see its edges."
   @spec framed(Raster.t(), Linocut.Palette.spec()) :: Raster.t()
-  def framed(%Raster{} = raster, colour \\ :gray) do
+  def framed(%Raster{} = raster, color \\ :gray) do
     {width, height} = Raster.dimensions(raster)
-    Draw.rect(raster, {0, 0}, {width - 1, height - 1}, Linocut.Palette.color(colour))
+    Draw.rect(raster, {0, 0}, {width - 1, height - 1}, Linocut.Palette.color(color))
   end
 end

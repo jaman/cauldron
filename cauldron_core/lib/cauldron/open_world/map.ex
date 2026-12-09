@@ -99,7 +99,7 @@ defmodule Cauldron.OpenWorld.Map do
 
   @doc """
   How steeply the ground rises at `point`: `{rise_along_x, rise_along_y}`, height gained
-  for each unit travelled; `nil` where the map holds no cell.
+  for each unit traveled; `nil` where the map holds no cell.
   """
   @spec slope(t(), point()) :: {float(), float()} | nil
   def slope(%__MODULE__{} = map, point) do

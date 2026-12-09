@@ -1,10 +1,10 @@
 defmodule Cauldron.Palette do
   @moduledoc """
-  The colours a hud may name (`Cauldron.Client.Hud`), such as `%{fg: :yellow}`, as RGB.
+  The colors a hud may name (`Cauldron.Client.Hud`), such as `%{fg: :yellow}`, as RGB.
   They are the names 2D pictures take too (`Cauldron2D.Palette`), so a hud reads the same
   over any drawer.
 
-      Cauldron.Client.Hud.colour({"Score", %{fg: :yellow}}, &Cauldron.Palette.rgb/1)
+      Cauldron.Client.Hud.color({"Score", %{fg: :yellow}}, &Cauldron.Palette.rgb/1)
   """
 
   @names %{
@@ -21,7 +21,6 @@ defmodule Cauldron.Palette do
     pink: {255, 105, 180},
     brown: {139, 69, 19},
     gray: {128, 128, 128},
-    grey: {128, 128, 128},
     silver: {192, 192, 192},
     gold: {255, 215, 0},
     navy: {0, 0, 128},
@@ -32,11 +31,11 @@ defmodule Cauldron.Palette do
     sky: {135, 206, 235}
   }
 
-  @doc "Every colour name."
+  @doc "Every color name."
   @spec names() :: [atom()]
   def names, do: Map.keys(@names)
 
-  @doc "The colour `name` as `{r, g, b}`, or `nil` for a name the palette does not have."
+  @doc "The color `name` as `{r, g, b}`, or `nil` for a name the palette does not have."
   @spec rgb(atom()) :: {byte(), byte(), byte()} | nil
   def rgb(name), do: Map.get(@names, name)
 end

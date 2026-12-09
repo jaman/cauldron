@@ -35,7 +35,7 @@ Escape pauses.
 | `lib/cistern_complete/game.ex` | the `Cauldron.Game`: squares side by side, gusts between them |
 | `lib/cistern_complete/scene.ex`, `hud.ex` | the square and its hud, drawn in the game's own art and font (`Cauldron2D.Screen`) |
 | `lib/cistern_complete/title.ex`, `summary.ex`, `menus.ex`, `scores.ex` | its own title, end screen, menus (`Cauldron.Front`, `Cauldron.Menu`) and high scores |
-| `lib/cistern_complete/sound.ex` | synthesised effects, and the music |
+| `lib/cistern_complete/sound.ex` | synthesized effects, and the music |
 | `lib/cistern_complete/brain.ex`, `worlds.ex` | the robot keeper and the versus world |
 | `assets.exs`, `assets.lock.exs` | the art the image model drew (`mix cauldron.assets`, `cauldron_2d_assets`) |
 | `priv/art` | that art finished as pixel art, and the hand-drawn pictures beside it |

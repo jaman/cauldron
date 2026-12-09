@@ -103,7 +103,7 @@ defmodule Cauldron2D.Grid.Coarse do
 
   @doc "A point in the middle of every region, one a region: places spread over all the open parts of the grid."
   @spec spots(t()) :: [point()]
-  def spots(%__MODULE__{spots: spots}), do: for(tile <- Tuple.to_list(spots), do: centre(tile))
+  def spots(%__MODULE__{spots: spots}), do: for(tile <- Tuple.to_list(spots), do: center(tile))
 
   @doc """
   The point of `path` to make for from `from`: of its first #{@sight}, the last a body of
@@ -130,7 +130,7 @@ defmodule Cauldron2D.Grid.Coarse do
       @around
       |> Enum.map(fn {dx, dy} -> Space.tile(coarse, {x + dx, y + dy}) end)
       |> Enum.filter(&(&1 != nil and open?(coarse, &1)))
-      |> Enum.min_by(&Space.distance(coarse, point, centre(&1)), fn -> nil end)
+      |> Enum.min_by(&Space.distance(coarse, point, center(&1)), fn -> nil end)
 
     if nearest, do: {:ok, nearest}, else: :none
   end
@@ -211,14 +211,14 @@ defmodule Cauldron2D.Grid.Coarse do
         {here, here}
       end)
 
-    centres = Enum.map(placed, &centre/1)
+    centers = Enum.map(placed, &center/1)
 
     if List.last(tiles) == goal,
-      do: List.replace_at(centres, -1, Space.near(coarse, List.last(centres), to)),
-      else: centres
+      do: List.replace_at(centers, -1, Space.near(coarse, List.last(centers), to)),
+      else: centers
   end
 
-  defp centre({x, y}), do: {x + 0.5, y + 0.5}
+  defp center({x, y}), do: {x + 0.5, y + 0.5}
 
   defp open?(coarse, tile), do: region_at(coarse, tile) != 0
 

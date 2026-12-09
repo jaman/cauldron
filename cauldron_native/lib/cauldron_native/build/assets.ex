@@ -1,6 +1,6 @@
 defmodule CauldronNative.Build.Assets do
   @moduledoc """
-  The app's own images, colours and symbols, from an Xcode asset catalog (the app's
+  The app's own images, colors and symbols, from an Xcode asset catalog (the app's
   `:assets`, a `.xcassets` folder).
 
   Apple's systems take the catalog as it is: its entries join the catalog the build
@@ -11,18 +11,18 @@ defmodule CauldronNative.Build.Assets do
     * an image set's `1x`, `2x` and `3x` PNG or JPEG files become `drawable-mdpi`,
       `drawable-xhdpi` and `drawable-xxhdpi` drawables, a file without a scale a
       `drawable-nodpi` one, and a dark appearance's files the `night` qualified ones
-    * a colour set becomes a colour in `values` and, for its dark appearance,
-      `values-night`; a colour that refers to one of the system's (`systemIndigoColor`)
-      takes that colour's light and dark values
+    * a color set becomes a color in `values` and, for its dark appearance,
+      `values-night`; a color that refers to one of the system's (`systemIndigoColor`)
+      takes that color's light and dark values
     * a symbol set's regular, medium glyph becomes a vector drawable
 
-  A colour set named `AccentColor` is the Apple app's accent colour, as in an Xcode
+  A color set named `AccentColor` is the Apple app's accent color, as in an Xcode
   project's own catalog.
 
   An entry's name is its path in the catalog through the folders that provide a
   namespace, as Xcode names it; on Android it is `resource_name/1` of that name, which
   the app's Kotlin turns into a resource with `cauldronAsset(name)` and
-  `cauldronAssetColour(name)`. `CauldronNative.UI.image/2` shows an image set by name
+  `cauldronAssetColor(name)`. `CauldronNative.UI.image/2` shows an image set by name
   with `{:asset, name}`.
   """
 
@@ -47,10 +47,10 @@ defmodule CauldronNative.Build.Assets do
     "blackColor" => {"#FF000000", "#FF000000"}
   }
 
-  @type entry :: {:image | :colour | :symbol | :other, String.t(), String.t()}
+  @type entry :: {:image | :color | :symbol | :other, String.t(), String.t()}
 
   @doc """
-  The entries of `catalog`, each `{kind, name, folder}`: `:image`, `:colour`, `:symbol`
+  The entries of `catalog`, each `{kind, name, folder}`: `:image`, `:color`, `:symbol`
   or `:other` (a set of a kind Android has no counterpart for), its namespaced name and
   its folder.
   """
@@ -95,18 +95,18 @@ defmodule CauldronNative.Build.Assets do
   def android!(catalog, res) do
     entries = entries(catalog)
     distinct!(entries)
-    colours = for {:colour, name, folder} <- entries, do: colour(name, folder)
+    colors = for {:color, name, folder} <- entries, do: color(name, folder)
 
     for {:image, name, folder} <- entries, do: drawables!(name, folder, res)
     for {:symbol, name, folder} <- entries, do: vector!(name, folder, res)
     for {:other, name, folder} <- entries, do: unsupported!(name, folder)
 
-    colours!(res, "values", for({name, light, _dark} <- colours, do: {name, light}))
+    colors!(res, "values", for({name, light, _dark} <- colors, do: {name, light}))
 
-    colours!(
+    colors!(
       res,
       "values-night",
-      for({name, _light, dark} <- colours, dark != nil, do: {name, dark})
+      for({name, _light, dark} <- colors, dark != nil, do: {name, dark})
     )
   end
 
@@ -136,7 +136,7 @@ defmodule CauldronNative.Build.Assets do
   end
 
   defp kind(".imageset"), do: :image
-  defp kind(".colorset"), do: :colour
+  defp kind(".colorset"), do: :color
   defp kind(".symbolset"), do: :symbol
   defp kind(_other), do: :other
 
@@ -187,14 +187,14 @@ defmodule CauldronNative.Build.Assets do
 
   defp night(_image), do: []
 
-  defp colour(name, folder) do
-    colours = Map.get(contents(folder), "colors", [])
-    {light, dark} = Enum.split_with(colours, &(night(&1) == []))
+  defp color(name, folder) do
+    colors = Map.get(contents(folder), "colors", [])
+    {light, dark} = Enum.split_with(colors, &(night(&1) == []))
     light = List.first(light)
 
     dark =
       case dark do
-        [colour | _] -> argb!(name, colour, :dark)
+        [color | _] -> argb!(name, color, :dark)
         [] -> system_dark(light)
       end
 
@@ -204,7 +204,7 @@ defmodule CauldronNative.Build.Assets do
   defp system_dark(%{"color" => %{"reference" => reference}}),
     do: @system |> Map.get(reference, {nil, nil}) |> elem(1)
 
-  defp system_dark(_colour), do: nil
+  defp system_dark(_color), do: nil
 
   defp argb!(name, %{"color" => %{"reference" => reference}}, appearance) do
     case Map.fetch(@system, reference) do
@@ -212,7 +212,7 @@ defmodule CauldronNative.Build.Assets do
         if appearance == :dark, do: dark, else: light
 
       :error ->
-        Mix.raise("The colour #{name} refers to #{reference}, which Android has no value for")
+        Mix.raise("The color #{name} refers to #{reference}, which Android has no value for")
     end
   end
 
@@ -223,8 +223,8 @@ defmodule CauldronNative.Build.Assets do
     "#" <> Base.encode16(<<alpha, red, green, blue>>)
   end
 
-  defp argb!(name, _colour, _appearance),
-    do: Mix.raise("The colour #{name} names no sRGB components, which Android needs")
+  defp argb!(name, _color, _appearance),
+    do: Mix.raise("The color #{name} names no sRGB components, which Android needs")
 
   defp channel("0x" <> hex), do: String.to_integer(hex, 16)
 
@@ -234,13 +234,13 @@ defmodule CauldronNative.Build.Assets do
       else: String.to_integer(value)
   end
 
-  defp colours!(_res, _folder, []), do: :ok
+  defp colors!(_res, _folder, []), do: :ok
 
-  defp colours!(res, folder, colours) do
+  defp colors!(res, folder, colors) do
     File.mkdir_p!(Path.join(res, folder))
 
     items =
-      Enum.map_join(colours, "\n", fn {name, argb} ->
+      Enum.map_join(colors, "\n", fn {name, argb} ->
         ~s(    <color name="#{name}">#{argb}</color>)
       end)
 

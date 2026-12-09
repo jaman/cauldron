@@ -4,13 +4,13 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
     Sector light falling with distance, as an `Cauldron3D.Scene.Environment` `light_table`:
     column `n` of 256 is light level `n` (as `Cauldron3D.Scene.Sectors.Live.Lightmap` writes
     it), row `r` the distance `r / (rows - 1)` of the table's reach, and each texel the
-    share of a colour's display value left by the light table
+    share of a color's display value left by the light table
     `Cauldron2D.Sectors.Light.table/3` picks for that level and distance, as
     `(maps - table) / maps`. It is meant for `light_space: :display`.
 
         {texture, reach} = Cauldron3D.Scene.Sectors.Live.LightTable.texture(1 / 32, [])
 
-    `scale` is metres per map unit; `reach` comes back in metres. `light` is the options
+    `scale` is meters per map unit; `reach` comes back in meters. `light` is the options
     `Cauldron2D.Sectors.Light` takes (`:maps`, `:levels`, `:fade`). Options: `:rows`
     (default 1024) and `:reach` in map units (default 2048).
     """
@@ -20,7 +20,7 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
 
     @levels 256
 
-    @doc "The light table texture and its reach in metres."
+    @doc "The light table texture and its reach in meters."
     @spec texture(number(), keyword(), keyword()) :: {Texture.t(), float()}
     def texture(scale, light, opts \\ []) do
       rows = Keyword.get(opts, :rows, 1024)

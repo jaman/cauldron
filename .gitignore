@@ -13,6 +13,7 @@ EDITOR_RESEARCH.md
 EDITOR_DESIGN.md
 EMBERWICK.md
 HEARTH_VIDEO.md
+HEARTH_PANELS.html
 LIBRARY_GAPS.md
 GAMES_OVERHAUL.md
 MOBILE.md
@@ -47,3 +48,17 @@ THE_TOWER.md
 /windows/kit/deps/
 /windows/kit/gpu-smoke.png
 .expert/
+
+# Design notes stay out of git
+AGENTS.md
+DEPTH_AND_SPLATS.md
+FOUNDRY.md
+PARLOR.md
+PARLOR_UPDATES.md
+RUNTIME_MODES.md
+WARDROBE.md
+/docs/native_parlor/
+
+# Example music, as with the wav and mp3 above
+/cauldron_examples/**/*.flac
+__pycache__/

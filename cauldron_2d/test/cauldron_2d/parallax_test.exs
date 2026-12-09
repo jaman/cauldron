@@ -18,7 +18,7 @@ defmodule Cauldron2D.ParallaxTest do
   @void {9, 9, 9}
 
   setup_all do
-    solid = fn colour -> Raster.new(@tile, @tile, background: colour) end
+    solid = fn color -> Raster.new(@tile, @tile, background: color) end
 
     Atlas.new(@atlas, tile: @tile, void: @void)
     |> Atlas.put(:red, solid.({255, 0, 0, 255}), glyph: "r ", color: {255, 0, 0})
@@ -390,7 +390,7 @@ defmodule Cauldron2D.ParallaxTest do
   end
 
   describe "Surface void" do
-    test "an empty tile is the void colour by default and clear when asked" do
+    test "an empty tile is the void color by default and clear when asked" do
       {r, g, b} = @void
 
       assert binary_part(Surface.tile_binary(@atlas, :void, 1, 0), 0, 4) == <<r, g, b, 255>>

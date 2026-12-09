@@ -20,7 +20,7 @@
 typedef struct {
   int kind, falloff;
   double at_x, at_y;
-  unsigned char colour[3];
+  unsigned char color[3];
   double strength, density, thickness;
   double params[4];
   const unsigned char *bits;
@@ -152,7 +152,7 @@ static void prepare(volume *out) {
 }
 
 static int get_volume(ErlNifEnv *env, ERL_NIF_TERM term, volume *out) {
-  const ERL_NIF_TERM *field, *colour, *shading, *cells;
+  const ERL_NIF_TERM *field, *color, *shading, *cells;
   ErlNifBinary params, bits;
   int arity, index, channel;
   unsigned int count;
@@ -162,19 +162,19 @@ static int get_volume(ErlNifEnv *env, ERL_NIF_TERM term, volume *out) {
   if (!enif_get_int(env, field[0], &out->kind)) return 0;
   if (!enif_get_int(env, field[1], &out->falloff)) return 0;
 
-  if (!enif_get_tuple(env, field[2], &arity, &colour) || arity != 2) return 0;
-  if (!get_double(env, colour[0], &at[0])) return 0;
-  if (!get_double(env, colour[1], &at[1])) return 0;
+  if (!enif_get_tuple(env, field[2], &arity, &color) || arity != 2) return 0;
+  if (!get_double(env, color[0], &at[0])) return 0;
+  if (!get_double(env, color[1], &at[1])) return 0;
   out->at_x = at[0];
   out->at_y = at[1];
 
-  if (!enif_get_tuple(env, field[3], &arity, &colour) || arity != 3) return 0;
+  if (!enif_get_tuple(env, field[3], &arity, &color) || arity != 3) return 0;
 
   for (index = 0; index < 3; index++) {
-    if (!enif_get_int(env, colour[index], &channel)) return 0;
+    if (!enif_get_int(env, color[index], &channel)) return 0;
     if (channel < 0) channel = 0;
     if (channel > 255) channel = 255;
-    out->colour[index] = (unsigned char)channel;
+    out->color[index] = (unsigned char)channel;
   }
 
   if (!enif_get_tuple(env, field[4], &arity, &shading) || arity != 3) return 0;
@@ -512,7 +512,7 @@ static ERL_NIF_TERM tint(ErlNifEnv *env, int argc, const ERL_NIF_TERM argv[]) {
       pixel = out + offset * 4;
 
       for (channel = 0; channel < 3; channel++) {
-        pixel[channel] = blend(pixel[channel], painted.colour[channel], weight);
+        pixel[channel] = blend(pixel[channel], painted.color[channel], weight);
       }
     }
   }

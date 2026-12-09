@@ -6,7 +6,7 @@ defmodule Vale.Land do
       map = Vale.Land.map()
       Cauldron.OpenWorld.Map.height(map, Vale.Land.start())
 
-  The map is eight cells of 64 metres a side. The inner six by six are simulated; the
+  The map is eight cells of 64 meters a side. The inner six by six are simulated; the
   outer ring is shown only, and `Cauldron.OpenWorld.Edge.Scenery` stops walkers at the
   line between them. Past the ring, four panels (`Cauldron.OpenWorld.Panel`) stand on the
   map's sides carrying the painted mountains, with `Cauldron.OpenWorld.Edge.Backdrop` in

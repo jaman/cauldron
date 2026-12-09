@@ -8,7 +8,7 @@ defmodule Beast.Boss do
   `{x, y}` its feet, `t` the seconds in its state and `fought` the seconds since it
   woke. `step/3` moves it on, given where the beast's feet are; `strike/1` is the box its
   active attack covers and the damage; `hurtbox/1` the box blows land on, or `nil` while
-  it cannot be hurt; `armoured?/1` whether a blow that lands only rings off;
+  it cannot be hurt; `armored?/1` whether a blow that lands only rings off;
   `opening?/1` whether it is in the moment its kind leaves open to blows; `hint/1` how
   to beat it, in a line. `shots` are the projectiles it let go this step, `spawns` the
   creatures it called.
@@ -98,8 +98,8 @@ defmodule Beast.Boss do
   def hurtbox(boss), do: module(boss).hurtbox(boss)
 
   @doc "Whether a blow landing on the boss rings off without hurting it."
-  @spec armoured?(t()) :: boolean()
-  def armoured?(boss), do: module(boss).armoured?(boss)
+  @spec armored?(t()) :: boolean()
+  def armored?(boss), do: module(boss).armored?(boss)
 
   @doc "The boss after a blow of `damage`: hurt, beaten at no health, its kind told so it may react."
   @spec struck(t(), pos_integer()) :: t()

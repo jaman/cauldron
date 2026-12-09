@@ -1,25 +1,27 @@
 defmodule Mix.Tasks.CauldronNative.Build do
-  @shortdoc "Builds the project as an iOS, tvOS, macOS or Android app"
+  @shortdoc "Builds the project as an iOS, tvOS, macOS, Android, Linux or Windows app"
 
   @moduledoc """
-  Builds the current project as a phone, tablet, TV or Mac app, and optionally installs
-  and starts it.
+  Builds the current project as a phone, tablet, TV or desktop app, and optionally
+  installs and starts it.
 
       mix cauldron_native.build ios --run
       mix cauldron_native.build ios --simulator --device "iPhone Duo" --run
       mix cauldron_native.build tvos --simulator --run
       mix cauldron_native.build macos --run
       mix cauldron_native.build android --run
+      mix cauldron_native.build linux --run
+      mix cauldron_native.build windows --arch x86_64 --run
 
   Each build is kept under `_build/<system>_<env>/cauldron_native/<platform>`
   (`CauldronNative.Build.Platform`), a device's and a simulator's apart. Once the app
   is built, the system's builds from the project's other environments are removed, being
   older builds of the same app.
 
-  The project is compiled with `MIX_TARGET` set to the system (`ios`, `tvos`, `macos`
-  or `android`) and `MIX_ENV` to `prod` unless set, so dependencies can be limited to a
-  system with `targets:` (a desktop front end left out of the phone, say). The task
-  runs itself again under that target when called without it.
+  The project is compiled with `MIX_TARGET` set to the system (`ios`, `tvos`, `macos`,
+  `android`, `linux` or `windows`) and `MIX_ENV` to `prod` unless set, so dependencies
+  can be limited to a system with `targets:` (a desktop front end left out of the phone,
+  say). The task runs itself again under that target when called without it.
 
   The app is described by the project's `:cauldron_native` config
   (`CauldronNative.Build.App`). The first build for a platform cross-compiles OpenSSL
@@ -29,21 +31,23 @@ defmodule Mix.Tasks.CauldronNative.Build do
   ## Options
 
     * `--install` — install the app on the first connected device; a Mac app is copied
-      into `~/Applications`
-    * `--run` — install it, start it, and stream its output here; a Mac app is started
-      from the build folder
+      into `~/Applications`, a Linux app into `~/.local/share` + `~/.local/bin`, and a
+      Windows app into `%LOCALAPPDATA%\\Programs`
+    * `--run` — install it, start it, and stream its output here; a desktop app is
+      started from the build folder
     * `--simulator` — build for Apple's simulator on this Mac instead of a device;
       `--install` and `--run` use the simulator running, or the one `--device` names
       (`CauldronNative.Build.Simulator`)
+    * `--arch` — target CPU architecture for desktop builds (`x86_64` or `arm64`),
+      defaulting to the host architecture
     * `--team` — the Apple development team that signs the app for a device
     * `--device` — the device to install on: an Apple device's identifier, a
       simulator's name or identifier, or an `adb` serial
     * `--log` — keep Elixir's log on in the app, for a development build: `--run` shows
       it here. Without it the app logs nothing
-    * `--release` — the store build instead of one to install: an `.ipa` for App Store
-      Connect, signed for distribution by the team, or an Android App Bundle (`.aab`)
-      for Google Play, signed with the upload key named by `:android_signing`. The
-      guide's "Publishing" covers the steps around it
+    * `--release` — the distributable build instead of a local install: an `.ipa` or
+      `.pkg` for App Store Connect, an Android App Bundle (`.aab`) for Google Play, a
+      `.tar.gz` bundle on Linux, or a `.zip` bundle on Windows
 
   ## Requirements
 
@@ -53,6 +57,8 @@ defmodule Mix.Tasks.CauldronNative.Build do
       Components)
     * Android: the Android SDK with an NDK (`ANDROID_HOME`, default
       `~/Library/Android/sdk`), a JDK 17 or later, and Gradle for the first build
+    * Linux: GCC or Clang, `pkg-config`, `gtk4`, and `libadwaita-1` development headers
+    * Windows: Visual Studio 2022 (MSVC C++20), CMake 3.24+, and the Windows App SDK
   """
 
   use Mix.Task
@@ -62,36 +68,61 @@ defmodule Mix.Tasks.CauldronNative.Build do
     App,
     Apple,
     DriverTab,
+    Linux,
+    MacLibraries,
     Nifs,
     Otp,
     Platform,
     Release,
-    Simulator
+    Simulator,
+    Windows
+  }
+
+  @systems %{
+    "ios" => :ios,
+    "tvos" => :tvos,
+    "macos" => :macos,
+    "android" => :android,
+    "linux" => :linux,
+    "windows" => :windows
   }
 
   @switches [
     install: :boolean,
     run: :boolean,
     simulator: :boolean,
+    arch: :string,
     team: :string,
     device: :string,
     log: :boolean,
     release: :boolean
   ]
 
-  @impl Mix.Task
-  def run(argv) do
+  @usage "Usage: mix cauldron_native.build ios|tvos|macos|android|linux|windows " <>
+           "[--simulator] [--arch x86_64|arm64] [--install] [--run] [--team TEAM] " <>
+           "[--device ID] [--log] [--release]"
+
+  @doc "Parses CLI `argv` into `{system, opts}` and validates flag combinations."
+  @spec parse_args!([String.t()]) :: {Platform.os(), keyword()}
+  def parse_args!(argv) do
     {opts, rest} = OptionParser.parse!(argv, strict: @switches)
 
     case rest do
-      [system] when system in ["ios", "tvos", "macos", "android"] ->
-        build(String.to_atom(system), argv, opts)
+      [raw_system] when is_map_key(@systems, raw_system) ->
+        system = Map.fetch!(@systems, raw_system)
+        validated_opts = validate_arch!(opts)
+        refuse_conflicts!(system, validated_opts)
+        {system, validated_opts}
 
       _other ->
-        Mix.raise(
-          "Usage: mix cauldron_native.build ios|tvos|macos|android [--simulator] [--install] [--run] [--team TEAM] [--device ID] [--log] [--release]"
-        )
+        Mix.raise(@usage)
     end
+  end
+
+  @impl Mix.Task
+  def run(argv) do
+    {system, opts} = parse_args!(argv)
+    build(system, argv, opts)
   end
 
   defp build(platform, argv, opts) do
@@ -127,9 +158,10 @@ defmodule Mix.Tasks.CauldronNative.Build do
   end
 
   defp build_here(system, opts) do
-    refuse_conflicts!(system, opts[:release] == true, opts[:simulator] == true, install?(opts))
+    refuse_conflicts!(system, opts)
     app = App.from_project!()
-    platform = Platform.fetch!(Platform.named(system, opts[:simulator] == true))
+    platform_opts = Keyword.take(opts, [:arch])
+    platform = Platform.fetch!(Platform.named(system, opts[:simulator] == true), platform_opts)
     otp = Otp.ensure!(platform)
     builds = Path.join(Mix.Project.build_path(), "cauldron_native")
     drop_other_layouts!(builds)
@@ -142,8 +174,14 @@ defmodule Mix.Tasks.CauldronNative.Build do
 
     Mix.shell().info("Assembling the release")
     release = Path.join(folder, "release")
-    Release.assemble!(app, release, log: opts[:log] == true)
+
+    Release.assemble!(app, release,
+      log: opts[:log] == true,
+      keep_native: Platform.dynamic_nifs?(platform)
+    )
+
     Release.add_programs!(release, otp.programs)
+    if platform.os == :macos, do: MacLibraries.prepare!(release)
 
     Mix.shell().info("Compiling the NIFs for #{platform.name}")
     nifs = Nifs.build!(deps, platform, otp, Path.join(folder, "nifs"))
@@ -169,6 +207,27 @@ defmodule Mix.Tasks.CauldronNative.Build do
     drop_older_builds(system)
   end
 
+  defp validate_arch!(opts) do
+    case Keyword.fetch(opts, :arch) do
+      :error -> opts
+      {:ok, raw} -> Keyword.put(opts, :arch, parse_arch!(raw))
+    end
+  end
+
+  defp parse_arch!(raw) do
+    case Platform.parse_arch(raw) do
+      {:ok, arch} ->
+        arch
+
+      {:error, :invalid_arch} ->
+        Mix.raise("Unsupported --arch #{inspect(raw)}; expected x86_64 or arm64")
+    end
+  end
+
+  defp refuse_conflicts!(system, opts) do
+    refuse_conflicts!(system, opts[:release] == true, opts[:simulator] == true, install?(opts))
+  end
+
   defp refuse_conflicts!(_system, true, _simulator?, true),
     do: Mix.raise("--release makes a build for the store, which is not installed from here")
 
@@ -180,6 +239,9 @@ defmodule Mix.Tasks.CauldronNative.Build do
 
   defp refuse_conflicts!(:macos, _release?, true, _install?),
     do: Mix.raise("--simulator is for iOS and tvOS; a Mac app runs on this Mac")
+
+  defp refuse_conflicts!(system, _release?, true, _install?) when system in [:linux, :windows],
+    do: Mix.raise("--simulator is for iOS and tvOS; a #{system} app runs directly on desktop")
 
   defp refuse_conflicts!(_system, _release?, _simulator?, _install?), do: :ok
 
@@ -205,6 +267,30 @@ defmodule Mix.Tasks.CauldronNative.Build do
 
   defp deliver(true, %Platform{os: :android}, app, source, folder, release, linked, opts),
     do: store_android(app, source, folder, release, linked, opts)
+
+  defp deliver(
+         true,
+         %Platform{os: :linux} = platform,
+         app,
+         source,
+         folder,
+         release,
+         linked,
+         _opts
+       ),
+       do: release_linux(app, platform, source, folder, release, linked)
+
+  defp deliver(
+         true,
+         %Platform{os: :windows} = platform,
+         app,
+         source,
+         folder,
+         release,
+         linked,
+         _opts
+       ),
+       do: release_windows(app, platform, source, folder, release, linked)
 
   defp deliver(true, platform, app, source, folder, release, linked, opts),
     do: store_apple(app, platform, source, folder, release, linked, opts)
@@ -304,6 +390,52 @@ defmodule Mix.Tasks.CauldronNative.Build do
       Android.install!(apk, device, Path.join(gradle, "adb.log"))
       if opts[:run], do: Android.run!(app, device)
     end
+  end
+
+  defp package(%Platform{os: :linux} = platform, app, source, folder, release, linked, opts) do
+    project =
+      Linux.project!(app, platform, source, Path.join(folder, "linux"), release, linked)
+
+    log = Path.join(folder, "linux.log")
+    Mix.shell().info("Building the Linux GTK4 app (log: #{log})")
+    executable = Linux.build!(project, app, platform, log)
+    Mix.shell().info("Built #{executable}")
+
+    if opts[:install], do: Mix.shell().info("Installed #{Linux.install!(project, app)}")
+    if opts[:run], do: Linux.run!(executable)
+  end
+
+  defp package(%Platform{os: :windows} = platform, app, source, folder, release, linked, opts) do
+    project =
+      Windows.project!(app, platform, source, Path.join(folder, "windows"), release, linked)
+
+    log = Path.join(folder, "windows.log")
+    Mix.shell().info("Building the Windows WinUI 3 app (log: #{log})")
+    executable = Windows.build!(project, app, platform, log)
+    Mix.shell().info("Built #{executable}")
+
+    if opts[:install], do: Mix.shell().info("Installed #{Windows.install!(project, app)}")
+    if opts[:run], do: Windows.run!(executable)
+  end
+
+  defp release_linux(app, platform, source, folder, release, linked) do
+    project =
+      Linux.project!(app, platform, source, Path.join(folder, "linux"), release, linked)
+
+    log = Path.join(folder, "linux.log")
+    Mix.shell().info("Archiving the Linux GTK4 app (log: #{log})")
+    archive = Linux.archive!(project, app, platform, log)
+    Mix.shell().info("Built #{archive}")
+  end
+
+  defp release_windows(app, platform, source, folder, release, linked) do
+    project =
+      Windows.project!(app, platform, source, Path.join(folder, "windows"), release, linked)
+
+    log = Path.join(folder, "windows.log")
+    Mix.shell().info("Archiving the Windows WinUI 3 app (log: #{log})")
+    archive = Windows.archive!(project, app, platform, log)
+    Mix.shell().info("Built #{archive}")
   end
 
   defp store_apple(app, platform, source, folder, release, linked, opts) do

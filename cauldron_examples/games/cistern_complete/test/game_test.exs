@@ -14,7 +14,7 @@ defmodule CisternComplete.GameTest do
     |> Map.merge(Map.new(changes))
   end
 
-  defp yoke(fills, centre \\ 8.0), do: %Yoke{centre: centre, jars: fills}
+  defp yoke(fills, center \\ 8.0), do: %Yoke{center: center, jars: fills}
 
   defp steps(field, count) do
     Enum.reduce(1..count, {field, []}, fn _tick, {f, events} ->

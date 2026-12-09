@@ -81,8 +81,8 @@ defmodule Cauldron2D.Particles do
   or `{art, {x, y}, nil, %{tint: tint}}` for a particle with `:tints`, the art and tint
   those of its age when it has `:arts` and `:tints`.
 
-  The offset is what turns a particle's centre into the top-left corner a sprite is drawn
-  from; `{-0.5, -0.5}` centres a one-tile sprite.
+  The offset is what turns a particle's center into the top-left corner a sprite is drawn
+  from; `{-0.5, -0.5}` centers a one-tile sprite.
   """
   @spec movers(t(), Body.point()) :: [tuple()]
   def movers(%__MODULE__{items: items}, {ox, oy} \\ {0.0, 0.0}) do

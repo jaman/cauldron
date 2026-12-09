@@ -1,7 +1,7 @@
 if Code.ensure_loaded?(Cauldron3D.Render) do
   defmodule Cauldron3D.Scene.Software.Display do
     @moduledoc """
-    Light turned into screen colour as `cauldron_gpu` turns it, for
+    Light turned into screen color as `cauldron_gpu` turns it, for
     `Cauldron3D.Scene.Software`: scaled by the environment's `exposure`, put through its
     `tone_map` (`:aces`, `:neutral` or `:clamp`), encoded as sRGB, then
     `clamp(v ** gamma * contrast + brightness, 0, 1)`.
@@ -9,7 +9,7 @@ if Code.ensure_loaded?(Cauldron3D.Render) do
 
     alias Cauldron3D.Scene.Environment
 
-    @doc "The screen colour, each channel 0 to 1, of linear light `{r, g, b}` in `environment`."
+    @doc "The screen color, each channel 0 to 1, of linear light `{r, g, b}` in `environment`."
     @spec shown({number(), number(), number()}, Environment.t()) :: {float(), float(), float()}
     def shown({r, g, b}, %Environment{} = environment) do
       exposed = {r * environment.exposure, g * environment.exposure, b * environment.exposure}

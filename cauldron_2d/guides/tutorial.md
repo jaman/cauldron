@@ -60,7 +60,7 @@ runs silent.
 A Cauldron game is a value and a handful of pure functions over it. Nothing in it reads a
 clock, draws or plays a sound. The engine calls these functions; the game answers.
 
-The behaviour is seven callbacks:
+The behavior is seven callbacks:
 
 - `init/1` builds the starting state from options.
 - `join/3` seats a player; `leave/2` removes one.
@@ -90,7 +90,7 @@ numbers the game plays by; how many keepers have sat down; the events waiting to
 drained. A square is a `Cistern.Field`:
 
 ```elixir
-defstruct [:id, :name, :rng, robot?: false, offset: 0, centre: 8.0,
+defstruct [:id, :name, :rng, robot?: false, offset: 0, center: 8.0,
            sides: MapSet.new([:left, :right]), held: MapSet.new(), aim: nil,
            squall: nil, drops: [], splashes: [], pops: [], level: 1, released: 0,
            until_drop: 0.0, lull: 0.0, caught: 0, score: 0, streak: 0, best: 1, out?: false]
@@ -318,7 +318,7 @@ storm, and that every keeper's rain comes from the same seed.
 ## 3. The art
 
 Every picture a Cauldron game draws lives in a `Cauldron2D.Atlas`: a name, a picture, a
-glyph and a colour for terminals without pictures, and a rate if it is animated. The
+glyph and a color for terminals without pictures, and a rate if it is animated. The
 simplest way to make one is a directory of `.pic` files.
 
 A `.pic` is a palette, a blank line, and the picture, one character a pixel, `.`
@@ -352,23 +352,23 @@ W #2a3a58
 
 A picture can be any size. A tile is 16 pixels here; the Squall is 48 by 32, the keeper
 16 by 30. `drop.pic` has two frames separated by a `---` line, so it shimmers as it
-falls. A palette colour can carry alpha: the landing rings are `#9fd8ff70`.
+falls. A palette color can carry alpha: the landing rings are `#9fd8ff70`.
 
-Beside the pictures, `atlas.txt` gives each art its glyph and colour for a text
+Beside the pictures, `atlas.txt` gives each art its glyph and color for a text
 terminal, its frame rate, and — for the robot's keeper and jars — a derivation:
 
 ```
 squall	@@	#b2aecb	3
 drop	' 	#6cc8ff	6
 jar	u 	#d9804a
-jar_robot	u 	#6f9ec4		from jar; colour C #4f7ea4; colour L #6f9ec4; colour H #a8d0f0; colour D #35526f
+jar_robot	u 	#6f9ec4		from jar; color C #4f7ea4; color L #6f9ec4; color H #a8d0f0; color D #35526f
 keeper	& 	#e0b850
-keeper_robot	& 	#a8d0f0		from keeper; colour H #a8d0f0; colour h #6f9ec4; colour T #8a8a8a; colour t #5a5a5a
+keeper_robot	& 	#a8d0f0		from keeper; color H #a8d0f0; color h #6f9ec4; color T #8a8a8a; color t #5a5a5a
 ```
 
-`jar_robot` is never drawn by hand. It is the jar with its clay recoloured blue,
+`jar_robot` is never drawn by hand. It is the jar with its clay recolored blue,
 rebuilt from `jar.pic` every time the atlas loads; edit the jar and the robot's follows.
-`Cauldron2D.Atlas.Manifest` lists the operations: recolour a key, flip, turn, shift, pick
+`Cauldron2D.Atlas.Manifest` lists the operations: recolor a key, flip, turn, shift, pick
 a frame, lay one picture over another.
 
 Loading it is one call:
@@ -393,7 +393,7 @@ the terminal (`mix cauldron.easel priv/art --tile 16 --atlas cistern`),
 `cauldron_2d_easel_web` the same in a browser, `cauldron_2d_easel_kino` in Livebook.
 Or draw in code and write the `.pic` out: the Squall, the sky and the town in this
 directory were drawn that way. The cloud is a handful of overlapping circles, shaded
-by height, outlined where a pixel's neighbour is outside it, with a face on top.
+by height, outlined where a pixel's neighbor is outside it, with a face on top.
 
 ## 4. On screen
 
@@ -453,7 +453,7 @@ A scene is a camera focus, the world's bounds, and the things to draw:
   the same every time.
 - **movers** — arts at fractional positions, for anything that moves between tiles. They
   are drawn in list order, so the rings go first and the rain over everything. A mover
-  larger than a tile stands on its tile, centred across it — the keeper stands on the
+  larger than a tile stands on its tile, centered across it — the keeper stands on the
   row above the cobbles, and the jar on his head is placed where his hat is:
 
 ```elixir
@@ -461,7 +461,7 @@ defp keeper(me) do
   %{keeper: row, head: head} = Field.rows()
   {keeper, side, top} = if me.robot?, do: {:keeper_robot, :jar_robot, :jar_head_robot}, else: {:keeper, :jar, :jar_head}
 
-  [{keeper, {me.centre - 0.5, row}}] ++
+  [{keeper, {me.center - 0.5, row}}] ++
     for jar <- Field.jars(me) do
       if jar.slot == :head, do: {top, {jar.x, head}}, else: {side, {jar.x, row}}
     end
@@ -485,7 +485,7 @@ def hud(%{me: me, rivals: rivals}) do
 end
 ```
 
-A hud is rows of runs, each run text with a colour. A tag on a row lets a front end
+A hud is rows of runs, each run text with a color. A tag on a row lets a front end
 style it; otherwise it is data every front end draws the same way.
 `Cauldron.Client.Hud` describes the shapes, including a column beside the world. Until
 the first catch the hud carries a hint — *walk under a ring: that is where the rain will
@@ -548,7 +548,7 @@ def voice({:storm, _level}), do: Voice.new(shape: :noise, cutoff: 0.08, envelope
 def voice(_event), do: nil
 ```
 
-A `Cauldron.Audio.Voice` is a synthesised sound: a shape, a pitch, an envelope. A list of
+A `Cauldron.Audio.Voice` is a synthesized sound: a shape, a pitch, an envelope. A list of
 `{delay_ms, voice}` is a run of them; a miss is a crack of noise and a falling square
 wave. A placed event — `{:catch, {x, y}}` — is looked up by its name, `:catch`, and
 sounds from where it happened: `listener/1` says where the player is, and the sound
@@ -615,8 +615,8 @@ defmodule Cistern.Brain do
 
     held =
       cond do
-        target < me.centre - 0.2 -> MapSet.new([:left])
-        target > me.centre + 0.2 -> MapSet.new([:right])
+        target < me.center - 0.2 -> MapSet.new([:left])
+        target > me.center + 0.2 -> MapSet.new([:right])
         true -> MapSet.new()
       end
 

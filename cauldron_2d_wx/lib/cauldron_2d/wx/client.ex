@@ -28,13 +28,13 @@ defmodule Cauldron2D.Wx.Client do
 
   The client's keys are `Cauldron.Client.Keys.of/1`'s. Title: `Enter` plays, the
   `settings_menu` key (`s`) settings, `guide` (`h`) the guide, a page's key, `back` or
-  `title` (`Esc`, `q`) quits. Lobby: `↑`/`↓`, `PgUp`/`PgDn`, `Home`/`End`, `Enter`
+  `title` (`Esc`, `Ctrl+Q`) quits. Lobby: `↑`/`↓`, `PgUp`/`PgDn`, `Home`/`End`, `Enter`
   join, `watch` (`w`), `team` (`t`), `settings_menu`, `guide`, `chat` (`c`, in a game
   with a chat: a line to the lobby's room, `Enter` says it, `Esc` drops it), `back` to
   the title.
   Settings: `↑`/`↓` choose, `←`/`→` change, `Esc` back. World: the game's keys and the
   client's (`Cauldron.Client.Stage`). Summary: `Enter` again or on, as the outcome's
-  `:next` says, `Esc` lobby. Guide and pages: `↑`/`↓`, `Esc` back. Every item on a
+  `:next` says, `Esc` back where the game began (`Cauldron.Client.Start.home/1`). Guide and pages: `↑`/`↓`, `Esc` back. Every item on a
   screen can be clicked instead.
 
   ## Options
@@ -76,7 +76,7 @@ defmodule Cauldron2D.Wx.Client do
   @home 313
   @end_key 312
   @step 0.05
-  @settings [:preset, :sfx, :music, :pointer, :fps]
+  @settings [:preset, :sfx, :music, :voice, :ambience, :pointer, :fps]
   @title_actions [:settings_menu, :guide, :back, :title]
   @lobby_actions [:team, :watch, :settings_menu, :guide, :chat, :back, :title]
   @chat_kept 8
@@ -195,6 +195,8 @@ defmodule Cauldron2D.Wx.Client do
       preset: game.keymaps() |> Enum.map(&elem(&1, 0)) |> List.first(),
       sfx: 0.85,
       music: 0.35,
+      voice: 1.0,
+      ambience: 0.7,
       pointer: true
     }
 
@@ -207,7 +209,14 @@ defmodule Cauldron2D.Wx.Client do
     Stage.with_options(game, Map.merge(defaults, saved))
   rescue
     ArgumentError ->
-      Stage.with_options(game, %{preset: nil, sfx: 0.85, music: 0.35, pointer: true})
+      Stage.with_options(game, %{
+        preset: nil,
+        sfx: 0.85,
+        music: 0.35,
+        voice: 1.0,
+        ambience: 0.7,
+        pointer: true
+      })
   end
 
   defp save_settings(state) do
@@ -235,7 +244,8 @@ defmodule Cauldron2D.Wx.Client do
   def handle_event(_event, state), do: {:noreply, state}
 
   @impl :wx_object
-  def handle_info({:cauldron_wx_text, :key, code}, state), do: {:noreply, key(code, state)}
+  def handle_info({:cauldron_wx_text, :key, code, mods}, state),
+    do: {:noreply, key(code, mods, state)}
 
   def handle_info({:cauldron_wx_text, :action, action}, state),
     do: {:noreply, action(action, state)}
@@ -286,12 +296,16 @@ defmodule Cauldron2D.Wx.Client do
 
   def handle_info(_message, state), do: {:noreply, state}
 
-  defp key(code, %{screen: :title} = state), do: title_key(code, state)
+  defp key(code, mods, %{screen: :title} = state), do: title_key(code, mods, state)
+
+  defp key(code, mods, %{screen: :lobby, chatting: nil} = state),
+    do: lobby_key(code, mods, state)
+
+  defp key(code, _mods, state), do: key(code, state)
 
   defp key(code, %{screen: :lobby, chatting: text} = state) when text != nil,
     do: chat_key(code, state)
 
-  defp key(code, %{screen: :lobby} = state), do: lobby_key(code, state)
   defp key(code, %{screen: :settings} = state), do: settings_key(code, state)
   defp key(code, %{screen: :summary} = state), do: summary_key(code, state)
 
@@ -300,10 +314,10 @@ defmodule Cauldron2D.Wx.Client do
 
   defp key(_code, state), do: state
 
-  defp title_key(@enter, state), do: play(state)
+  defp title_key(@enter, _mods, state), do: play(state)
 
-  defp title_key(code, state) do
-    case client_action(state, code, @title_actions) do
+  defp title_key(code, mods, state) do
+    case client_action(state, {code, mods}, @title_actions) do
       :settings_menu -> to_settings(state, :title)
       :guide -> to_guide(state, :title)
       leave when leave in [:back, :title] -> quit(state)
@@ -311,16 +325,19 @@ defmodule Cauldron2D.Wx.Client do
     end
   end
 
-  defp lobby_key(@down, state), do: select(state, 1)
-  defp lobby_key(@up, state), do: select(state, -1)
-  defp lobby_key(@page_down, state), do: select(state, Screens.window())
-  defp lobby_key(@page_up, state), do: select(state, -Screens.window())
-  defp lobby_key(@home, state), do: select(state, -state.selected)
-  defp lobby_key(@end_key, state), do: select(state, length(state.worlds) - 1 - state.selected)
-  defp lobby_key(@enter, state), do: join_selected(state, team_props(state))
+  defp lobby_key(@down, _mods, state), do: select(state, 1)
+  defp lobby_key(@up, _mods, state), do: select(state, -1)
+  defp lobby_key(@page_down, _mods, state), do: select(state, Screens.window())
+  defp lobby_key(@page_up, _mods, state), do: select(state, -Screens.window())
+  defp lobby_key(@home, _mods, state), do: select(state, -state.selected)
 
-  defp lobby_key(code, state) do
-    case client_action(state, code, @lobby_actions) do
+  defp lobby_key(@end_key, _mods, state),
+    do: select(state, length(state.worlds) - 1 - state.selected)
+
+  defp lobby_key(@enter, _mods, state), do: join_selected(state, team_props(state))
+
+  defp lobby_key(code, mods, state) do
+    case client_action(state, {code, mods}, @lobby_actions) do
       :watch -> join_selected(state, %{spectate: true})
       :team -> cycle_team(state)
       :settings_menu -> to_settings(state, :lobby)
@@ -355,8 +372,8 @@ defmodule Cauldron2D.Wx.Client do
   defp lobby_back(state),
     do: if(Start.lobby_backs_to_title?(state.flow), do: to_title(state), else: quit(state))
 
-  defp client_action(state, code, order),
-    do: ClientKeys.action(state.keys, Keys.input_key(code), order)
+  defp client_action(state, {code, mods}, order),
+    do: ClientKeys.action(state.keys, Keys.input_key(code), mods, order)
 
   defp settings_key(code, state) do
     case code do
@@ -502,9 +519,11 @@ defmodule Cauldron2D.Wx.Client do
     |> opened_front()
   end
 
-  defp to_lobby(%{flow: {:play, _id, _opts}} = state), do: to_title(state)
+  defp to_lobby(%{flow: flow} = state) do
+    if Start.lobby?(flow), do: lobbied(state), else: to_title(state)
+  end
 
-  defp to_lobby(state),
+  defp lobbied(state),
     do:
       state
       |> leave_world()
@@ -629,6 +648,7 @@ defmodule Cauldron2D.Wx.Client do
       )
 
     View.levels(state.play, state.settings.sfx, state.settings.music)
+    View.bus_levels(state.play, bus_levels(state.settings))
     View.configure(state.play, Map.take(state.settings, [:pointer, :fps]))
     %{state | chosen: world, status: ""} |> show_play()
   end
@@ -719,11 +739,23 @@ defmodule Cauldron2D.Wx.Client do
   defp step_setting(state, index, delta) do
     settings =
       case Enum.at(@settings, index) do
-        :preset -> %{state.settings | preset: next_preset(state, delta)}
-        :sfx -> %{state.settings | sfx: clamp(state.settings.sfx + delta * @step)}
-        :music -> %{state.settings | music: clamp(state.settings.music + delta * @step)}
-        :pointer -> %{state.settings | pointer: not state.settings.pointer}
-        :fps -> Map.put(state.settings, :fps, next_rate(state, delta))
+        :preset ->
+          %{state.settings | preset: next_preset(state, delta)}
+
+        :sfx ->
+          %{state.settings | sfx: clamp(state.settings.sfx + delta * @step)}
+
+        :music ->
+          %{state.settings | music: clamp(state.settings.music + delta * @step)}
+
+        bus when bus in [:voice, :ambience] ->
+          Map.update(state.settings, bus, 1.0, &clamp(&1 + delta * @step))
+
+        :pointer ->
+          %{state.settings | pointer: not state.settings.pointer}
+
+        :fps ->
+          Map.put(state.settings, :fps, next_rate(state, delta))
       end
 
     state = %{state | settings: settings, setting: index} |> save_settings() |> apply_settings()
@@ -744,8 +776,12 @@ defmodule Cauldron2D.Wx.Client do
 
   defp clamp(value), do: value |> max(0.0) |> min(1.0) |> Float.round(2)
 
+  defp bus_levels(settings),
+    do: %{voice: Map.get(settings, :voice, 1.0), ambience: Map.get(settings, :ambience, 0.7)}
+
   defp apply_settings(state) do
     View.levels(state.play, state.settings.sfx, state.settings.music)
+    View.bus_levels(state.play, bus_levels(state.settings))
     View.configure(state.play, Map.take(state.settings, [:preset, :pointer, :fps]))
     state
   end

@@ -1,6 +1,6 @@
 defmodule Cauldron3D.Frame do
   @moduledoc """
-  A rendered picture, rows top to bottom: indexed colour, one byte per pixel, or RGBA,
+  A rendered picture, rows top to bottom: indexed color, one byte per pixel, or RGBA,
   four.
 
       frame = Cauldron3D.Render.draw(view, polygons)
@@ -19,13 +19,13 @@ defmodule Cauldron3D.Frame do
           format: :indexed | :rgba
         }
 
-  @doc "A frame of one colour."
+  @doc "A frame of one color."
   @spec new(pos_integer(), pos_integer(), byte()) :: t()
-  def new(width, height, colour \\ 0),
+  def new(width, height, color \\ 0),
     do: %__MODULE__{
       width: width,
       height: height,
-      pixels: :binary.copy(<<colour>>, width * height)
+      pixels: :binary.copy(<<color>>, width * height)
     }
 
   @doc "The frame as RGBA bytes: an indexed frame through `palette`, 768 bytes of red, green and blue."
@@ -33,8 +33,8 @@ defmodule Cauldron3D.Frame do
   def rgba(%__MODULE__{format: :rgba, pixels: pixels}, _palette), do: pixels
 
   def rgba(%__MODULE__{pixels: pixels}, palette) when byte_size(palette) == 768 do
-    colours = for <<r, g, b <- palette>>, do: <<r, g, b, 255>>
-    table = List.to_tuple(colours)
+    colors = for <<r, g, b <- palette>>, do: <<r, g, b, 255>>
+    table = List.to_tuple(colors)
     for <<index <- pixels>>, into: <<>>, do: elem(table, index)
   end
 
@@ -49,7 +49,7 @@ defmodule Cauldron3D.Frame do
   end
 
   @doc """
-  `overlay` drawn over `frame` with its top left at `{x, y}`, its pixels of colour
+  `overlay` drawn over `frame` with its top left at `{x, y}`, its pixels of color
   `clear` left out; the parts outside the frame are cut off. A `Cauldron3D.Texture`
   serves as an overlay too. On an RGBA frame the overlay is RGBA too, laid over by its
   alpha, and `clear` is not used.

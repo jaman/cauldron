@@ -6,7 +6,7 @@ defmodule Cauldron2D.Easel.Drafter.CanvasTest do
 
   defp bg(strip, column), do: strip.segments |> Enum.at(column) |> Map.get(:style) |> Map.get(:bg)
 
-  test "each pixel is a block of cells in its colour, transparent ones a checkerboard" do
+  test "each pixel is a block of cells in its color, transparent ones a checkerboard" do
     easel = Easel.new(2, 2, palette: [{"R", :red}]) |> Easel.paint({1, 0}, "R")
     state = Canvas.mount(%{easel: easel, zoom: 4, id: :canvas})
     strips = Canvas.render(state, %{x: 0, y: 0, width: 8, height: 4})

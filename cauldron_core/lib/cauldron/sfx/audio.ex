@@ -21,7 +21,7 @@ defmodule Cauldron.SFX.Audio do
     |> parts()
     |> Enum.map(fn {at, voice} -> {at, Rendered.fetch(voice, @rate)} end)
     |> mix()
-    |> Mixer.centre()
+    |> Mixer.center()
     |> Wav.encode(rate: @rate, channels: 2)
   end
 

@@ -45,17 +45,17 @@ the new art on its next frame.
 
 | Module | What it does |
 |---|---|
-| `Cauldron2D.Easel` | Holds one picture being edited. It paints, draws lines and rectangles, fills and erases. It flips, rotates and shifts frames. It adds, sets, renames and removes palette colours. It adds, duplicates, deletes, moves and selects frames, and sets their rate. It undoes and redoes. `derive/3` makes a new picture from a `Linocut.Derive` line. It reads and writes `.pic` and `.png`. |
-| `Cauldron2D.Easel.Project` | Works on an art directory. It lists the arts, and loads, saves, creates and clones them. It derives an art from another by a line in the manifest, `atlas.txt`. The manifest also holds each art's glyph, colour and rate. `install/2` installs the directory as an atlas. |
-| `Cauldron2D.Easel.View` | Turns an easel into what a browser canvas draws. That is the frame in hand as CSS colours, the onion-skin frame, the palette, and the frame count and rate. The LiveView and Livebook editors send it to their scripts. |
+| `Cauldron2D.Easel` | Holds one picture being edited. It paints, draws lines and rectangles, fills and erases. It flips, rotates and shifts frames. It adds, sets, renames and removes palette colors. It adds, duplicates, deletes, moves and selects frames, and sets their rate. It undoes and redoes. `derive/3` makes a new picture from a `Linocut.Derive` line. It reads and writes `.pic` and `.png`. |
+| `Cauldron2D.Easel.Project` | Works on an art directory. It lists the arts, and loads, saves, creates and clones them. It derives an art from another by a line in the manifest, `atlas.txt`. The manifest also holds each art's glyph, color and rate. `install/2` installs the directory as an atlas. |
+| `Cauldron2D.Easel.View` | Turns an easel into what a browser canvas draws. That is the frame in hand as CSS colors, the onion-skin frame, the palette, and the frame count and rate. The LiveView and Livebook editors send it to their scripts. |
 | `Cauldron2D.Easel.Sectors` | Holds a sector map being edited. You draw rooms as polygons on a grid. Rooms that share an edge are joined. Each room and wall has its own heights, pictures and light. Edits can be undone. `to_map/2` gives the `Cauldron2D.Sectors` map a game plays. |
 | `Cauldron2D.Easel.SectorArt` | Gives pictures for previewing a sector map that has no game art yet. The palette is sixteen hues in sixteen shades. The wall, floor and ceiling textures are drawn from it. They come as a `Cauldron2D.Sectors.Pictures` set. |
 
 The document is what a `.pic` file holds ([`Linocut.Pic`](https://hexdocs.pm/linocut)). It is palette
 lines, a blank line, and then the frames separated by `---`. An edit changes a key in a
-grid. A recolouring changes one palette line. A key is one character, and `.` is
+grid. A recoloring changes one palette line. A key is one character, and `.` is
 transparent. A `.png` holds the frames side by side. Reading one gives every distinct
-colour its own key. There are ninety keys, so a `.png` with more colours is refused.
+color its own key. There are ninety keys, so a `.png` with more colors is refused.
 
 ## How it fits
 

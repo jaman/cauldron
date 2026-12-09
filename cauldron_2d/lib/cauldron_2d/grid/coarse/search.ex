@@ -5,7 +5,7 @@ defmodule Cauldron2D.Grid.Coarse.Search do
 
       Search.run(start, &(&1 == goal), fn node -> [{next, cost}] end, fn node -> estimate end)
 
-  `arrived?` says a node ends the search, `steps` gives each node's neighbours with the
+  `arrived?` says a node ends the search, `steps` gives each node's neighbors with the
   cost of stepping to them (positive), and `estimate` the least cost still to go from a
   node, never more than the true cost. The result is the cheapest way as its nodes, the
   start first and the node arrived at last, or `:none` when no node reachable arrives.

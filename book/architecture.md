@@ -18,7 +18,7 @@ front end is its own package, and all of them take the same client module.
 | `cauldron_3d_formats` | Quake, glTF and VRM readers | `cauldron_3d` |
 
 One rule holds the table together: **`cauldron_core` never depends on a way of drawing.**
-It names no atlas, pixel, projection or RGB. Where it needs one it calls a behaviour, and
+It names no atlas, pixel, projection or RGB. Where it needs one it calls a behavior, and
 the package that draws supplies the implementation. A game written for the terminal
 therefore runs in a browser with neither its world nor its client module changing.
 
@@ -27,7 +27,7 @@ therefore runs in a browser with neither its world nor its client module changin
 A game is two modules. The world holds state and rules; the client says how that state
 looks.
 
-`Cauldron.Game` is the world behaviour: `init/1`, `join/3`, `leave/2`, `handle_input/3`,
+`Cauldron.Game` is the world behavior: `init/1`, `join/3`, `leave/2`, `handle_input/3`,
 `step/2`, `view/2`, `drain_events/1`, and optionally `export/1`, `restore/1`, `checksum/1`
 and `input_delay/1`. Every callback is pure — no process, no clock, no drawing.
 `Cauldron.World` owns the process and the clock and calls the module.
@@ -53,7 +53,7 @@ Every front end takes the same path from a key press to a pixel.
    player, so each player gets their own view.
 3. **The view becomes a scene.** `scene/2` turns the view into the plain map a front end
    draws; `hud/1` turns it into rows of runs.
-4. **The view behaviour** turns a look into drawing props: `look/1`, `props/4`, `zoom/1`,
+4. **The view behavior** turns a look into drawing props: `look/1`, `props/4`, `zoom/1`,
    `turn/2`, `steered/2` and the rest. `cauldron_2d` implements it as
    `Cauldron2D.Client.View`.
 5. **The front end draws.** A terminal draws glyphs or pixels, a browser a canvas, a
@@ -65,7 +65,7 @@ Every front end takes the same path from a key press to a pixel.
 looks like; the drawer does.
 
 `Cauldron.Net.Drawer` is what a front end implements to put its frames on the wire:
-`open/2`, `changed/3`, `pane/2`, `draw/2`, `world_at/3`, `close/2`, `colour/1`, `local/2`,
+`open/2`, `changed/3`, `pane/2`, `draw/2`, `world_at/3`, `close/2`, `color/1`, `local/2`,
 `reader/1`, `read/4`, `remote/2`, `browser/0`. `Cauldron2D.Net.Drawer` is the 2D one.
 `Cauldron.Net.Session` names a drawer and asks it for pushes.
 
@@ -75,7 +75,7 @@ policy are in `cauldron_net`; what a 2D frame is on the wire, the pages and the 
 
 ## The 3D seam
 
-`Cauldron3D.Scene.Target` is a protocol rather than a behaviour: a scene is uploaded to
+`Cauldron3D.Scene.Target` is a protocol rather than a behavior: a scene is uploaded to
 whatever implements it. `CauldronGPU` implements it on a card, `CauldronGPU.Host` in its
 own process, `Cauldron3D.Net.Scene` in a browser, and `Cauldron3D.Scene.Software` on the
 CPU where `cauldron_3d` is loaded.

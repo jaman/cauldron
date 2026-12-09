@@ -10,7 +10,8 @@ defmodule Cauldron.Client.Keys do
       #=> :projection
 
   `title` leaves the lobby for the title screen and quits from the title; `leave_world` leaves
-  a world for the lobby. A game that must not lose its world to a stray key binds `leave_world`
+  a world for the lobby. Both are `Ctrl+Q` by default, so a game is free to put `q` on a
+  turn or a move. A game that must not lose its world to a stray key binds `leave_world`
   to `nil` (`back` still leaves it).
 
   An action whose key is `nil` is unbound. `{:look, key}` actions flip the boolean
@@ -24,8 +25,8 @@ defmodule Cauldron.Client.Keys do
 
   @defaults %{
     back: :escape,
-    title: :q,
-    leave_world: :q,
+    title: {:q, [:ctrl]},
+    leave_world: {:q, [:ctrl]},
     settings: :tab,
     menu: nil,
     settings_menu: :s,

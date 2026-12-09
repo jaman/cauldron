@@ -10,7 +10,7 @@ defmodule CauldronNative.Widget do
   `text/2`, `label/2`, `icon/2`, `image/2` (of the app's catalog), `gauge/2`, `vstack/2`,
   `hstack/2`, `zstack/2`, `spacer/1`, `divider/1` and `progress/1`, with the `font`,
   `foreground`, `bold`, `padding`, `frame`, `gradient` (the widget's background, on its
-  outermost control) and `tint` (a gauge's colour) modifiers. Icons take their
+  outermost control) and `tint` (a gauge's color) modifiers. Icons take their
   `ios:` and `android:` names as `CauldronNative.UI.icon/2` does; Android draws the
   Material icon tinted with the widget's theme.
 

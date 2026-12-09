@@ -5,7 +5,7 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
     heights, lights flicker, switches and animated pictures change what sides and flats
     show. Each sector is one mesh and one instance — its floors, ceilings and the walls
     facing into it — and `update/5` rebuilds only the sectors that changed and their
-    neighbours. Each sector's light level is held in a lightmap with a row per sector
+    neighbors. Each sector's light level is held in a lightmap with a row per sector
     (`Cauldron3D.Scene.Sectors.Live.Lightmap`), put again whenever a light changes, and turned
     into light falling with distance by a light table
     (`Cauldron3D.Scene.Sectors.Live.LightTable`) the caller puts in its environment with
@@ -37,7 +37,7 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
       * `:sky` — picture id of the sky, default none
       * `:sky_flats` — picture ids that mark a sky ceiling, default `[]`
       * `:first_id` — the first instance id, default `1`
-      * `:scale` — metres per map unit, default `1 / 32`
+      * `:scale` — meters per map unit, default `1 / 32`
       * `:light` — the options of `Cauldron2D.Sectors.Light` the light table follows,
         default `[]`
 
@@ -163,7 +163,7 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
     end
 
     @doc """
-    The light table and its reach in metres, for the environment's `light_table`; `nil`
+    The light table and its reach in meters, for the environment's `light_table`; `nil`
     before the first `update/5`.
     """
     @spec light_table(t()) :: {Handle.t(), float()} | nil
@@ -226,12 +226,12 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
           {faces, live}
 
         :error ->
-          {colours, pictures} = Pictures.colours(live.pictures, table)
+          {colors, pictures} = Pictures.colors(live.pictures, table)
           picture = elem(pictures.set.pictures, live.sky)
 
           faces =
             picture
-            |> SkyBox.faces(colours, stretch, @sky_face)
+            |> SkyBox.faces(colors, stretch, @sky_face)
             |> Map.new(fn {face, texture} -> {face, Target.texture(target, texture)} end)
 
           {faces,
@@ -250,7 +250,7 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
       moved = changed_sectors(live.sectors, sectors)
 
       moved
-      |> Enum.reduce(moved, &MapSet.union(&2, Geometry.neighbours(live.geometry, &1)))
+      |> Enum.reduce(moved, &MapSet.union(&2, Geometry.neighbors(live.geometry, &1)))
       |> MapSet.union(changed_sides(live.sides, sides))
     end
 

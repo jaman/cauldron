@@ -5,7 +5,7 @@ defmodule Mix.Tasks.Linocut.Join do
   Read several pictures of the same subject, clear their backgrounds, line them up on one
   canvas and write them as the frames of one `.pic`.
 
-      mix linocut.join --out art/runner.pic --size 22x36 --colours 10 \\
+      mix linocut.join --out art/runner.pic --size 22x36 --colors 10 \\
         pose1.png pose2.png pose3.png pose4.png
 
   Each picture is cropped to what it holds, then every frame is stood on the same floor
@@ -15,11 +15,11 @@ defmodule Mix.Tasks.Linocut.Join do
   ## Options
 
     * `--out` — where to write the `.pic`, required
-    * `--key` — the background colour to clear, as `#rrggbb` or `corner` for the top-left
-      pixel's colour. Default `corner`
-    * `--tolerance` — how far from `--key` a colour may be and still be cleared. Default `40`
+    * `--key` — the background color to clear, as `#rrggbb` or `corner` for the top-left
+      pixel's color. Default `corner`
+    * `--tolerance` — how far from `--key` a color may be and still be cleared. Default `40`
     * `--size` — `WIDTHxHEIGHT` to draw each frame at. Default the frames' own size
-    * `--colours` — how many colours the shared palette may hold. Default `16`
+    * `--colors` — how many colors the shared palette may hold. Default `16`
     * `--alpha` — the alpha at or above which a pixel counts as opaque. Default `128`
     * `--anchor` — the fraction of a frame's height, from the top, whose middle the frames
       are lined up by. Default `0.35`
@@ -36,7 +36,7 @@ defmodule Mix.Tasks.Linocut.Join do
     key: :string,
     tolerance: :integer,
     size: :string,
-    colours: :integer,
+    colors: :integer,
     alpha: :integer,
     anchor: :float,
     nearest: :boolean
@@ -60,7 +60,7 @@ defmodule Mix.Tasks.Linocut.Join do
       |> Enum.map(&sized(&1, Keyword.get(opts, :size), Keyword.get(opts, :nearest, false)))
 
     File.mkdir_p!(Path.dirname(out))
-    File.write!(out, Frames.to_pic(frames, Keyword.get(opts, :colours, 16), alpha))
+    File.write!(out, Frames.to_pic(frames, Keyword.get(opts, :colors, 16), alpha))
 
     {width, height} = Raster.dimensions(hd(frames))
     Mix.shell().info("#{out}: #{length(frames)} frames of #{width}x#{height}")

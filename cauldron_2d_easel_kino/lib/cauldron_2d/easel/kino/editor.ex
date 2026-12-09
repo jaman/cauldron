@@ -8,7 +8,7 @@ defmodule Cauldron2D.Easel.Kino.Editor do
 
       Cauldron2D.Easel.Kino.Editor.easel(editor)
 
-  The pointer paints with the tool chosen; a colour is added from the colour input,
+  The pointer paints with the tool chosen; a color is added from the color input,
   changed by choosing it and using the input again; the frames are added, copied and
   dropped from their row; undo and redo walk the history. **save** writes the `.pic`
   the cell was opened from, or `:save`; with `:atlas` and `:tile` it then installs the
@@ -94,14 +94,14 @@ defmodule Cauldron2D.Easel.Kino.Editor do
   def handle_event("frame", %{"index" => index}, ctx),
     do: {:noreply, change(ctx, &Easel.select_frame(&1, index))}
 
-  def handle_event("add_colour", %{"colour" => colour}, ctx),
-    do: {:noreply, add_colour(ctx, colour)}
+  def handle_event("add_color", %{"color" => color}, ctx),
+    do: {:noreply, add_color(ctx, color)}
 
-  def handle_event("set_colour", %{"colour" => colour}, %{assigns: %{key: key}} = ctx)
-      when key != nil, do: {:noreply, change(ctx, &Easel.set_colour(&1, key, colour))}
+  def handle_event("set_color", %{"color" => color}, %{assigns: %{key: key}} = ctx)
+      when key != nil, do: {:noreply, change(ctx, &Easel.set_color(&1, key, color))}
 
-  def handle_event("remove_colour", _payload, %{assigns: %{key: key}} = ctx) when key != nil,
-    do: {:noreply, change(ctx, &Easel.remove_colour(&1, key))}
+  def handle_event("remove_color", _payload, %{assigns: %{key: key}} = ctx) when key != nil,
+    do: {:noreply, change(ctx, &Easel.remove_color(&1, key))}
 
   def handle_event("fps", %{"fps" => fps}, ctx) when is_integer(fps) and fps > 0,
     do: {:noreply, change(ctx, &Easel.set_fps(&1, fps))}
@@ -175,7 +175,7 @@ defmodule Cauldron2D.Easel.Kino.Editor do
   defp painted(ctx, point, :end), do: ctx |> stroke(point) |> assign(anchor: nil, preview: nil)
 
   defp stroke(%{assigns: %{key: nil, tool: tool}} = ctx, _point) when tool != :eraser,
-    do: assign(ctx, status: "no colour chosen")
+    do: assign(ctx, status: "no color chosen")
 
   defp stroke(%{assigns: %{tool: :brush} = a} = ctx, point),
     do: assign(ctx, easel: Easel.paint(a.easel, point, a.key))
@@ -200,15 +200,15 @@ defmodule Cauldron2D.Easel.Kino.Editor do
 
   defp stroke(ctx, _point), do: ctx
 
-  defp add_colour(ctx, colour) do
+  defp add_color(ctx, color) do
     case Enum.find(@free_keys, &(&1 not in Easel.keys(ctx.assigns.easel))) do
       nil ->
-        ctx |> assign(status: "no key left for another colour") |> broadcast()
+        ctx |> assign(status: "no key left for another color") |> broadcast()
 
       key ->
         ctx
         |> assign(key: key, status: "added #{key}")
-        |> change(&Easel.add_colour(&1, key, colour))
+        |> change(&Easel.add_color(&1, key, color))
     end
   end
 
@@ -260,8 +260,8 @@ defmodule Cauldron2D.Easel.Kino.Editor do
           <canvas></canvas>
           <div class="row palette"></div>
           <div class="row">
-            <label>colour <input type="color" class="colour" value="#ffffff"></label>
-            <button class="add">add colour</button>
+            <label>color <input type="color" class="color" value="#ffffff"></label>
+            <button class="add">add color</button>
             <button class="set">set chosen</button>
             <button class="remove">remove chosen</button>
           </div>
@@ -314,9 +314,9 @@ defmodule Cauldron2D.Easel.Kino.Editor do
       canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
       root.querySelectorAll("button[data-event]").forEach((b) => b.addEventListener("click", () => ctx.pushEvent(b.dataset.event, {})));
-      root.querySelector(".add").addEventListener("click", () => ctx.pushEvent("add_colour", {colour: root.querySelector(".colour").value}));
-      root.querySelector(".set").addEventListener("click", () => ctx.pushEvent("set_colour", {colour: root.querySelector(".colour").value}));
-      root.querySelector(".remove").addEventListener("click", () => ctx.pushEvent("remove_colour", {}));
+      root.querySelector(".add").addEventListener("click", () => ctx.pushEvent("add_color", {color: root.querySelector(".color").value}));
+      root.querySelector(".set").addEventListener("click", () => ctx.pushEvent("set_color", {color: root.querySelector(".color").value}));
+      root.querySelector(".remove").addEventListener("click", () => ctx.pushEvent("remove_color", {}));
       root.querySelector(".fps").addEventListener("change", (e) => ctx.pushEvent("fps", {fps: parseInt(e.target.value, 10) || 8}));
       root.querySelector(".play").addEventListener("click", () => {
         if (playing) { clearInterval(playing); playing = null; shown = 0; root.querySelector(".play").classList.remove("on"); ctx.pushEvent("frame", {index: frame.frame}); draw(); return; }
@@ -336,8 +336,8 @@ defmodule Cauldron2D.Easel.Kino.Editor do
           context.fillRect(x * zoom, y * zoom, zoom, zoom);
           const ghost = frame.ghost && frame.ghost[y][x];
           if (ghost) { context.globalAlpha = 0.35; context.fillStyle = ghost; context.fillRect(x * zoom, y * zoom, zoom, zoom); context.globalAlpha = 1; }
-          const colour = frame.pixels[y][x];
-          if (colour) { context.fillStyle = colour; context.fillRect(x * zoom, y * zoom, zoom, zoom); }
+          const color = frame.pixels[y][x];
+          if (color) { context.fillStyle = color; context.fillRect(x * zoom, y * zoom, zoom, zoom); }
         }
         if (zoom >= 8) {
           context.strokeStyle = "rgba(0,0,0,0.25)";
@@ -357,7 +357,7 @@ defmodule Cauldron2D.Easel.Kino.Editor do
           tools.appendChild(b);
         });
         const palette = root.querySelector(".palette");
-        palette.innerHTML = frame.palette.length ? "" : '<span class="dim">no colours yet: pick one below and add it</span>';
+        palette.innerHTML = frame.palette.length ? "" : '<span class="dim">no colors yet: pick one below and add it</span>';
         frame.palette.forEach((entry) => {
           const b = document.createElement("button");
           b.innerHTML = `<i class="swatch" style="background:${entry.css}"></i>${entry.key}`;

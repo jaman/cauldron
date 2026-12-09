@@ -4,7 +4,7 @@ defmodule Vale.Figure do
   in by `mix vale.figure`.
 
     * `load/1` — what the world needs to pose it: its rig, its clips by name, how many
-      skins it has and the scale and lift that stand it `:height` metres tall (default
+      skins it has and the scale and lift that stand it `:height` meters tall (default
       0.9) with its feet on the ground
     * `upload/2` — puts it in a `Cauldron3D.Scene.Target`, answering
       `%{skins: [{id, skin}], instances: %{id => instance}, handles: handles}`
@@ -52,7 +52,7 @@ defmodule Vale.Figure do
   @spec file(atom()) :: Path.t()
   def file(name), do: Path.join(folder(), "#{name}.glb")
 
-  @doc "The figure's rig and clips. Option `:height` is how tall it stands, in metres."
+  @doc "The figure's rig and clips. Option `:height` is how tall it stands, in meters."
   @spec load(keyword()) :: {:ok, t()} | {:error, term()}
   def load(opts \\ []) do
     with {:ok, document} <- document(),

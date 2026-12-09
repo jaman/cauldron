@@ -67,7 +67,8 @@ defmodule Cauldron.Client.Stage do
           pan: {float(), float()},
           subject: term(),
           pointer: {float(), float()} | nil,
-          turning?: boolean()
+          turning?: boolean(),
+          held_turns: [:turn_left | :turn_right]
         }
 
   @enforce_keys [:game, :look, :keys, :zoom, :settings]
@@ -86,7 +87,8 @@ defmodule Cauldron.Client.Stage do
     pan: {0.0, 0.0},
     subject: nil,
     pointer: nil,
-    turning?: false
+    turning?: false,
+    held_turns: []
   ]
 
   @play_actions [
@@ -168,15 +170,15 @@ defmodule Cauldron.Client.Stage do
 
   @doc """
   The view moved by `{dx, dy}` tiles, for a player watching a world: the focus drawn
-  from then on is the scene's moved that far, until `recentre/1` or the scene's
+  from then on is the scene's moved that far, until `recenter/1` or the scene's
   `:subject` changes.
   """
   @spec pan_by(t(), {number(), number()}) :: t()
   def pan_by(%{pan: {px, py}} = stage, {dx, dy}), do: %{stage | pan: {px + dx, py + dy}}
 
   @doc "The view back on the scene's focus."
-  @spec recentre(t()) :: t()
-  def recentre(stage), do: %{stage | pan: {0.0, 0.0}}
+  @spec recenter(t()) :: t()
+  def recenter(stage), do: %{stage | pan: {0.0, 0.0}}
 
   @doc """
   What the player's input to the world carries besides what they hold and aim at:
@@ -239,12 +241,41 @@ defmodule Cauldron.Client.Stage do
     end
   end
 
-  @doc "Whether a key pressed now goes to the stage — the game's open menu, or one of the client's own keys — rather than to the game's actions."
-  @spec takes_key?(t(), atom()) :: boolean()
-  def takes_key?(%{menu: menu}, _key) when menu != nil, do: true
+  @doc """
+  A key let go: a turn key held to turn the look for as long as it is held
+  (`c:Cauldron.Client.View.turns_while_held?/1`) stops turning it.
+  """
+  @spec key_up(t(), atom()) :: t()
+  def key_up(stage, key) do
+    case Keys.action(stage.keys, key, [], [:turn_left, :turn_right]) do
+      nil -> stage
+      turn -> %{stage | held_turns: List.delete(stage.held_turns, turn)}
+    end
+  end
 
-  def takes_key?(stage, key),
-    do: Keys.action(stage.keys, key, @play_actions ++ Keys.look_actions(stage.keys)) != nil
+  @doc """
+  The stage `seconds` on: the look turned for the turn keys held, none while the game's
+  menu is open. Answers whether the look turned.
+  """
+  @spec held(t(), number()) :: {t(), boolean()}
+  def held(%{held_turns: []} = stage, _seconds), do: {stage, false}
+  def held(%{menu: menu} = stage, _seconds) when menu != nil, do: {stage, false}
+
+  def held(stage, seconds) do
+    case Enum.count(stage.held_turns, &(&1 == :turn_right)) -
+           Enum.count(stage.held_turns, &(&1 == :turn_left)) do
+      0 -> {stage, false}
+      direction -> {%{stage | look: view(stage).held_turn(stage.look, direction, seconds)}, true}
+    end
+  end
+
+  @doc "Whether a key pressed now goes to the stage — the game's open menu, or one of the client's own keys — rather than to the game's actions."
+  @spec takes_key?(t(), atom(), [atom()]) :: boolean()
+  def takes_key?(stage, key, mods \\ [])
+  def takes_key?(%{menu: menu}, _key, _mods) when menu != nil, do: true
+
+  def takes_key?(stage, key, mods),
+    do: Keys.action(stage.keys, key, mods, @play_actions ++ Keys.look_actions(stage.keys)) != nil
 
   @doc "A mouse press or wheel notch, as `Cauldron.Input` events carry it: to the open menu; otherwise a wheel notch zooms, unless the game binds the wheel."
   @spec mouse(t(), map()) :: {t(), [effect()]}
@@ -361,9 +392,16 @@ defmodule Cauldron.Client.Stage do
 
   defp act(stage, :pause), do: {stage, [:toggle_pause]}
   defp act(stage, :talk), do: if(chat?(stage.game), do: {stage, [:talk]}, else: {stage, []})
-  defp act(stage, :projection), do: redrawn(%{stage | look: view(stage).cycle(stage.look)})
-  defp act(stage, :turn_left), do: redrawn(%{stage | look: view(stage).turn(stage.look, -1)})
-  defp act(stage, :turn_right), do: redrawn(%{stage | look: view(stage).turn(stage.look, 1)})
+
+  defp act(stage, :projection),
+    do: redrawn(%{stage | look: view(stage).cycle(stage.look), held_turns: []})
+
+  defp act(stage, turn) when turn in [:turn_left, :turn_right] do
+    if view(stage).turns_while_held?(stage.look),
+      do: {%{stage | held_turns: Enum.uniq([turn | stage.held_turns])}, []},
+      else: redrawn(%{stage | look: view(stage).turn(stage.look, turn_step(turn))})
+  end
+
   defp act(stage, :tilt_up), do: redrawn(%{stage | look: view(stage).tilt(stage.look, 1)})
   defp act(stage, :tilt_down), do: redrawn(%{stage | look: view(stage).tilt(stage.look, -1)})
   defp act(stage, :zoom_in), do: redrawn(zoom_step(stage, 1))
@@ -380,6 +418,9 @@ defmodule Cauldron.Client.Stage do
     do: redrawn(%{stage | look: Map.update(stage.look, key, true, &(not &1))})
 
   defp redrawn(stage), do: {stage, [:redraw]}
+
+  defp turn_step(:turn_left), do: -1
+  defp turn_step(:turn_right), do: 1
 
   @doc "Whether `game` carries a chat: its `chat?/0`, `true` without one."
   @spec chat?(module()) :: boolean()

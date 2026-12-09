@@ -1,5 +1,23 @@
 # Changelog
 
+## [Unreleased]
+
+- The end of a round names where `Esc` goes for the game's flow (lobby, title or quit); `Cauldron2D.Drafter.Client.home/1` follows `Cauldron.Client.Start.home/1`.
+- `Cauldron2D.Drafter.Surface` takes `:lighting` and `:reveal`, as `Cauldron2D.Draw` does; text mode lights its glyphs, and a lit pane is sent as a picture a frame rather than as stored tiles.
+- `Ctrl+Q` leaves a world, the lobby and the title, as `Esc` does; `q` is the game's.
+- A sixel picture is resampled to the pixels of the cells it covers when the terminal tells its cell size; voice and ambience levels in the settings.
+
+### Added
+
+- The settings screen offers the game's options (`options_offered/0`) after its actions; leaving it seats or unseats local seats when they change how many play.
+
+### Changed
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron2D.Drafter.Client.Sprites.colour/1` is `color/1`.
+  - The `:colour` and `:colours` options are `:color` and `:colors`.
+  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+
 ## [0.4.0]
 
 - `Cauldron2D.Drafter.Test`: a game's terminal client run in a test, `start/2` registering the surface widget itself.

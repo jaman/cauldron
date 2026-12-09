@@ -6,7 +6,7 @@ defmodule Cauldron3D.Scene.Scatter do
 
   `placements` holds 32 bytes a place, little-endian 32-bit floats: the position
   `x y z`, a scale, and a rotation quaternion `x y z w`, in the instance's own space.
-  `centre` and `radius` are a sphere holding every position, which the renderer culls
+  `center` and `radius` are a sphere holding every position, which the renderer culls
   by.
 
       scatter = Cauldron3D.Scene.Scatter.upright([{{4.0, 0.0, 2.0}, 1.2, 0.7}, {{9.5, 0.3, 6.0}, 0.9, 2.1}])
@@ -19,22 +19,22 @@ defmodule Cauldron3D.Scene.Scatter do
   @type t :: %__MODULE__{
           placements: binary(),
           count: non_neg_integer(),
-          centre: vec(),
+          center: vec(),
           radius: float()
         }
 
-  @enforce_keys [:placements, :count, :centre, :radius]
-  defstruct [:placements, :count, :centre, :radius]
+  @enforce_keys [:placements, :count, :center, :radius]
+  defstruct [:placements, :count, :center, :radius]
 
   @doc "A scatter of `places`, each `{position, scale, rotation}` with `rotation` a quaternion."
   @spec new([{vec(), number(), quat()}]) :: t()
   def new(places) do
-    {centre, radius} = bounds(Enum.map(places, &elem(&1, 0)))
+    {center, radius} = bounds(Enum.map(places, &elem(&1, 0)))
 
     %__MODULE__{
       placements: for(place <- places, into: <<>>, do: packed(place)),
       count: length(places),
-      centre: centre,
+      center: center,
       radius: radius
     }
   end
@@ -64,8 +64,8 @@ defmodule Cauldron3D.Scene.Scatter do
 
     {lx, ly, lz} = low
     {hx, hy, hz} = high
-    centre = {(lx + hx) / 2, (ly + hy) / 2, (lz + hz) / 2}
-    {cx, cy, cz} = centre
-    {centre, :math.sqrt((hx - cx) * (hx - cx) + (hy - cy) * (hy - cy) + (hz - cz) * (hz - cz))}
+    center = {(lx + hx) / 2, (ly + hy) / 2, (lz + hz) / 2}
+    {cx, cy, cz} = center
+    {center, :math.sqrt((hx - cx) * (hx - cx) + (hy - cy) * (hy - cy) + (hz - cz) * (hz - cz))}
   end
 end

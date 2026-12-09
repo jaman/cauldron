@@ -15,21 +15,21 @@ defmodule Cauldron2D.Easel.Drafter do
   `?` shows every key on screen, from any screen.
 
   Arts: `↑`/`↓` choose, `Enter` open, `n` new (a name is asked for), `D` derive an art
-  from the one chosen (`name = from ART; colour K #rrggbb; flip h ...`, the line as
+  from the one chosen (`name = from ART; color K #rrggbb; flip h ...`, the line as
   `Linocut.Derive` reads it; the name alone derives it unchanged), `y` clone it as a
   picture of its own, `q` quit. A derived art opens for looking; it is changed by its
   line, or cloned.
-  Editing: the pointer paints with the tool in hand, and every tool, colour and frame
+  Editing: the pointer paints with the tool in hand, and every tool, color and frame
   in the side panel is a button. `b` brush, `l` line, `r` rectangle, `R` filled
-  rectangle, `f` fill, `e` eraser, `i` eyedropper (the next press takes the colour
-  under it); `1`–`9` and `0` pick a palette colour, `[`/`]` the one before or after.
-  `c` opens the colour picker — a chart of hues and greys with the palette under it —
-  and adds the colour chosen under the next free key; `C` opens it for the colour in
-  hand; `#` asks for a colour typed as `#rrggbb` instead; `k` renames the key in hand,
+  rectangle, `f` fill, `e` eraser, `i` eyedropper (the next press takes the color
+  under it); `1`–`9` and `0` pick a palette color, `[`/`]` the one before or after.
+  `c` opens the color picker — a chart of hues and grays with the palette under it —
+  and adds the color chosen under the next free key; `C` opens it for the color in
+  hand; `#` asks for a color typed as `#rrggbb` instead; `k` renames the key in hand,
   `K` removes it. `h`/`v` flip, `t`/`T` turn, arrows shift the frame. `,`/`.` frame
   before or after, `a` adds a frame, `d` duplicates it, `x` drops it, `<`/`>` move it,
   `o` onion skin, `p` plays and stops, `+`/`-` rate, `z` zoom. `u` undoes, `U` redoes.
-  `g` sets the glyph and colour the text renderer draws (`glyph #rrggbb` is asked for).
+  `g` sets the glyph and color the text renderer draws (`glyph #rrggbb` is asked for).
   The side panel shows the picture at actual size, drawn the way a game draws it: through
   the terminal's graphics where it has them, animated at the picture's rate, or as its
   glyph; `m` shows it tiled, for a picture that is to repeat.
@@ -129,17 +129,17 @@ defmodule Cauldron2D.Easel.Drafter do
 
   def render(%{picker: picker} = state) when picker != nil do
     rows = picker_rows(state)
-    {r, g, b} = picker.colour
+    {r, g, b} = picker.color
 
     vertical([
       label(picker.title, style: %{bold: true}),
-      label("arrows or the pointer choose   Enter takes   # types a colour   Esc leaves",
+      label("arrows or the pointer choose   Enter takes   # types a color   Esc leaves",
         style: %{fg: :bright_black}
       ),
       {:easel_swatches,
        [
          id: :swatches,
-         colours: rows,
+         colors: rows,
          cursor: picker.cursor,
          on_pick: :swatch,
          height: length(rows)
@@ -299,7 +299,7 @@ defmodule Cauldron2D.Easel.Drafter do
       horizontal(Enum.drop(tools, 4), gap: 1),
       label("")
     ] ++
-      [label("colours   c picks a new one", style: %{fg: :cyan})] ++
+      [label("colors   c picks a new one", style: %{fg: :cyan})] ++
       if(palette == [],
         do: [label("none yet: c adds one", style: %{fg: :bright_black})],
         else: palette
@@ -363,7 +363,7 @@ defmodule Cauldron2D.Easel.Drafter do
 
   defp hints(%{tool: tool}),
     do:
-      "#{tool_hint(tool)}   ·   c colour   u undo   , . frames   s save   w install   ? keys   Esc arts"
+      "#{tool_hint(tool)}   ·   c color   u undo   , . frames   s save   w install   ? keys   Esc arts"
 
   defp tool_hint(:brush), do: "brush: press or drag to paint"
   defp tool_hint(:line), do: "line: press where it starts, drag to where it ends"
@@ -371,19 +371,19 @@ defmodule Cauldron2D.Easel.Drafter do
   defp tool_hint(:filled_rect), do: "filled rectangle: press one corner, drag to the other"
   defp tool_hint(:fill), do: "fill: press inside an area to flood it"
   defp tool_hint(:eraser), do: "eraser: press or drag to clear"
-  defp tool_hint(:eyedropper), do: "eyedropper: press a pixel to take its colour"
+  defp tool_hint(:eyedropper), do: "eyedropper: press a pixel to take its color"
 
   defp help_text do
     """
-    Arts        ↑ ↓ choose    Enter open    n new    D derive (name = from ART; colour K #rrggbb; flip h ...)    y clone    q quit
+    Arts        ↑ ↓ choose    Enter open    n new    D derive (name = from ART; color K #rrggbb; flip h ...)    y clone    q quit
     Tools       b brush   l line   r rectangle   R filled rectangle   f fill   e eraser   i eyedropper
-    Colours     1-9 0 pick   [ ] before/after   c pick a new colour   C change the one in hand
+    Colors     1-9 0 pick   [ ] before/after   c pick a new color   C change the one in hand
                 # type #rrggbb   k rename key   K remove key
     Frame       h v flip   t T turn   arrows shift
     Frames      , . before/after   a add   d duplicate   x drop   < > move   o onion   p play   + - rate
     View        z zoom   m actual size tiled
     History     u undo   U redo
-    Text        g glyph and colour the text renderer draws
+    Text        g glyph and color the text renderer draws
     Files       s save   w save and install   Esc back to the arts   ^Q quit
     Picker      arrows or pointer choose   Enter take   Esc leave
     """
@@ -607,20 +607,20 @@ defmodule Cauldron2D.Easel.Drafter do
   defp edit_key(:+, state), do: {:ok, change(state, &Easel.set_fps(&1, &1.fps + 1))}
   defp edit_key(:-, state), do: {:ok, change(state, &Easel.set_fps(&1, max(&1.fps - 1, 1)))}
   defp edit_key(:z, state), do: {:ok, next_zoom(state)}
-  defp edit_key(:"[", state), do: {:ok, pick_neighbour(state, -1)}
-  defp edit_key(:"]", state), do: {:ok, pick_neighbour(state, 1)}
-  defp edit_key(:c, state), do: {:ok, open_picker(state, :add, "New colour")}
+  defp edit_key(:"[", state), do: {:ok, pick_neighbor(state, -1)}
+  defp edit_key(:"]", state), do: {:ok, pick_neighbor(state, 1)}
+  defp edit_key(:c, state), do: {:ok, open_picker(state, :add, "New color")}
 
   defp edit_key(:C, %{key: key} = state) when key != nil,
-    do: {:ok, open_picker(state, :set, "Colour of #{key}")}
+    do: {:ok, open_picker(state, :set, "Color of #{key}")}
 
-  defp edit_key(:"#", state), do: {:ok, ask(state, :add_colour, "key #rrggbb")}
+  defp edit_key(:"#", state), do: {:ok, ask(state, :add_color, "key #rrggbb")}
 
   defp edit_key(:k, %{key: key} = state) when key != nil,
     do: {:ok, ask(state, :rename_key, "new key for #{key}")}
 
   defp edit_key(:K, %{key: key} = state) when key != nil,
-    do: {:ok, change(%{state | key: nil}, &Easel.remove_colour(&1, key))}
+    do: {:ok, change(%{state | key: nil}, &Easel.remove_color(&1, key))}
 
   defp edit_key(:g, state), do: {:ok, ask(state, :glyph, "glyph #rrggbb")}
 
@@ -647,7 +647,7 @@ defmodule Cauldron2D.Easel.Drafter do
     end
   end
 
-  defp pick_neighbour(state, delta) do
+  defp pick_neighbor(state, delta) do
     keys = Easel.keys(state.easel)
 
     case Enum.find_index(keys, &(&1 == state.key)) do
@@ -675,7 +675,7 @@ defmodule Cauldron2D.Easel.Drafter do
   defp painted(state, point, :end), do: %{stroke(state, point) | anchor: nil, preview: nil}
 
   defp stroke(%{key: nil, tool: tool} = state, _point) when tool != :eraser,
-    do: %{state | status: "no colour in hand: c picks one"}
+    do: %{state | status: "no color in hand: c picks one"}
 
   defp stroke(%{tool: :brush} = state, point),
     do: %{state | easel: Easel.paint(state.easel, point, state.key)}
@@ -713,15 +713,15 @@ defmodule Cauldron2D.Easel.Drafter do
   end
 
   defp open_picker(state, purpose, title) do
-    colour =
+    color =
       case purpose do
-        :set -> state.easel |> Easel.colour(state.key) |> then(fn {r, g, b, _a} -> {r, g, b} end)
+        :set -> state.easel |> Easel.color(state.key) |> then(fn {r, g, b, _a} -> {r, g, b} end)
         :add -> {255, 255, 255}
       end
 
     %{
       state
-      | picker: %{purpose: purpose, title: title, cursor: {0, 0}, colour: colour},
+      | picker: %{purpose: purpose, title: title, cursor: {0, 0}, color: color},
         status: ""
     }
   end
@@ -729,18 +729,18 @@ defmodule Cauldron2D.Easel.Drafter do
   defp pick_swatch(state, {x, y}) do
     case state |> picker_rows() |> Enum.at(y, []) |> Enum.at(x) do
       nil -> state
-      colour -> %{state | picker: %{state.picker | cursor: {x, y}, colour: colour}}
+      color -> %{state | picker: %{state.picker | cursor: {x, y}, color: color}}
     end
   end
 
   defp picker_key(:escape, state), do: {:ok, %{state | picker: nil}}
-  defp picker_key(:enter, state), do: {:ok, take_colour(state)}
+  defp picker_key(:enter, state), do: {:ok, take_color(state)}
 
   defp picker_key(:"#", %{picker: %{purpose: :add}} = state),
-    do: {:ok, ask(%{state | picker: nil}, :add_colour, "key #rrggbb")}
+    do: {:ok, ask(%{state | picker: nil}, :add_color, "key #rrggbb")}
 
   defp picker_key(:"#", state),
-    do: {:ok, ask(%{state | picker: nil}, :set_colour, "#rrggbb for #{state.key}")}
+    do: {:ok, ask(%{state | picker: nil}, :set_color, "#rrggbb for #{state.key}")}
 
   defp picker_key(:left, state), do: {:ok, move_cursor(state, -1, 0)}
   defp picker_key(:right, state), do: {:ok, move_cursor(state, 1, 0)}
@@ -751,19 +751,19 @@ defmodule Cauldron2D.Easel.Drafter do
   defp move_cursor(%{picker: %{cursor: {x, y}}} = state, dx, dy),
     do: pick_swatch(state, {max(x + dx, 0), max(y + dy, 0)})
 
-  defp take_colour(%{picker: %{purpose: :set, colour: colour}} = state),
-    do: change(%{state | picker: nil}, &Easel.set_colour(&1, state.key, colour))
+  defp take_color(%{picker: %{purpose: :set, color: color}} = state),
+    do: change(%{state | picker: nil}, &Easel.set_color(&1, state.key, color))
 
-  defp take_colour(%{picker: %{purpose: :add, colour: colour}} = state) do
+  defp take_color(%{picker: %{purpose: :add, color: color}} = state) do
     case Enum.find(@free_keys, &(&1 not in Easel.keys(state.easel))) do
       nil ->
-        %{state | picker: nil, status: "no key left for another colour"}
+        %{state | picker: nil, status: "no key left for another color"}
 
       key ->
         %{
-          change(%{state | picker: nil}, &Easel.add_colour(&1, key, colour))
+          change(%{state | picker: nil}, &Easel.add_color(&1, key, color))
           | key: key,
-            status: "added #{key} #{hex(colour)}"
+            status: "added #{key} #{hex(color)}"
         }
     end
   end
@@ -809,17 +809,17 @@ defmodule Cauldron2D.Easel.Drafter do
   defp answered(:new_art, name, state),
     do: edit(state, String.to_atom(name), Project.new_art(state.project))
 
-  defp answered(:add_colour, text, state) do
+  defp answered(:add_color, text, state) do
     case String.split(text, " ", parts: 2) do
-      [key, colour] -> added(state, key, colour)
-      _other -> %{state | status: "say a key, a space and a colour"}
+      [key, color] -> added(state, key, color)
+      _other -> %{state | status: "say a key, a space and a color"}
     end
   end
 
-  defp answered(:set_colour, text, state) do
-    change(state, &Easel.set_colour(&1, state.key, text))
+  defp answered(:set_color, text, state) do
+    change(state, &Easel.set_color(&1, state.key, text))
   rescue
-    ArgumentError -> %{state | status: "not a colour: #{text}"}
+    ArgumentError -> %{state | status: "not a color: #{text}"}
   end
 
   defp answered(:rename_key, to, state) do
@@ -833,25 +833,25 @@ defmodule Cauldron2D.Easel.Drafter do
       {:error, reason} -> %{state | status: "could not write the manifest: #{inspect(reason)}"}
     end
   rescue
-    ArgumentError -> %{state | status: "not a colour: #{text}"}
+    ArgumentError -> %{state | status: "not a color: #{text}"}
   end
 
-  defp added(state, key, colour) do
-    changed = change(state, &Easel.add_colour(&1, key, colour))
+  defp added(state, key, color) do
+    changed = change(state, &Easel.add_color(&1, key, color))
 
     if key in Easel.keys(changed.easel),
       do: %{changed | key: key},
       else: %{changed | status: "could not add #{inspect(key)}"}
   rescue
-    ArgumentError -> %{state | status: "not a colour: #{colour}"}
+    ArgumentError -> %{state | status: "not a color: #{color}"}
   end
 
   defp glyph_fields(text) do
     case String.split(text, " ", parts: 2) do
-      [glyph, "#" <> _ = colour] ->
+      [glyph, "#" <> _ = color] ->
         [
           glyph: two(glyph),
-          color: colour |> Linocut.Palette.color() |> then(fn {r, g, b, _} -> {r, g, b} end)
+          color: color |> Linocut.Palette.color() |> then(fn {r, g, b, _} -> {r, g, b} end)
         ]
 
       [glyph] ->

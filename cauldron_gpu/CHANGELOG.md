@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Names use American spelling, and the old names are gone:
+  - `CauldronGPU.reduce_image/2`'s `:colour` option is `:color`.
+  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+
 ## [0.4.0]
 
 ### Breaking changes
@@ -15,8 +23,8 @@
 
 ### Added
 
-- `PriorityLayer`, a 2D layer of sprite tiles that show only where a coverage canvas lets them (the sprite-against-scroll-layer priority of Capcom's CPS2 board): the tile's priority in bits 3 to 5 of its flags is compared with the priority recorded in the coverage canvas, and a tile that does not show draws the colour the target held. It adds a `tile_priority` shader and a `coverage` descriptor to the layer structure (`GpuLayer` is 104 bytes).
-- `TileLayer` and `ShadowLayer` 2D layers (palette-indexed tiles with mirror and transpose flags, and shadows that map the colour underneath), the `:r8` texture format and `srgb` canvases.
+- `PriorityLayer`, a 2D layer of sprite tiles that show only where a coverage canvas lets them (the sprite-against-scroll-layer priority of Capcom's CPS2 board): the tile's priority in bits 3 to 5 of its flags is compared with the priority recorded in the coverage canvas, and a tile that does not show draws the color the target held. It adds a `tile_priority` shader and a `coverage` descriptor to the layer structure (`GpuLayer` is 104 bytes).
+- `TileLayer` and `ShadowLayer` 2D layers (palette-indexed tiles with mirror and transpose flags, and shadows that map the color underneath), the `:r8` texture format and `srgb` canvases.
 - Morph targets: the deform pass applies an instance's morph weights (up to 64 targets a mesh) before skinning, for the picture, shadows and ray tracing. The deform shader's push constants grew by 16 bytes.
 - `CauldronGPU.open(surface: handle)` draws into a surface the host app made instead of a
   window: on iOS a `CAMetalLayer` with Metal, on Android an `ANativeWindow` with Vulkan,

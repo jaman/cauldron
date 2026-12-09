@@ -2,7 +2,7 @@ defmodule Cauldron2D.SurfaceTest do
   @moduledoc """
   The compositor and the atlas it draws from, against a small hand-built atlas.
 
-  Assertions are on what a caller can observe — bytes in a raster, glyphs and colours — not on
+  Assertions are on what a caller can observe — bytes in a raster, glyphs and colors — not on
   how the cache is arranged.
   """
 
@@ -47,7 +47,7 @@ defmodule Cauldron2D.SurfaceTest do
   end
 
   describe "the atlas" do
-    test "keeps art, glyph and colour together so the two renderers cannot drift" do
+    test "keeps art, glyph and color together so the two renderers cannot drift" do
       entry = Atlas.entry(Atlas.fetch(:surface_test), :floor)
 
       assert entry.glyph == "· "
@@ -93,6 +93,15 @@ defmodule Cauldron2D.SurfaceTest do
       assert byte_size(raster.rgba) == raster.width * raster.height * 4
     end
 
+    test "draws a label with no text as nothing, leaving the tiles under it" do
+      cells = [[{:floor, [], nil}]]
+
+      raster =
+        Surface.compose(:surface_test, cells, [], labels: [{"", {0.0, 0.0}, {255, 255, 255}}])
+
+      assert pixel(raster, 2, 2) == art_pixel(:floor, 2, 2)
+    end
+
     test "puts each tile where the caller said it was" do
       cells = [
         [{:floor, [], nil}, {:wall, [], nil}],
@@ -131,7 +140,7 @@ defmodule Cauldron2D.SurfaceTest do
       assert void == :binary.copy(<<6, 7, 11, 255>>, @tile * @tile)
     end
 
-    test "an overlay larger than the tile stands on its tile, feet at the bottom centre" do
+    test "an overlay larger than the tile stands on its tile, feet at the bottom center" do
       floor = {:floor, [], nil}
 
       cells = [

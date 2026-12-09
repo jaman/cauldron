@@ -97,8 +97,8 @@ defmodule Beast.Combat do
       hurtbox == nil or MapSet.member?(hero.landed, :boss) or not Box.overlap?(box, hurtbox) ->
         {world, events}
 
-      Boss.armoured?(world.boss) ->
-        {mark(world, id), [{:clang, centre(hurtbox)} | events]}
+      Boss.armored?(world.boss) ->
+        {mark(world, id), [{:clang, center(hurtbox)} | events]}
 
       true ->
         boss = Boss.struck(world.boss, data.damage)
@@ -111,7 +111,7 @@ defmodule Beast.Combat do
 
         {world,
          [
-           if(boss.state == :dead, do: {:felled, centre(hurtbox)}, else: {:thud, centre(hurtbox)})
+           if(boss.state == :dead, do: {:felled, center(hurtbox)}, else: {:thud, center(hurtbox)})
            | events
          ]}
     end
@@ -255,7 +255,7 @@ defmodule Beast.Combat do
     end
   end
 
-  defp centre({l, t, r, b}), do: {(l + r) / 2, (t + b) / 2}
+  defp center({l, t, r, b}), do: {(l + r) / 2, (t + b) / 2}
 
   defp replace(list, item), do: Enum.map(list, &if(&1.id == item.id, do: item, else: &1))
 end

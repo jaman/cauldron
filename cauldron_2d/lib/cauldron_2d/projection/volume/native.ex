@@ -3,7 +3,7 @@ defmodule Cauldron2D.Projection.Volume.Native do
   The per-pixel half of `Cauldron2D.Projection.Volume`, in C.
 
   `tint/6` takes a rectangle of pixels, the rays that look through it and one volume,
-  and gives the rectangle back with the volume's colour blended in. It understands the
+  and gives the rectangle back with the volume's color blended in. It understands the
   shapes of `Cauldron2D.Projection.Volume.Shapes` and nothing else; a volume with a
   shape module of its own is drawn in Elixir.
 

@@ -6,7 +6,10 @@ defmodule CauldronNative.Build.Apple do
   simulator or this Mac (`CauldronNative.Build.Platform`). An iOS or tvOS app is
   installed and started on a connected device with `xcrun devicectl` or in a simulator
   with `CauldronNative.Build.Simulator`; a Mac app is started from the build folder
-  (`run_mac!/1`) or copied into `~/Applications` (`install_mac!/2`).
+  (`run_mac!/1`) or copied into `~/Applications` (`install_mac!/2`). A Mac app's project
+  has a build phase that signs the release's native libraries and helper programs with
+  the identity Xcode signs the app with (ad hoc without a team), see
+  `CauldronNative.Build.MacLibraries`.
 
   The SwiftUI views, the requests and the BEAM's start are shared by the three
   systems (`native/ios`); the window, the game screen, the pickers and the media views
@@ -46,10 +49,10 @@ defmodule CauldronNative.Build.Apple do
     Widgets
   }
 
-  @shared ~w(Beam.swift Weather.swift Background.swift Widgets.swift Purchases.swift Frames.swift Controllers.swift UI.swift UIControls.swift UIPlatform.swift UILayout.swift UIMedia.swift UICharts.swift UIGauge.swift Device.swift Location.swift Notifications.swift Bridging.h)
+  @shared ~w(Beam.swift Weather.swift Background.swift Widgets.swift Purchases.swift Frames.swift Controllers.swift UI.swift UIControls.swift UIPlatform.swift UILayout.swift UIScroll.swift UIMedia.swift UICharts.swift UIGauge.swift Device.swift Location.swift Notifications.swift Bonjour.swift FoundationModelBridge.swift GameCenterBridge.swift Bridging.h)
   @uikit ~w(main.swift App.swift Resolver.swift Screen.swift Hinge.swift UIMediaViews.swift DevicePickers.swift)
   @appkit ~w(main.swift App.swift Screen.swift UIMediaViews.swift DevicePickers.swift MenuBarExtra.swift)
-  @frameworks ~w(SwiftUI StoreKit WeatherKit Charts MapKit Foundation QuartzCore CoreText GameController AVFoundation AVKit AudioToolbox CoreAudio CoreFoundation CoreLocation MediaPlayer Photos UniformTypeIdentifiers UserNotifications)
+  @frameworks ~w(SwiftUI StoreKit WeatherKit Charts MapKit Foundation QuartzCore CoreText GameController GameKit AVFoundation AVKit AudioToolbox CoreAudio CoreFoundation CoreLocation MediaPlayer Photos UniformTypeIdentifiers UserNotifications)
 
   @type linked :: %{objects: [String.t()], archives: [String.t()], ldflags: [String.t()]}
 
@@ -175,7 +178,7 @@ defmodule CauldronNative.Build.Apple do
       do: image_set!(Path.join(folder, "LaunchImage.imageset"), app.launch.image, :image)
 
     if app.launch.background,
-      do: colour_set!(Path.join(folder, "LaunchBackground.colorset"), app.launch.background)
+      do: color_set!(Path.join(folder, "LaunchBackground.colorset"), app.launch.background)
   end
 
   defp image_set!(folder, image, kind) do
@@ -211,7 +214,7 @@ defmodule CauldronNative.Build.Apple do
     )
   end
 
-  defp colour_set!(folder, "#" <> hex) do
+  defp color_set!(folder, "#" <> hex) do
     File.mkdir_p!(folder)
     <<red::binary-size(2), green::binary-size(2), blue::binary-size(2)>> = hex
     components = %{red: "0x" <> red, green: "0x" <> green, blue: "0x" <> blue, alpha: "1.000"}
@@ -234,6 +237,7 @@ defmodule CauldronNative.Build.Apple do
     [
       app.push.ios && {push, "<string>#{environment}</string>"},
       app.weatherkit && {"com.apple.developer.weatherkit", "<true/>"},
+      app.game_center && {"com.apple.developer.game-center", "<true/>"},
       Widgets.extension?(app, os) &&
         {"com.apple.security.application-groups",
          "<array><string>#{Widgets.group(app)}</string></array>"}
@@ -431,10 +435,13 @@ defmodule CauldronNative.Build.Apple do
     system = if os == :tvos, do: "tvOS", else: "iOS"
 
     ready =
-      Enum.filter(devices, fn device ->
-        get_in(device, ["hardwareProperties", "platform"]) == system and
+      devices
+      |> Enum.filter(fn device ->
+        get_in(device, ["hardwareProperties", "reality"]) == "physical" and
+          get_in(device, ["hardwareProperties", "platform"]) == system and
           (id == nil or get_in(device, ["hardwareProperties", "udid"]) == id)
       end)
+      |> Enum.sort_by(&device_priority/1)
 
     case Enum.find(ready, &(lacking(&1) == [])) do
       nil -> Mix.raise(no_device(system, ready))
@@ -442,10 +449,27 @@ defmodule CauldronNative.Build.Apple do
     end
   end
 
+  defp device_priority(device) do
+    tunnel = get_in(device, ["connectionProperties", "tunnelState"])
+    transport = get_in(device, ["connectionProperties", "transportType"])
+
+    {
+      if(tunnel == "connected", do: 0, else: 1),
+      if(transport == "wired", do: 0, else: 1)
+    }
+  end
+
   defp lacking(device) do
+    tunnel = get_in(device, ["connectionProperties", "tunnelState"])
+    transport = get_in(device, ["connectionProperties", "transportType"])
+
+    reachable? =
+      tunnel == "connected" or
+        (tunnel == "disconnected" and transport in ["wired", "localNetwork"])
+
     [
       get_in(device, ["connectionProperties", "pairingState"]) != "paired" && "not paired",
-      get_in(device, ["connectionProperties", "tunnelState"]) != "connected" &&
+      not reachable? &&
         "not connected (plug it in or put it on the same network, and unlock it)",
       get_in(device, ["deviceProperties", "developerModeStatus"]) != "enabled" &&
         "Developer Mode off (Settings → Privacy & Security → Developer Mode)"
@@ -502,7 +526,9 @@ defmodule CauldronNative.Build.Apple do
     Path.basename(path, ext) <> "_" <> hash <> ext
   end
 
-  defp info_plist(app, os) do
+  @doc "Renders the Apple `Info.plist` XML for `app` targeting `os` (`:ios`, `:tvos`, or `:macos`)."
+  @spec info_plist(App.t(), :ios | :tvos | :macos) :: String.t()
+  def info_plist(app, os) do
     """
     <?xml version="1.0" encoding="UTF-8"?>
     <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -601,16 +627,26 @@ defmodule CauldronNative.Build.Apple do
     microphone: ["NSMicrophoneUsageDescription"],
     photos: ["NSPhotoLibraryUsageDescription", "NSPhotoLibraryAddUsageDescription"],
     location: ["NSLocationWhenInUseUsageDescription"],
+    local_network: ["NSLocalNetworkUsageDescription"],
     notifications: []
   ]
 
   defp usage(app) do
     reasons =
       for {name, reason} <- app.permissions,
+          name != :bonjour,
           key <- Keyword.fetch!(@usage_keys, name),
           do: "<key>#{key}</key><string>#{escape(reason)}</string>"
 
-    Enum.join(reasons ++ background_modes(app), "\n      ")
+    bonjour = bonjour_services(Keyword.get(app.permissions, :bonjour, []))
+    Enum.join(reasons ++ bonjour ++ background_modes(app), "\n      ")
+  end
+
+  defp bonjour_services([]), do: []
+
+  defp bonjour_services(services) do
+    items = Enum.map_join(services, &"<string>#{escape(&1)}</string>")
+    ["<key>NSBonjourServices</key><array>#{items}</array>"]
   end
 
   defp background_modes(app) do
@@ -630,7 +666,7 @@ defmodule CauldronNative.Build.Apple do
   end
 
   defp launch_screen(launch) do
-    colour =
+    color =
       if launch.background,
         do: "<key>UIColorName</key><string>LaunchBackground</string>",
         else: ""
@@ -641,7 +677,7 @@ defmodule CauldronNative.Build.Apple do
           "<key>UIImageName</key><string>LaunchImage</string><key>UIImageRespectsSafeAreaInsets</key><true/>",
         else: ""
 
-    "<dict>#{colour}#{image}</dict>"
+    "<dict>#{color}#{image}</dict>"
   end
 
   defp plist_bool(true), do: "<true/>"
@@ -671,6 +707,7 @@ defmodule CauldronNative.Build.Apple do
 
   defp pbxproj(app, platform, sources, linked_names, ldflags, widget_sources) do
     widgets = extension_part(app, widget_sources)
+    sign = sign_phase(platform)
     swift = Enum.filter(sources, &String.ends_with?(&1, ".swift"))
     files = sources ++ ["cauldron_native.h"]
 
@@ -711,6 +748,7 @@ defmodule CauldronNative.Build.Apple do
     \tobjects = {
     #{build_files}
     #{widgets.objects}
+    #{sign.object}
     #{resource_refs}
     #{file_refs}
     \t\t#{id("ref", "Info.plist")} /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -719,7 +757,7 @@ defmodule CauldronNative.Build.Apple do
     \t\t#{id("group", "main")} = {isa = PBXGroup; children = (#{id("group", "sources")}, #{widgets.group}#{resource_files}, #{id("ref", "Info.plist")}, #{id("group", "products")}); sourceTree = "<group>"; };
     \t\t#{id("group", "sources")} = {isa = PBXGroup; children = (#{Enum.map_join(files, ", ", &id("ref", &1))}); path = Sources; sourceTree = "<group>"; };
     \t\t#{id("group", "products")} = {isa = PBXGroup; children = (#{id("ref", "App.app")}#{widgets.product}); name = Products; sourceTree = "<group>"; };
-    \t\t#{id("target", "App")} = {isa = PBXNativeTarget; buildConfigurationList = #{id("list", "target")}; buildPhases = (#{id("phase", "sources")}, #{id("phase", "frameworks")}, #{id("phase", "resources")}#{widgets.embed}); buildRules = (); dependencies = (#{widgets.dependency}); name = App; productName = App; productReference = #{id("ref", "App.app")}; productType = "com.apple.product-type.application"; };
+    \t\t#{id("target", "App")} = {isa = PBXNativeTarget; buildConfigurationList = #{id("list", "target")}; buildPhases = (#{id("phase", "sources")}, #{id("phase", "frameworks")}, #{id("phase", "resources")}#{sign.phase}#{widgets.embed}); buildRules = (); dependencies = (#{widgets.dependency}); name = App; productName = App; productReference = #{id("ref", "App.app")}; productType = "com.apple.product-type.application"; };
     \t\t#{id("project", "App")} = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; TargetAttributes = {#{id("target", "App")} = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = #{id("list", "project")}; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = #{id("group", "main")}; productRefGroup = #{id("group", "products")}; projectDirPath = ""; projectRoot = ""; targets = (#{id("target", "App")}#{widgets.target}); };
     \t\t#{id("phase", "resources")} = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (#{resource_ids}); runOnlyForDeploymentPostprocessing = 0; };
     \t\t#{id("phase", "sources")} = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (#{Enum.map_join(swift, ", ", &id("build", &1))}); runOnlyForDeploymentPostprocessing = 0; };
@@ -732,6 +770,21 @@ defmodule CauldronNative.Build.Apple do
     }
     """
   end
+
+  defp sign_phase(%Platform{os: :macos}) do
+    script =
+      ~S|find "${CODESIGNING_FOLDER_PATH}/Contents/Resources/otp" -type f \( -name "*.so" -o -name "*.dylib" -o -path "*/otp/bin/*" \) -exec codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" {} +|
+
+    escaped = script |> String.replace("\\", "\\\\") |> String.replace("\"", "\\\"")
+
+    %{
+      object:
+        "\t\t#{id("phase", "sign")} = {isa = PBXShellScriptBuildPhase; alwaysOutOfDate = 1; buildActionMask = 2147483647; files = (); inputPaths = (); name = \"Sign native libraries\"; outputPaths = (); runOnlyForDeploymentPostprocessing = 0; shellPath = /bin/sh; shellScript = \"#{escaped}\"; };",
+      phase: ", " <> id("phase", "sign")
+    }
+  end
+
+  defp sign_phase(_platform), do: %{object: "", phase: ""}
 
   defp extension_part(_app, []),
     do: %{objects: "", group: "", product: "", embed: "", dependency: "", target: ""}

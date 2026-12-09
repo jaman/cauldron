@@ -26,7 +26,7 @@ defmodule Cauldron3D.Formats.Gltf do
     * `extensions` — the document's top-level `extensions` object as decoded JSON, for
       formats built on glTF such as VRM (`Cauldron3D.Formats.Vrm`)
 
-  Coordinates are glTF's: metres, +Y up, texture rows from the top.
+  Coordinates are glTF's: meters, +Y up, texture rows from the top.
   """
 
   alias Cauldron3D.Formats.Gltf.{Accessor, Animations, Materials, Nodes, Primitives}

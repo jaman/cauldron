@@ -5,7 +5,7 @@ defmodule Cauldron3D.Scene.TileLayer do
     * `target`, `clear`, `port`, `view` — as `Cauldron3D.Scene.SpriteLayer`
     * `atlas` — the handle of a `:linear` texture with `:nearest` filtering and `:clamp`
       wrapping whose red channel holds each pixel's pen number (0 to 255)
-    * `palette` — the handle of a `:linear` texture, one row of `:nearest` colours, that
+    * `palette` — the handle of a `:linear` texture, one row of `:nearest` colors, that
       pens are looked up in
     * `transparent` — the pen drawn as nothing; `nil` (the default) draws every pen
     * `pens` — a bit mask of the pens that are drawn (bit `n` for pen `n`, pens 0 to 15);
@@ -13,10 +13,10 @@ defmodule Cauldron3D.Scene.TileLayer do
     * `tiles` — drawn first to last, each `{source_x, source_y, width, height, x, y, flags,
       palette_base}`: the rectangle of the atlas in its pixels, where its top-left corner
       lands in the view, `flags` with bit 0 mirroring across, bit 1 mirroring down and bit 2
-      swapping rows and columns first (the tile is then drawn `height` wide and `width` tall), and the palette position of pen 0 (a pixel of pen `n` takes the colour at `palette_base + n`)
+      swapping rows and columns first (the tile is then drawn `height` wide and `width` tall), and the palette position of pen 0 (a pixel of pen `n` takes the color at `palette_base + n`)
 
-  A pixel is drawn when its centre is inside the tile; it takes the atlas pixel at that point,
-  by its own pen, with no filtering and no blending: the palette's colour replaces what is
+  A pixel is drawn when its center is inside the tile; it takes the atlas pixel at that point,
+  by its own pen, with no filtering and no blending: the palette's color replaces what is
   there, with its alpha.
 
       %Cauldron3D.Scene.TileLayer{

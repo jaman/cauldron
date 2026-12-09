@@ -9,8 +9,8 @@ defmodule Cauldron2D.Font do
       font = Cauldron2D.Font.from_sheet(sheet, {8, 10}, " !\\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 
       Cauldron2D.Font.width(font, "SCORE 120")
-      Cauldron2D.Font.layout(font, "PRESS START\\nTO PLAY", align: :centre)
-      Cauldron2D.Font.render(font, "GAME OVER", colour: {255, 220, 0, 255}, shadow: {0, 0, 0, 255})
+      Cauldron2D.Font.layout(font, "PRESS START\\nTO PLAY", align: :center)
+      Cauldron2D.Font.render(font, "GAME OVER", color: {255, 220, 0, 255}, shadow: {0, 0, 0, 255})
 
   ## The sheet
 
@@ -60,7 +60,7 @@ defmodule Cauldron2D.Font do
   Where each glyph of `text` goes, as `{char, {x, y}}` from the text's top-left corner,
   leaving out characters the font cannot draw.
 
-  Options: `:align` — `:left` (default), `:centre` or `:right`, each line against the
+  Options: `:align` — `:left` (default), `:center` or `:right`, each line against the
   widest; `:wrap` — a width in pixels at which lines break between words.
   """
   @spec layout(t(), String.t(), keyword()) :: [placement()]
@@ -69,16 +69,16 @@ defmodule Cauldron2D.Font do
   @doc """
   `text` drawn onto a raster just big enough for it.
 
-  Options: `:colour` — `{r, g, b, a}` every glyph pixel is drawn in, keeping its own
-  alpha; default the glyphs' own colours. `:shadow` — a colour drawn one pixel down and
-  right behind the text. `:outline` — a colour drawn one pixel around it. With `layout/3`'s
+  Options: `:color` — `{r, g, b, a}` every glyph pixel is drawn in, keeping its own
+  alpha; default the glyphs' own colors. `:shadow` — a color drawn one pixel down and
+  right behind the text. `:outline` — a color drawn one pixel around it. With `layout/3`'s
   `:align` and `:wrap`.
   """
   @spec render(t(), String.t(), keyword()) :: Cauldron2D.Raster.t()
   def render(font, text, opts \\ []), do: Linocut.BitmapFont.render(font, text, opts)
 
   @doc """
-  The font with every glyph pixel turned white, alpha kept: for drawing it in a colour by multiplying.
+  The font with every glyph pixel turned white, alpha kept: for drawing it in a color by multiplying.
   """
   @spec silhouette(t()) :: t()
   def silhouette(font), do: Linocut.BitmapFont.silhouette(font)

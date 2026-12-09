@@ -9,7 +9,7 @@ defmodule Cauldron3D.Scene.Camera do
   overlay. `aspect` is how wide the viewport shows on screen against its height, for
   frames whose pixels are not square; `nil` takes it from the viewport's pixels.
   `resolution`, `{columns, rows}`, shows the view as that many blocks across and down its
-  viewport, each the colour at its centre; `nil` shows every pixel.
+  viewport, each the color at its center; `nil` shows every pixel.
   """
 
   alias Cauldron3D.Scene.Quat

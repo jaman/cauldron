@@ -56,8 +56,8 @@ defmodule Cauldron.Net.Channel do
   them), `"aim"` (`at`, a world point or `null`, for a client that aims itself),
   `"padline"` (`line`, a `Gamepad.Wire` line from the page's controllers), `"pan"`
   (`x`, `y`: how far to move a watching player's view, as fractions of the pane),
-  `"recentre"`, `"configure"` (`preset`, `pointer`, `fps`: the player's settings changed
-  beside the world), `"levels"`, `"music"` (`on`, the music switched off or back on at its
+  `"recenter"`, `"configure"` (`preset`, `pointer`, `fps`, `options` (the game's own, by name): the player's settings changed
+  beside the world), `"levels"`, `"bus_levels"` (`voice` and `ambience`), `"music"` (`on`, the music switched off or back on at its
   level) and `"pause"` (for a world of the player's own). Keys go up as well as down
   (`"key"` with `down: false`), so the session holds the game's actions as
   `Cauldron.Client.Controls` reads them. Leaving the channel leaves the world. Input
@@ -153,7 +153,7 @@ defmodule Cauldron.Net.Channel do
                world,
                socket.assigns.username,
                props,
-               session_opts(opts, params) ++ [chat_room: {:world, id}]
+               session_opts(opts, params, socket) ++ [chat_room: {:world, id}]
              ) do
           {:ok, session, pushes} ->
             NetAudio.subscribe()
@@ -176,10 +176,16 @@ defmodule Cauldron.Net.Channel do
     end
   end
 
-  defp session_opts(opts, params) do
+  defp session_opts(opts, params, socket \\ nil) do
+    drawer = resolve_drawer(Keyword.fetch!(opts, :drawer), params, socket)
+
     audio(params) ++
-      [audio: Keyword.fetch!(opts, :audio), drawer: Keyword.fetch!(opts, :drawer), params: params]
+      [audio: Keyword.fetch!(opts, :audio), drawer: drawer, params: params]
   end
+
+  defp resolve_drawer(fun, params, _socket) when is_function(fun, 1), do: fun.(params)
+  defp resolve_drawer(fun, params, socket) when is_function(fun, 2), do: fun.(params, socket)
+  defp resolve_drawer(drawer, _params, _socket), do: drawer
 
   @doc false
   def handle_in(
@@ -203,8 +209,23 @@ defmodule Cauldron.Net.Channel do
           else: &1
       )
       |> rated(game, payload["fps"])
+      |> optioned(game, payload["options"])
 
     {:noreply, Socket.assign(socket, :session, Session.configure(session, changes))}
+  end
+
+  def handle_in(
+        "decide",
+        %{"answer" => answer} = payload,
+        %{assigns: %{session: session}} = socket
+      ) do
+    submission =
+      case payload["since"] do
+        since when is_integer(since) -> %{since: since, value: answer}
+        _none -> answer
+      end
+
+    {:noreply, Socket.assign(socket, :session, Session.decide(session, submission))}
   end
 
   def handle_in("aim", %{"at" => at}, %{assigns: %{session: session}} = socket) do
@@ -248,8 +269,8 @@ defmodule Cauldron.Net.Channel do
       when is_number(fx) and is_number(fy),
       do: answer(socket, &Session.pan(&1, {fx, fy}), nil)
 
-  def handle_in("recentre", _payload, %{assigns: %{session: _}} = socket),
-    do: answer(socket, &Session.recentre/1, nil)
+  def handle_in("recenter", _payload, %{assigns: %{session: _}} = socket),
+    do: answer(socket, &Session.recenter/1, nil)
 
   def handle_in("mouse", payload, socket) when is_map(payload) do
     case mouse(payload) do
@@ -283,6 +304,23 @@ defmodule Cauldron.Net.Channel do
 
       %{front: front} ->
         {:noreply, Socket.assign(socket, :front, FrontSession.levels(front, sfx, music))}
+    end
+  end
+
+  def handle_in("bus_levels", levels, socket) when is_map(levels) do
+    levels =
+      for {bus, level} <- levels,
+          bus in ["voice", "ambience"],
+          is_number(level),
+          into: %{},
+          do: {String.to_existing_atom(bus), level / 1}
+
+    case socket.assigns do
+      %{session: session} ->
+        {:noreply, Socket.assign(socket, :session, Session.bus_levels(session, levels))}
+
+      %{front: front} ->
+        {:noreply, Socket.assign(socket, :front, FrontSession.bus_levels(front, levels))}
     end
   end
 
@@ -389,7 +427,7 @@ defmodule Cauldron.Net.Channel do
 
     case List.keyfind(pushes, "ended", 0) do
       {"ended", ended} ->
-        summarise(socket, pushes, ended)
+        summarize(socket, pushes, ended)
 
       nil ->
         {:noreply, socket} = pushed(socket, pushes)
@@ -484,7 +522,7 @@ defmodule Cauldron.Net.Channel do
     {:noreply, tick_menu(socket)}
   end
 
-  defp summarise(socket, pushes, %{outcome: outcome, view: view}) do
+  defp summarize(socket, pushes, %{outcome: outcome, view: view}) do
     game = socket.assigns.game
 
     if Map.has_key?(Fronts.of(game, %{username: socket.assigns.username}), :summary) do
@@ -542,9 +580,30 @@ defmodule Cauldron.Net.Channel do
       |> preset(socket.assigns[:game], params["preset"])
       |> rated(socket.assigns[:game], params["fps"])
       |> pointing(params["pointer"])
+      |> optioned(socket.assigns[:game], params["options"])
 
-    %{settings: settings, params: Map.drop(params, ["saved", "preset", "fps", "pointer"])}
+    %{
+      settings: settings,
+      params: Map.drop(params, ["saved", "preset", "fps", "pointer", "options"])
+    }
   end
+
+  defp optioned(settings, game, options) when is_map(options) and game != nil do
+    known = Game.optional(game, :options, [], %{})
+
+    chosen =
+      for {key, value} <- options,
+          name = Enum.find(Map.keys(known), &(Atom.to_string(&1) == key)),
+          name != nil,
+          into: %{},
+          do: {name, value}
+
+    if chosen == %{},
+      do: settings,
+      else: Map.update(settings, :options, Map.merge(known, chosen), &Map.merge(&1, chosen))
+  end
+
+  defp optioned(settings, _game, _options), do: settings
 
   defp preset(settings, game, name) when is_binary(name) and game != nil do
     case Enum.find(game.keymaps(), fn {preset, _} -> Atom.to_string(preset) == name end) do

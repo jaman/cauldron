@@ -48,10 +48,10 @@ float4 fragment_main(Varyings input) : SV_Target {
   if (any(local < 0) || any(local >= sprite.source.zw)) discard;
   float2 at = sprite.source.xy + (sprite.texel.w > 0 ? floor(local) + 0.5 : local);
   float4 texel = sprite.texture.SampleLevel(sprite.sampler, at * sprite.texel.xy, 0);
-  float3 colour = texel.rgb * sprite.colour.rgb;
-  float alpha = texel.a * sprite.colour.a;
+  float3 color = texel.rgb * sprite.color.rgb;
+  float alpha = texel.a * sprite.color.a;
   uint mode = uint(sprite.texel.z);
-  if (mode == 1) return float4(colour * alpha, alpha);
-  if (mode == 2) return float4(1 - colour * alpha, 1);
-  return float4(colour, alpha);
+  if (mode == 1) return float4(color * alpha, alpha);
+  if (mode == 2) return float4(1 - color * alpha, 1);
+  return float4(color, alpha);
 }

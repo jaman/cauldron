@@ -31,14 +31,14 @@ defmodule Cauldron2D.Projection.OcclusionTest do
     :ok
   end
 
-  defp colours(raster),
+  defp colors(raster),
     do: for(<<r, g, b, a <- Raster.to_rgba_binary(raster)>>, uniq: true, do: {r, g, b, a})
 
-  defp count(raster, colour),
+  defp count(raster, color),
     do:
       Enum.count(
         for(<<r, g, b, a <- Raster.to_rgba_binary(raster)>>, do: {r, g, b, a}),
-        &(&1 == colour)
+        &(&1 == color)
       )
 
   defp field(_position), do: {:grass, [], nil}
@@ -56,8 +56,8 @@ defmodule Cauldron2D.Projection.OcclusionTest do
           movers: [{:far, {2.5, 2.5}}]
         )
 
-      assert @roof in colours(raster), "drew no wall"
-      refute @far in colours(raster), "drew the mover through the wall"
+      assert @roof in colors(raster), "drew no wall"
+      refute @far in colors(raster), "drew the mover through the wall"
     end
 
     test "of two movers in line the nearer covers the farther" do
@@ -89,8 +89,8 @@ defmodule Cauldron2D.Projection.OcclusionTest do
           movers: [{:far, {3.5, 2.5}}]
         )
 
-      assert @roof in colours(raster)
-      refute @far in colours(raster)
+      assert @roof in colors(raster)
+      refute @far in colors(raster)
     end
   end
 
@@ -105,8 +105,8 @@ defmodule Cauldron2D.Projection.OcclusionTest do
           movers: [{:far, {8.5, 4.5}}, {:near, {6.5, 4.5}}]
         )
 
-      assert @near in colours(raster)
-      refute @far in colours(raster)
+      assert @near in colors(raster)
+      refute @far in colors(raster)
     end
   end
 end

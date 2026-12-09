@@ -1,7 +1,7 @@
 defmodule Greenware.Art do
   @moduledoc """
   Procedural placeholder art: the rooms of the Bake, its people, and the objects a
-  scene points at. Everything is drawn from clay-coloured shapes and cached; the final
+  scene points at. Everything is drawn from clay-colored shapes and cached; the final
   sprites replace these functions.
   """
 
@@ -401,7 +401,7 @@ defmodule Greenware.Art do
     |> D.line({300, 324}, {334, 352}, {22, 18, 16, 255})
   end
 
-  defp grain(raster, count, colour) do
+  defp grain(raster, count, color) do
     Enum.reduce(1..count, raster, fn index, acc ->
       x = :erlang.phash2({:gx, index}, 640)
       y = :erlang.phash2({:gy, index}, 360)
@@ -409,7 +409,7 @@ defmodule Greenware.Art do
 
       if alpha > 0.2,
         do:
-          Raster.put_pixel(acc, x * 2, y * 2, put_elem(colour, 3, round(elem(colour, 3) * alpha))),
+          Raster.put_pixel(acc, x * 2, y * 2, put_elem(color, 3, round(elem(color, 3) * alpha))),
         else: acc
     end)
   end
@@ -753,7 +753,7 @@ defmodule Greenware.Art do
 
   # -- helpers -------------------------------------------------------------
 
-  defp blob(raster, {cx, cy}, rx, ry, colour) do
+  defp blob(raster, {cx, cy}, rx, ry, color) do
     points =
       for index <- 0..31 do
         angle = index * :math.pi() / 16
@@ -761,18 +761,18 @@ defmodule Greenware.Art do
         {cx + rx * :math.cos(angle) * wobble, cy + ry * :math.sin(angle) * wobble}
       end
 
-    D.fill_polygon(raster, points, colour)
+    D.fill_polygon(raster, points, color)
   end
 
-  defp arm(raster, {x1, y1}, {x2, y2}, radius, colour) do
+  defp arm(raster, {x1, y1}, {x2, y2}, radius, color) do
     raster
-    |> D.line({x1, y1}, {x2, y2}, colour)
+    |> D.line({x1, y1}, {x2, y2}, color)
     |> then(fn acc ->
       Enum.reduce(0..8, acc, fn step, acc ->
         t = step / 8
         x = round(x1 + (x2 - x1) * t)
         y = round(y1 + (y2 - y1) * t)
-        D.fill_circle(acc, {x, y}, radius, colour)
+        D.fill_circle(acc, {x, y}, radius, color)
       end)
     end)
   end
@@ -793,16 +793,16 @@ defmodule Greenware.Art do
 
   defp new_raster(width, height), do: Raster.new(width * 2, height * 2)
 
-  defp fill(raster, {x, y}, {width, height}, colour),
-    do: D.fill_rect(raster, {x, y}, {x + width - 1, y + height - 1}, colour)
+  defp fill(raster, {x, y}, {width, height}, color),
+    do: D.fill_rect(raster, {x, y}, {x + width - 1, y + height - 1}, color)
 
-  defp ellipse(raster, {cx, cy}, rx, ry, colour) do
+  defp ellipse(raster, {cx, cy}, rx, ry, color) do
     points =
       for index <- 0..47 do
         angle = index * :math.pi() / 24
         {cx + rx * :math.cos(angle), cy + ry * :math.sin(angle)}
       end
 
-    D.fill_polygon(raster, points, colour)
+    D.fill_polygon(raster, points, color)
   end
 end

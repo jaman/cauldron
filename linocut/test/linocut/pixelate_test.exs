@@ -4,12 +4,12 @@ defmodule Linocut.PixelateTest do
   alias FrenchCurve.Raster
   alias Linocut.Pixelate
 
-  @colours [{200, 60, 40}, {40, 120, 200}, {240, 220, 120}]
+  @colors [{200, 60, 40}, {40, 120, 200}, {240, 220, 120}]
 
   defp art(width, height) do
     rgba =
       for y <- 0..(height - 1), x <- 0..(width - 1), into: <<>> do
-        {r, g, b} = Enum.at(@colours, rem(x * 7 + y * 3 + div(x * y, 5), 3))
+        {r, g, b} = Enum.at(@colors, rem(x * 7 + y * 3 + div(x * y, 5), 3))
         <<r, g, b, 255>>
       end
 

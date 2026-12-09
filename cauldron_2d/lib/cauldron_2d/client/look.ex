@@ -9,13 +9,17 @@ defmodule Cauldron2D.Client.Look do
       scene = MyGame.Client.scene(view, Cauldron.Client.View.given(look, menu, frame, options))
 
   A look is a map with `:projection`, `:projections`, `:facings`, `:facing`, `:tilt`,
-  `:heading`, `:pitch` and `:mouse_look?`, and any key of the game's own.
+  `:heading`, `:pitch`, `:mouse_look?` and `:turn_speed` (how fast a held turn key turns
+  first person and mode 7, in steps of 15° a second, default `9.0`), and any key of the
+  game's own. The projection `:three_d`, a game's 3D picture of the world, turns, pitches
+  and steers as first person does.
   """
 
   alias Cauldron.Client.Game
   alias Cauldron2D.Projection.Iso
 
   @directions %{left: {-1, 0}, right: {1, 0}, up: {0, -1}, down: {0, 1}}
+  @eyed [:mode7, :first_person, :three_d]
   @defaults %{
     projection: :top,
     projections: [:top, :iso, :first_person],
@@ -24,7 +28,8 @@ defmodule Cauldron2D.Client.Look do
     tilt: 1.0,
     heading: 0.0,
     pitch: 0.0,
-    mouse_look?: false
+    mouse_look?: false,
+    turn_speed: 9.0
   }
   @turn :math.pi() / 12
   @tilt_step 0.125
@@ -66,10 +71,22 @@ defmodule Cauldron2D.Client.Look do
     %{look | facing: wrapped}
   end
 
-  def turn(%{projection: projection} = look, amount) when projection in [:mode7, :first_person],
+  def turn(%{projection: projection} = look, amount) when projection in @eyed,
     do: %{look | heading: look.heading + amount * @turn}
 
   def turn(look, _amount), do: look
+
+  @doc "Whether a held turn key turns the look smoothly for as long as it is held: in first person, mode 7 and 3D. Elsewhere each press turns it a step."
+  @spec turns_while_held?(map()) :: boolean()
+  def turns_while_held?(%{projection: projection}) when projection in @eyed,
+    do: true
+
+  def turns_while_held?(_look), do: false
+
+  @doc "The look turned for a turn key held `seconds`, `direction` `1` to the right and `-1` to the left, at its `:turn_speed`."
+  @spec held_turn(map(), -1 | 0 | 1, number()) :: map()
+  def held_turn(look, direction, seconds),
+    do: turn(look, direction * look.turn_speed * seconds)
 
   @doc "The look tilted by `amount` steps: the isometric diamond, or the eye's pitch in mode 7 and first person."
   @spec tilt(map(), number()) :: map()
@@ -79,7 +96,7 @@ defmodule Cauldron2D.Client.Look do
   def tilt(%{projection: :mode7} = look, amount),
     do: %{look | pitch: (look.pitch + amount * @pitch_step) |> min(0.8) |> max(-0.8)}
 
-  def tilt(%{projection: :first_person} = look, amount),
+  def tilt(%{projection: projection} = look, amount) when projection in [:first_person, :three_d],
     do: %{look | pitch: (look.pitch + amount * @pitch_step) |> min(1.0) |> max(-1.0)}
 
   def tilt(look, _amount), do: look
@@ -107,7 +124,7 @@ defmodule Cauldron2D.Client.Look do
   stay where the player put it.
   """
   @spec turns_with_pointer?(map()) :: boolean()
-  def turns_with_pointer?(%{projection: projection}) when projection in [:first_person, :mode7],
+  def turns_with_pointer?(%{projection: projection}) when projection in @eyed,
     do: true
 
   def turns_with_pointer?(%{projection: :iso} = look), do: facings(look) > 4
@@ -156,14 +173,16 @@ defmodule Cauldron2D.Client.Look do
   heading in radians with `0` along `+x`, along which the game walks `:up`, against which
   it walks `:down`, and across which it walks `:left` and `:right`. A game offering more
   than four facings must read `:heading`; pressing up then moves the same way across the
-  picture however far the view has turned.
+  picture however far the view has turned. In first person and mode 7 the input also
+  carries `looking: true`: the heading is where the player looks, which the player's
+  figure faces.
   """
   @spec steered(map(), map()) :: map()
   def steered(read, %{projection: :top}), do: read
 
   def steered(read, %{projection: projection, heading: heading})
-      when projection in [:first_person, :mode7],
-      do: Map.put(read, :heading, heading)
+      when projection in @eyed,
+      do: Map.merge(read, %{heading: heading, looking: true})
 
   def steered(read, %{projection: projection} = look) when projection in [:iso, :oblique] do
     case facings(look) do

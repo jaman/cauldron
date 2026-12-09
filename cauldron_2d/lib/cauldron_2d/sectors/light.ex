@@ -6,7 +6,7 @@ defmodule Cauldron2D.Sectors.Light do
       tables = Light.tables(palette)
       Light.table(160, 384.0)
 
-  A light table maps a colour index to the index of that colour darkened, so lighting a
+  A light table maps a color index to the index of that color darkened, so lighting a
   picture costs one lookup a pixel whatever the light. `tables/2` builds `maps` of them,
   table `0` the palette as it is and each further table darker, the last nearly black.
   A game may instead bring its own tables made for its palette.
@@ -27,15 +27,15 @@ defmodule Cauldron2D.Sectors.Light do
 
   @doc """
   `maps` light tables for a 768-byte `palette`, darkening towards black: table `n` holds
-  for each colour the palette entry nearest that colour scaled by `(maps - n) / maps`.
+  for each color the palette entry nearest that color scaled by `(maps - n) / maps`.
   """
   @spec tables(binary(), [option()]) :: binary()
   def tables(palette, opts \\ []) when byte_size(palette) == 768 do
     maps = Keyword.get(opts, :maps, 32)
-    colours = for <<r, g, b <- palette>>, do: {r, g, b}
-    indexed = Enum.with_index(colours)
+    colors = for <<r, g, b <- palette>>, do: {r, g, b}
+    indexed = Enum.with_index(colors)
 
-    for map <- 0..(maps - 1), {r, g, b} <- colours, into: <<>> do
+    for map <- 0..(maps - 1), {r, g, b} <- colors, into: <<>> do
       share = (maps - map) / maps
       <<nearest(indexed, {r * share, g * share, b * share})>>
     end

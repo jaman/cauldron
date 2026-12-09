@@ -163,20 +163,20 @@ open class CauldronGlanceWidget(private val kind: String, private val name: Stri
     }
 }
 
-private fun gradientBitmap(context: Context, colours: JSONArray, size: DpSize): Bitmap {
+private fun gradientBitmap(context: Context, colors: JSONArray, size: DpSize): Bitmap {
     val density = context.resources.displayMetrics.density
     val width = (size.width.value * density).toInt().coerceAtLeast(1)
     val height = (size.height.value * density).toInt().coerceAtLeast(1)
-    val stops = (0 until colours.length()).map { plainColour(context, colours.opt(it)).toArgb() }.let { if (it.size == 1) it + it else it }
+    val stops = (0 until colors.length()).map { plainColor(context, colors.opt(it)).toArgb() }.let { if (it.size == 1) it + it else it }
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val paint = Paint().apply { shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), stops.toIntArray(), null, Shader.TileMode.CLAMP) }
     Canvas(bitmap).drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
     return bitmap
 }
 
-private fun plainColour(context: Context, value: Any?): Color = when {
+private fun plainColor(context: Context, value: Any?): Color = when {
     value is JSONArray && value.optString(0) == "asset" -> {
-        val id = CauldronAssets.colour(context, value.optString(1))
+        val id = CauldronAssets.color(context, value.optString(1))
         if (id == 0) Color.Gray else Color(context.getColor(id))
     }
     value == "white" -> Color.White
@@ -241,7 +241,7 @@ private fun WidgetGauge(context: Context, props: JSONObject, look: JSONObject, m
     val low = props.optDouble("min", 0.0)
     val high = maxOf(props.optDouble("max", 1.0), low + 0.0001)
     val value = props.optDouble("value", 0.0).coerceIn(low, high)
-    val tint = look.opt("tint")?.let { colour(context, it, GlanceTheme.colors.primary) } ?: GlanceTheme.colors.primary
+    val tint = look.opt("tint")?.let { color(context, it, GlanceTheme.colors.primary) } ?: GlanceTheme.colors.primary
     Column(modifier.fillMaxWidth()) {
         props.optString("title").ifEmpty { null }?.let { Text(it, style = textStyle(context, look)) }
         if (props.optString("style") == "segmented") {
@@ -294,7 +294,7 @@ private fun RowScope.RowChildren(context: Context, children: JSONArray, spacing:
 @Composable
 private fun WidgetIcon(context: Context, props: JSONObject, look: JSONObject) {
     val size = (fontSize(look.optString("font")) * 1.2f).toInt()
-    val tint = ColorFilter.tint(colour(context, look.opt("foreground"), GlanceTheme.colors.primary))
+    val tint = ColorFilter.tint(color(context, look.opt("foreground"), GlanceTheme.colors.primary))
     val asset = props.optString("asset").ifEmpty { null }?.let { CauldronAssets.drawable(context, it) } ?: 0
     if (asset != 0) {
         Image(ImageProvider(asset), contentDescription = null, modifier = GlanceModifier.size(size.dp), colorFilter = tint)
@@ -313,16 +313,16 @@ private fun textStyle(context: Context, look: JSONObject): TextStyle {
     return TextStyle(
         fontSize = fontSize(font).sp,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-        color = colour(context, look.opt("foreground"), GlanceTheme.colors.onSurface)
+        color = color(context, look.opt("foreground"), GlanceTheme.colors.onSurface)
     )
 }
 
 @Composable
-private fun colour(context: Context, value: Any?, otherwise: ColorProvider): ColorProvider = when {
+private fun color(context: Context, value: Any?, otherwise: ColorProvider): ColorProvider = when {
     value == "secondary" -> GlanceTheme.colors.onSurfaceVariant
     value == "accent" -> GlanceTheme.colors.primary
     value == "destructive" -> GlanceTheme.colors.error
-    value == "white" || (value is String && value.startsWith("#")) || value is JSONArray -> ColorProvider(plainColour(context, value))
+    value == "white" || (value is String && value.startsWith("#")) || value is JSONArray -> ColorProvider(plainColor(context, value))
     else -> otherwise
 }
 

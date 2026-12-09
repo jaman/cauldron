@@ -35,7 +35,7 @@ defmodule Cauldron2D.GameMaker.Bzip2 do
   defp block(bin, pos, acc) do
     pos = pos + 32
 
-    if bits(bin, pos, 1) == 1, do: throw({:bzip2, :randomised_block})
+    if bits(bin, pos, 1) == 1, do: throw({:bzip2, :randomized_block})
 
     orig_ptr = bits(bin, pos + 1, 24)
     {symbols, pos} = used_symbols(bin, pos + 25)

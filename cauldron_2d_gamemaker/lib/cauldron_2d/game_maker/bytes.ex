@@ -69,9 +69,9 @@ defmodule Cauldron2D.GameMaker.Bytes do
   @spec f32(binary(), non_neg_integer()) :: float() | :infinity | :neg_infinity | :nan
   def f32(data, at), do: float(binary_part(data, at, 4))
 
-  @doc "A colour field as `{r, g, b, a}`: GameMaker stores the red byte first."
-  @spec colour(non_neg_integer()) :: {byte(), byte(), byte(), byte()}
-  def colour(value) do
+  @doc "A color field as `{r, g, b, a}`: GameMaker stores the red byte first."
+  @spec color(non_neg_integer()) :: {byte(), byte(), byte(), byte()}
+  def color(value) do
     <<red, green, blue, alpha>> = <<value::little-32>>
     {red, green, blue, alpha}
   end

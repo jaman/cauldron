@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationDrawerItem
@@ -38,6 +39,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -124,6 +129,7 @@ internal fun NodeSplit(node: UiNode, modifier: Modifier) {
     val parts = node.children.mapNotNull { CauldronUi.node(it) }
     val sidebar = parts.firstOrNull { it.type == "sidebar" }
     val detail = parts.firstOrNull { it.type == "detail" }
+    val footer = parts.firstOrNull { it.type == "sidebar_footer" }
     val selected = node.double("selected")?.toInt() ?: -1
     val navigator = rememberListDetailPaneScaffoldNavigator<Int>()
     val narrow = navigator.scaffoldDirective.maxHorizontalPartitions == 1
@@ -139,7 +145,19 @@ internal fun NodeSplit(node: UiNode, modifier: Modifier) {
         value = navigator.scaffoldValue,
         listPane = {
             AnimatedPane {
-                Scaffold(topBar = { TopAppBar(title = { Text(node.string("title") ?: "") }) }) { padding ->
+                Scaffold(
+                    topBar = {
+                        Column {
+                            TopAppBar(title = { Text(node.string("title") ?: "") })
+                            if (node.props.containsKey("search")) SidebarSearch(node)
+                        }
+                    },
+                    bottomBar = {
+                        footer?.let {
+                            Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) { it.children.forEach { child -> NodeView(child) } }
+                        }
+                    }
+                ) { padding ->
                     SidebarRows(node, sidebar, selected, Modifier.padding(padding))
                 }
             }
@@ -151,6 +169,33 @@ internal fun NodeSplit(node: UiNode, modifier: Modifier) {
                 }
             }
         }
+    )
+}
+
+@Composable
+private fun SidebarSearch(split: UiNode) {
+    var text by remember { mutableStateOf(split.string("search") ?: "") }
+    val sent = remember { mutableListOf<String>() }
+    val value = split.string("search") ?: ""
+    LaunchedEffect(value) {
+        val echoed = sent.indexOf(value)
+        if (echoed >= 0) {
+            repeat(echoed + 1) { sent.removeAt(0) }
+        } else if (value != text) {
+            sent.clear()
+            text = value
+        }
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = {
+            text = it
+            sent.add(it)
+            UiEvents(split.id).send("search", it)
+        },
+        placeholder = { Text(split.string("search_prompt") ?: "Search") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
     )
 }
 

@@ -74,14 +74,15 @@ prop is missing: the game's saved launcher values, then `CAULDRON_PICTURE`,
 
 ## Where the player starts
 
-The game's `start/0`, or the `:start` prop over it, chooses the flow.
+The game's `start/0`, or the `:start` prop over it, chooses the flow. A game that names
+none gets `{:play, :first, title: true}`: its title, then its game.
 
 | Flow | What the player sees |
 | --- | --- |
-| `:lobby` | The title, then the lobby, then a world |
-| `{:lobby, title: false}` | The lobby first; back from it stops the client |
-| `{:play, id}` | Straight into world `id` of `worlds/1`; `:first` is the first listed |
 | `{:play, id, title: true}` | The title, then that world; back returns to the title |
+| `{:play, id}` | Straight into world `id` of `worlds/1`; `:first` is the first listed |
+| `:lobby` | The title, then a lobby of worlds to choose from, then a world |
+| `{:lobby, title: false}` | The lobby first; back from it stops the client |
 | a function of the client's state | A flow of the game's own: `enter/3`, `to_lobby/1`, `to_title/1`, `to_guide/1` |
 
 A world whose `world` is `{module, opts}` is the player's alone: the client starts a
@@ -165,7 +166,7 @@ In the world:
 Four actions are unbound until a game binds them through `client_keys/0`: `display` toggles
 pictures against block characters, `glyphs` cycles the glyph sets, `menu` opens the game's
 own menu, and `mouse_look` lets the pointer turn the eye in first person. Watching, the
-arrows and a drag pan the view, the wheel zooms about the pointer, and `0` recentres.
+arrows and a drag pan the view, the wheel zooms about the pointer, and `0` recenters.
 
 Each connected controller plays one of the client's players — the player, then its seats —
 as the settings assign them. `Start` opens the game's menu where it has one; the d-pad and
@@ -174,7 +175,7 @@ left stick play the game's directions, and the bumpers turn where a projection t
 ## What draws the world
 
 The surface draws the world in one of two ways: as an image through the terminal's image
-protocol, or as coloured glyphs from the same atlas.
+protocol, or as colored glyphs from the same atlas.
 
 Three steps decide the protocol.
 
@@ -188,7 +189,7 @@ Three steps decide the protocol.
    `Drafter.Widget.Chart.Pixel.terminal/0`.
 
 A terminal that names no protocol is not a failure. `render/2` draws two-cell glyphs in
-truecolour from the same cells, and the display row in the settings picks how: pixels where
+truecolor from the same cells, and the display row in the settings picks how: pixels where
 the terminal has them, braille, or the half, quad, sextant and octant block sets. `glyphs`
 forces text. `Cauldron2D.Drafter.Client.Settings.surface_mode/1` is that translation.
 
@@ -207,7 +208,7 @@ Options are a list or a comma-separated string:
 | `native` | Draws at the game's own size times the largest whole number that fits, and the terminal scales it to the pane |
 | `native:N` | Draws at the game's own size times `N` |
 | `size:WxH` | Sets the game's own size, over what the game declares |
-| `png` | Sends each frame as a PNG, palette when it has at most 256 colours; more CPU, and cheaper over ssh than raw pixels |
+| `png` | Sends each frame as a PNG, palette when it has at most 256 colors; more CPU, and cheaper over ssh than raw pixels |
 | `swap` | Stores each frame before letting the last one go, so the pane never blanks |
 | `gpu` | Draws on the graphics card at the pane's size, in the pane |
 | `window` | As `gpu`, in a window of its own; the pane stays empty while it is open |

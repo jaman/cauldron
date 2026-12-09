@@ -331,7 +331,7 @@ defmodule CauldronNative.Build.Otp do
   defp described(platform, version, otp, openssl) do
     triple = triple(platform, otp)
     emulator = Path.join(otp, "erts/emulator")
-    flavour = if platform.jit?, do: "jit", else: "emu"
+    flavor = if platform.jit?, do: "jit", else: "emu"
 
     %__MODULE__{
       version: version,
@@ -350,14 +350,14 @@ defmodule CauldronNative.Build.Otp do
         {"asn1rt_nif", Path.join([otp, "lib/asn1/priv/lib", triple, "asn1rt_nif.a"])}
       ],
       system_libraries: [Path.join(openssl, "lib/libcrypto.a")],
-      driver_tab: Path.join([emulator, triple, "opt", flavour, "driver_tab.c"]),
+      driver_tab: Path.join([emulator, triple, "opt", flavor, "driver_tab.c"]),
       driver_tab_flags:
         ~w(-DHAVE_CONFIG_H -DUSE_THREADS -D_THREAD_SAFE -D_REENTRANT -DPOSIX_THREADS) ++
           source_flags(platform) ++
           Enum.map(
             [
               Path.join([otp, "erts", triple]),
-              Path.join([emulator, triple, "opt", flavour]),
+              Path.join([emulator, triple, "opt", flavor]),
               Path.join(emulator, "beam"),
               Path.join(emulator, "sys/unix"),
               Path.join(emulator, "sys/common"),

@@ -140,8 +140,8 @@ defmodule Town.Client do
        mover.heading}
 
   defp labels(%{me: %{selected?: true, way: {path, distance}, aim: aim}, ruler: ruler}) do
-    steps = for tile <- path, do: {"·", Game.centre(tile), {255, 230, 120}}
-    [{Rules.label(ruler, distance), Game.centre(Game.tile(aim)), {255, 255, 255}} | steps]
+    steps = for tile <- path, do: {"·", Game.center(tile), {255, 230, 120}}
+    [{Rules.label(ruler, distance), Game.center(Game.tile(aim)), {255, 255, 255}} | steps]
   end
 
   defp labels(%{me: %{selected?: true}}), do: [{"?", {0, 0}, {120, 120, 120}}] |> Enum.take(0)

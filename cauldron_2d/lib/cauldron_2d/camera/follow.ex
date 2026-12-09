@@ -7,10 +7,14 @@ defmodule Cauldron2D.Camera.Follow do
       Cauldron2D.Camera.view(focus: Cauldron2D.Camera.Follow.focus(follow), ...)
 
   `follow/4` closes on the target so that the distance halves every `lag` seconds; a
-  `lag` of `0` snaps to it. `shake/3` starts a shake of an amplitude in tiles that
+  `lag` of `0` snaps to it. `follow/5` can hold the target in a deadzone and keep the
+  view inside a level's bounds. `shake/3` starts a shake of an amplitude in tiles that
   fades to nothing over its time; `step/2` advances it. The shake is a fixed pattern
   of the time elapsed, so a replay shakes the same way.
   """
+
+  alias Cauldron.Math
+  alias Cauldron2D.Camera
 
   @type point :: {float(), float()}
   @type t :: %__MODULE__{
@@ -27,22 +31,29 @@ defmodule Cauldron2D.Camera.Follow do
   @doc """
   Move toward `target` for `dt` seconds, the distance halving every `lag` seconds.
 
-  Option `:deadzone`, `{width, height}` in tiles: a box round the camera that the target
-  moves inside without the camera following; the camera follows only how far the target
-  is outside it. Default none.
+  ## Options
+
+    * `:deadzone` — `{width, height}` in tiles: a box round the camera that the target
+      moves inside without the camera following; the camera follows only how far the
+      target is outside it. Default none
+    * `:bounds` — `{left, top, right, bottom}` in tiles, the level the view stays
+      inside: the camera stops at its edges, as `Cauldron2D.Camera.within/3` keeps a
+      focus, and is held at the middle of an axis narrower than the view. Needs
+      `:reach`. Default none
+    * `:reach` — `{half_width, half_height}`, how many tiles the view reaches either
+      side of the camera, for `:bounds`
   """
   @spec follow(t(), {number(), number()}, number(), number(), keyword()) :: t()
-  def follow(follow, target, dt, lag, opts \\ [])
+  def follow(%__MODULE__{} = follow, target, dt, lag, opts \\ []) do
+    aim =
+      case Keyword.get(opts, :deadzone) do
+        nil -> target
+        {width, height} -> outside(follow.pos, target, width / 2, height / 2)
+      end
 
-  def follow(%__MODULE__{} = follow, target, dt, lag, deadzone: {width, height}),
-    do: follow(follow, outside(follow.pos, target, width / 2, height / 2), dt, lag)
-
-  def follow(%__MODULE__{} = follow, {tx, ty}, _dt, lag, _opts) when lag <= 0,
-    do: %{follow | pos: {tx / 1, ty / 1}}
-
-  def follow(%__MODULE__{pos: {x, y}} = follow, {tx, ty}, dt, lag, _opts) do
-    share = 1 - :math.pow(0.5, dt / lag)
-    %{follow | pos: {x + (tx - x) * share, y + (ty - y) * share}}
+    follow
+    |> closer(aim, dt, lag)
+    |> bounded(Keyword.get(opts, :bounds), Keyword.get(opts, :reach))
   end
 
   @doc "Start a shake of `amplitude` tiles fading over `duration` seconds; a shake already going is replaced."
@@ -69,7 +80,7 @@ defmodule Cauldron2D.Camera.Follow do
 
   def offset(%__MODULE__{shake: %{amplitude: amplitude, duration: duration, elapsed: elapsed}}) do
     strength = amplitude * (1 - elapsed / duration)
-    {strength * :math.sin(elapsed * 73.0), strength * :math.cos(elapsed * 61.0)}
+    {strength * Math.sin(elapsed * 73.0), strength * Math.cos(elapsed * 61.0)}
   end
 
   @doc "Where the camera looks: its position plus the shake."
@@ -78,6 +89,19 @@ defmodule Cauldron2D.Camera.Follow do
     {dx, dy} = offset(follow)
     {x + dx, y + dy}
   end
+
+  defp closer(%__MODULE__{} = follow, {tx, ty}, _dt, lag) when lag <= 0,
+    do: %{follow | pos: {tx / 1, ty / 1}}
+
+  defp closer(%__MODULE__{pos: {x, y}} = follow, {tx, ty}, dt, lag) do
+    share = 1 - Math.pow(0.5, dt / lag)
+    %{follow | pos: {x + (tx - x) * share, y + (ty - y) * share}}
+  end
+
+  defp bounded(follow, nil, _reach), do: follow
+
+  defp bounded(follow, bounds, reach),
+    do: %{follow | pos: Camera.within(follow.pos, bounds, reach)}
 
   defp outside({x, y}, {tx, ty}, half_width, half_height),
     do: {beyond(x, tx, half_width), beyond(y, ty, half_height)}

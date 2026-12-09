@@ -1,15 +1,18 @@
 defmodule Linocut.Derive do
   @moduledoc """
   A picture made from another by a short line of operations, so one drawing gives many
-  views: a recoloured costume, a mirrored heading, a hat laid on.
+  views: a recolored costume, a mirrored heading, a hat laid on.
 
-      from knight; colour C #c02020; flip h
+      from knight; color C #c02020; flip h
       from walk; frame 2; over hat 0 -2
 
   The operations, separated by `;`, in the order they run:
 
     * `from NAME` — the picture to start from; always first
-    * `colour KEY COLOUR` (or `color`) — what `KEY` means, as a palette line takes it
+    * `color KEY COLOR` — what `KEY` means, as a palette line takes it
+    * `recolor KEYS COLOR` — each of `KEYS` given `COLOR`'s hue and
+      saturation and kept as light or dark as it was, so a ramp of shades
+      (`Linocut.Ramps`) changes color together: `recolor 4567 #2e7a3f`
     * `swap KEY KEY` — exchange what two keys mean
     * `flip h` / `flip v` — mirror left to right, or top to bottom
     * `turn 90` / `180` / `270` — clockwise, a quarter turn at a time
@@ -20,7 +23,7 @@ defmodule Linocut.Derive do
     * `reverse` — the frames in the other order
     * `over NAME [DX DY]` — lay `NAME`'s first frame on every frame, its transparent
       keys letting the picture through, moved by `DX DY`; the palettes are merged, and a
-      key the two pictures use for different colours is refused
+      key the two pictures use for different colors is refused
 
   Everything works on the text of a `.pic` — keys, not pixels — so a derived picture is
   a picture like any other, edited in the same editors and rendered the same way.
@@ -29,11 +32,12 @@ defmodule Linocut.Derive do
   its own.
   """
 
-  alias Linocut.Pic
+  alias Linocut.{Palette, Pic, Ramps}
 
   @type op ::
           {:from, String.t()}
-          | {:colour, String.t(), String.t()}
+          | {:color, String.t(), String.t()}
+          | {:recolor, String.t(), String.t()}
           | {:swap, String.t(), String.t()}
           | {:flip, :h | :v}
           | {:turn, 90 | 180 | 270}
@@ -57,8 +61,8 @@ defmodule Linocut.Derive do
 
   ## Examples
 
-      iex> Linocut.Derive.parse("from ship; flip h; colour H #fff")
-      {:ok, [{:from, "ship"}, {:flip, :h}, {:colour, "H", "#fff"}]}
+      iex> Linocut.Derive.parse("from ship; flip h; color H #fff")
+      {:ok, [{:from, "ship"}, {:flip, :h}, {:color, "H", "#fff"}]}
 
   """
   @spec parse(String.t()) :: {:ok, [op()]} | {:error, String.t()}
@@ -86,8 +90,8 @@ defmodule Linocut.Derive do
   end
 
   defp op(["from", name]), do: {:ok, {:from, name}}
-  defp op(["colour", key, spec]), do: {:ok, {:colour, key, spec}}
-  defp op(["color", key, spec]), do: {:ok, {:colour, key, spec}}
+  defp op(["color", key, spec]), do: {:ok, {:color, key, spec}}
+  defp op(["recolor", keys, spec]), do: {:ok, {:recolor, keys, spec}}
   defp op(["swap", a, b]), do: {:ok, {:swap, a, b}}
   defp op(["flip", "h"]), do: {:ok, {:flip, :h}}
   defp op(["flip", "v"]), do: {:ok, {:flip, :v}}
@@ -153,8 +157,21 @@ defmodule Linocut.Derive do
   defp readable({:error, reason}, name),
     do: {:error, "#{name} cannot be read: #{inspect(reason)}"}
 
-  defp apply_op({:colour, key, spec}, pic, _lookup),
+  defp apply_op({:color, key, spec}, pic, _lookup),
     do: {:ok, %{pic | palette: List.keystore(pic.palette, key, 0, {key, spec})}}
+
+  defp apply_op({:recolor, keys, spec}, pic, _lookup) do
+    chosen = String.graphemes(keys)
+    known = Enum.map(pic.palette, &elem(&1, 0))
+
+    with {:ok, {r, g, b, _a}} <- color(spec),
+         [] <- chosen -- known do
+      {:ok, %{pic | palette: Enum.map(pic.palette, &recolored(&1, chosen, {r, g, b}))}}
+    else
+      {:error, message} -> {:error, message}
+      missing -> {:error, "recolor names #{Enum.join(missing)}, which the picture does not key"}
+    end
+  end
 
   defp apply_op({:swap, a, b}, pic, _lookup) do
     palette =
@@ -256,5 +273,22 @@ defmodule Linocut.Derive do
           {:halt, {:error, "#{key} is #{other} in one picture and #{spec} in the other"}}
       end
     end)
+  end
+
+  defp color(spec) do
+    {:ok, Palette.from_text(spec)}
+  rescue
+    ArgumentError -> {:error, "cannot read the color `#{spec}`"}
+  end
+
+  defp recolored({key, spec}, chosen, towards) do
+    if key in chosen, do: {key, recolored(spec, towards)}, else: {key, spec}
+  end
+
+  defp recolored(spec, towards) do
+    {r, g, b, a} = Palette.from_text(spec)
+    {r, g, b} = Ramps.recolor({r, g, b}, towards)
+    hex = Base.encode16(<<r, g, b>>, case: :lower)
+    if a == 255, do: "#" <> hex, else: "#" <> hex <> Base.encode16(<<a>>, case: :lower)
   end
 end

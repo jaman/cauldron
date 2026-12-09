@@ -4,11 +4,11 @@ defmodule Cauldron2D.GameMaker.TileLayers do
 
   `Cauldron2D.GameMaker.Draw.run/1` gives a visible layer's tiles as one draw list item
   (`item/4`) whose picture is `{:tile_layer, room, layer, blend}`: the room's index, the
-  layer's name, and the colour `Cauldron2D.GameMaker.World.put_layer/3`'s `:tile_blend`
+  layer's name, and the color `Cauldron2D.GameMaker.World.put_layer/3`'s `:tile_blend`
   gave an asset layer's tiles, or `nil`. It stands at the layer's offset plus the top-left
   corner of its tiles. `raster/3` draws that picture from the game's data: every tile as
   the layer would draw it on its own, mirrored, flipped and turned as its cell says, in
-  its colour and alpha. A key always names the same pixels, so a picture drawn once can
+  its color and alpha. A key always names the same pixels, so a picture drawn once can
   be kept and drawn again.
 
       raster = Cauldron2D.GameMaker.TileLayers.raster(data, key, &MyGame.picture/1)
@@ -83,7 +83,7 @@ defmodule Cauldron2D.GameMaker.TileLayers do
 
   defp tiles(%Layer{content: {:assets, %{tiles: tiles}}}, _data, blend) do
     for %Tile{} = tile <- tiles, area?(tile) do
-      {red, green, blue, alpha} = blended(tile.colour, blend)
+      {red, green, blue, alpha} = blended(tile.color, blend)
 
       %{
         picture: {:sprite_part, tile.picture, tile.source},
@@ -132,7 +132,7 @@ defmodule Cauldron2D.GameMaker.TileLayers do
       {min(left, other_left), min(top, other_top), max(right, other_right),
        max(bottom, other_bottom)}
 
-  defp blended(colour, nil), do: colour
+  defp blended(color, nil), do: color
   defp blended({_red, _green, _blue, alpha}, {red, green, blue}), do: {red, green, blue, alpha}
 
   defp area?(%Tile{source: {_x, _y, width, height}}), do: width > 0 and height > 0

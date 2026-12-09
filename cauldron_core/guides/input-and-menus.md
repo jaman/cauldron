@@ -4,7 +4,7 @@ Input reaches a game as a set of actions the player is holding. A game declares 
 actions and the keys that press them; a client reads the terminal's events, the mouse and
 the game controllers into that set. `Cauldron.Input` does the reading, `Cauldron.Presses`
 turns it into presses and releases, and `Cauldron.Menu` gives the front ends' menus their
-behaviour.
+behavior.
 
 ## Actions and keymaps
 

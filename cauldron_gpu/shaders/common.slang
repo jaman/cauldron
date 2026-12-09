@@ -148,7 +148,7 @@ public struct Sprite {
   public float4 placement;
   public float4 shape;
   public float4 source;
-  public float4 colour;
+  public float4 color;
   public float4 texel;
   public DescriptorHandle<Texture2D> texture;
   public DescriptorHandle<SamplerState> sampler;
@@ -332,7 +332,7 @@ public float3 swollen(Frame *frame, Instance instance, float3 position, float3 n
   return position + normal * instance.swell.y * sin(uv.x * instance.swell.x + frame->sky_picture.w * instance.swell.z);
 }
 
-public float4 vertex_colour(uint *colors, uint vertex_id) {
+public float4 vertex_color(uint *colors, uint vertex_id) {
   if (colors == nullptr) return float4(1);
   uint packed = colors[vertex_id];
   float4 bytes = float4(packed & 255, (packed >> 8) & 255, (packed >> 16) & 255, packed >> 24) / 255.0;

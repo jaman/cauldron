@@ -452,7 +452,11 @@ defmodule Cauldron2D.Easel.Sectors do
 
   @doc "Write the document to `path` as JSON."
   @spec save(t(), Path.t()) :: :ok | {:error, File.posix()}
-  def save(doc, path) do
+  def save(doc, path), do: File.write(path, encode(doc))
+
+  @doc "The document as the JSON `save/2` writes and `load/1` reads."
+  @spec encode(t()) :: binary()
+  def encode(doc) do
     data = %{
       "grid" => doc.grid,
       "next" => doc.next,
@@ -464,10 +468,10 @@ defmodule Cauldron2D.Easel.Sectors do
         end)
     }
 
-    File.write(path, JSON.encode!(data))
+    JSON.encode!(data)
   end
 
-  @doc "Read a document written by `save/2`."
+  @doc "Read a document written by `save/2`: the project's own file, its line flags any names it holds."
   @spec load(Path.t()) :: {:ok, t()} | {:error, term()}
   def load(path) do
     with {:ok, text} <- File.read(path),
@@ -497,7 +501,7 @@ defmodule Cauldron2D.Easel.Sectors do
       line
       | front: atomize(line.front),
         back: line.back && atomize(line.back),
-        flags: Enum.map(line.flags, &String.to_existing_atom/1)
+        flags: Enum.map(line.flags, &String.to_atom/1)
     }
   end
 

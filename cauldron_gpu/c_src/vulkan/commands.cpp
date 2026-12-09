@@ -34,13 +34,13 @@ void blit_mip(vk::CommandBuffer commands, const cg_texture &texture, uint32_t mi
 }
 
 void begin_label(cg_cmd &cmd, const char *label) {
-  cmd.pass_labelled = cmd.device->capabilities.debug_utils && label != nullptr;
-  if (cmd.pass_labelled) cmd.commands.beginDebugUtilsLabelEXT({.pLabelName = label});
+  cmd.pass_labeled = cmd.device->capabilities.debug_utils && label != nullptr;
+  if (cmd.pass_labeled) cmd.commands.beginDebugUtilsLabelEXT({.pLabelName = label});
 }
 
 void end_label(cg_cmd &cmd) {
-  if (cmd.pass_labelled) cmd.commands.endDebugUtilsLabelEXT();
-  cmd.pass_labelled = false;
+  if (cmd.pass_labeled) cmd.commands.endDebugUtilsLabelEXT();
+  cmd.pass_labeled = false;
 }
 
 vk::ClearValue color_clear(const cg_color_attachment &attachment) {

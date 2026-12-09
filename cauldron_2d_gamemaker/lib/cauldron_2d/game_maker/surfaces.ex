@@ -11,7 +11,7 @@ defmodule Cauldron2D.GameMaker.Surfaces do
   draw list items in the surface's own pixels and draws them over what is there, with
   the world's `pictures` lookup, and `{:surface, id}` naming another surface, each blended
   as GameMaker blends onto a surface — its blend factors applied to the alpha channel as
-  well as the colours (`Cauldron2D.Blend`'s `{:gamemaker, mode}`). `item/4`
+  well as the colors (`Cauldron2D.Blend`'s `{:gamemaker, mode}`). `item/4`
   is a draw list item showing a surface; a frame shows it by looking `{:surface, id}`
   up in the world's `surfaces` (`lookup/2`). `draw/4` takes `:write`, the channels
   drawing may change, as `draw_set_colour_write_enable` sets them.
@@ -52,7 +52,7 @@ defmodule Cauldron2D.GameMaker.Surfaces do
   def size(%World{surfaces: %{rasters: surfaces}}, id),
     do: Raster.dimensions(Map.fetch!(surfaces, id))
 
-  @doc "The world with surface `id` filled with `colour` `{r, g, b}` at `alpha` (`draw_clear_alpha`)."
+  @doc "The world with surface `id` filled with `color` `{r, g, b}` at `alpha` (`draw_clear_alpha`)."
   @spec clear(World.t(), id(), {byte(), byte(), byte()}, number()) :: World.t()
   def clear(%World{} = world, id, {red, green, blue}, alpha) do
     {width, height} = size(world, id)
@@ -62,7 +62,7 @@ defmodule Cauldron2D.GameMaker.Surfaces do
 
   @doc """
   The world with surface `source`'s pixels put on surface `destination` with their
-  top-left corner at `{x, y}`, replacing what was there, colour and alpha alike
+  top-left corner at `{x, y}`, replacing what was there, color and alpha alike
   (`surface_copy(destination, x, y, source)`); what falls outside `destination` is
   left out.
   """

@@ -396,9 +396,9 @@ defmodule Cauldron2D.GameMaker.World do
   `layer_x`, `layer_y`, `layer_hspeed`, `layer_vspeed`, `layer_depth` and
   `layer_background_*` change it: `changes` has any of `:visible`, `:offset` `{x, y}`,
   `:speed` `{x, y}`, `:depth`, `:background`, a map of the background layer's own
-  fields (`:sprite`, `:colour` `{r, g, b, a}`, `:tiled`, `:stretch`, `:xscale`, `:yscale`,
+  fields (`:sprite`, `:color` `{r, g, b, a}`, `:tiled`, `:stretch`, `:xscale`, `:yscale`,
   …), and
-  `:tile_blend` `{r, g, b}`, the colour every tile of an asset layer is drawn with, its
+  `:tile_blend` `{r, g, b}`, the color every tile of an asset layer is drawn with, its
   alpha kept (`layer_tile_blend` on each of the layer's tiles). Changes add up until the
   room is left.
   """
@@ -503,8 +503,8 @@ defmodule Cauldron2D.GameMaker.World do
 
   defp blended_tiles(layer, _tile_blend), do: layer
 
-  defp blended_tile(%{colour: {_red, _green, _blue, alpha}} = tile, {red, green, blue}) do
-    %{tile | colour: {red, green, blue, alpha}}
+  defp blended_tile(%{color: {_red, _green, _blue, alpha}} = tile, {red, green, blue}) do
+    %{tile | color: {red, green, blue, alpha}}
   end
 
   defp run(world, owner, id, type, subtype, other) do

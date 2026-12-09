@@ -91,7 +91,7 @@ defmodule Cauldron2D.BodyTest do
       assert elem(away.vel, 0) > 0.0
     end
 
-    test "a clockwise field pushes across the line to its centre" do
+    test "a clockwise field pushes across the line to its center" do
       field = %{pos: {0.0, 0.0}, strength: 4.0, kind: :clockwise}
       body = Body.new(pos: {10.0, 0.0}) |> Body.gravitate([field], 1.0)
       {vx, vy} = body.vel

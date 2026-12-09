@@ -16,7 +16,7 @@ defmodule Cauldron.Worlds do
 
   ## Options
 
-    * `:game`, `:game_opts`, `:hz`, `:tick`, `:record` — the world's, as
+    * `:game`, `:game_opts`, `:hz`, `:tick`, `:record`, `:history` — the world's, as
       `Cauldron.World.start_link/1` takes them. `:game` is required
     * `:name` — what the lobby calls the world. Default: the id as a string
     * `:map`, `:note`, `:kind`, `:teams` — shown in the lobby, as
@@ -95,7 +95,7 @@ defmodule Cauldron.Worlds do
   defp world_spec(id, opts) do
     world_opts =
       opts
-      |> Keyword.take([:game, :game_opts, :hz, :tick, :record])
+      |> Keyword.take([:game, :game_opts, :hz, :tick, :record, :history])
       |> Keyword.put(:name, via({:world, id}))
 
     %{

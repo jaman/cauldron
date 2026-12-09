@@ -47,7 +47,7 @@ browser draws it on a canvas and sends back where the pointer paints. Every tool
 button and a key:
 
 * Tools: `b` brush, `l` line, `r` rectangle, `R` filled rectangle, `f` fill, `e` eraser.
-* `1`–`9` pick a colour.
+* `1`–`9` pick a color.
 * `h`/`v` flip, `t`/`T` turn, and the arrows shift the frame.
 * `,`/`.` go to the frame before or after. `a` adds a frame, `d` duplicates it and `x`
   drops it.
@@ -55,7 +55,7 @@ button and a key:
 * `u` undoes and `U` redoes.
 * `s` saves. `w` saves and installs the atlas.
 
-A form sets the glyph and colour the text renderer draws.
+A form sets the glyph and color the text renderer draws.
 
 ## How it fits
 

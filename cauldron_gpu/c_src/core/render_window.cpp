@@ -44,6 +44,8 @@ bool RenderWindow::open(const OpenRequest &request, EventSink events, Renderer::
     register_window(id_, {[this](const SDL_Event &event) { deliver(event); }});
   } else {
     id_ = next_offscreen_id++;
+    point_width_.store(request.width, std::memory_order_relaxed);
+    point_height_.store(request.height, std::memory_order_relaxed);
     renderer_->set_offscreen(true);
     renderer_->resize(static_cast<uint32_t>(request.width), static_cast<uint32_t>(request.height));
   }
@@ -70,6 +72,8 @@ bool RenderWindow::open_surface(const OpenRequest &request, void *native, Render
   open_ = true;
   native_ = true;
   id_ = next_offscreen_id++;
+  point_width_.store(request.width, std::memory_order_relaxed);
+  point_height_.store(request.height, std::memory_order_relaxed);
   renderer_->resize(static_cast<uint32_t>(request.width), static_cast<uint32_t>(request.height));
   renderer_->set_refresh_rate(native_refresh_rate);
   if (!renderer_->start(error)) {
@@ -165,8 +169,15 @@ bool RenderWindow::resize(uint32_t width, uint32_t height, std::string &error) {
     error = "a window's size follows the window";
     return false;
   }
+  point_width_.store(static_cast<int>(width), std::memory_order_relaxed);
+  point_height_.store(static_cast<int>(height), std::memory_order_relaxed);
   renderer_->resize(width, height);
   return true;
+}
+
+void RenderWindow::window_size(int &width, int &height) const {
+  width = point_width_.load(std::memory_order_relaxed);
+  height = point_height_.load(std::memory_order_relaxed);
 }
 
 FrameStats RenderWindow::stats() {
@@ -204,6 +215,10 @@ bool RenderWindow::open_sdl_window(const std::string &title, int width, int heig
       return;
     }
     id_ = SDL_GetWindowID(sdl_window_);
+    int point_w = width, point_h = height;
+    SDL_GetWindowSize(sdl_window_, &point_w, &point_h);
+    point_width_.store(point_w, std::memory_order_relaxed);
+    point_height_.store(point_h, std::memory_order_relaxed);
     int pixel_width = 0, pixel_height = 0;
     SDL_GetWindowSizeInPixels(sdl_window_, &pixel_width, &pixel_height);
     renderer->resize(static_cast<uint32_t>(pixel_width), static_cast<uint32_t>(pixel_height));
@@ -214,8 +229,19 @@ bool RenderWindow::open_sdl_window(const std::string &title, int width, int heig
 }
 
 void RenderWindow::deliver(const SDL_Event &event) {
+  if ((event.type == SDL_EVENT_WINDOW_RESIZED || event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED ||
+       event.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED) &&
+      sdl_window_) {
+    int point_w = 0, point_h = 0;
+    if (SDL_GetWindowSize(sdl_window_, &point_w, &point_h) && point_w > 0 && point_h > 0) {
+      point_width_.store(point_w, std::memory_order_relaxed);
+      point_height_.store(point_h, std::memory_order_relaxed);
+    }
+  }
   if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && renderer_)
     renderer_->resize(static_cast<uint32_t>(event.window.data1), static_cast<uint32_t>(event.window.data2));
+  if ((event.type == SDL_EVENT_WINDOW_EXPOSED || event.type == SDL_EVENT_WINDOW_SHOWN || event.type == SDL_EVENT_WINDOW_RESTORED) && renderer_)
+    renderer_->mark_dirty();
   if (event.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED && renderer_ && sdl_window_) renderer_->set_refresh_rate(refresh_rate_of(sdl_window_));
   if (forwarded_event(event)) events_(event);
 }

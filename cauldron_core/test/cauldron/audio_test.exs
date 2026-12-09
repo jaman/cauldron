@@ -55,10 +55,12 @@ defmodule Cauldron.AudioTest do
   describe "events becoming sounds" do
     test "an event the table knows reaches the stage, rendered once for every stage on the node",
          %{stage: stage} do
+      freq = 441.0 + rem(System.unique_integer([:positive]), 1000) / 1000
+
       audio =
         start(stage,
           sounds: fn :ping ->
-            Voice.new(shape: :sine, freq: 441.5, envelope: Envelope.hit(0.05), gain: 0.5)
+            Voice.new(shape: :sine, freq: freq, envelope: Envelope.hit(0.05), gain: 0.5)
           end
         )
 
@@ -121,7 +123,7 @@ defmodule Cauldron.AudioTest do
   end
 
   describe "placed events" do
-    test "with no listener a placed event plays at full level, centred", %{stage: stage} do
+    test "with no listener a placed event plays at full level, centered", %{stage: stage} do
       audio = start(stage, sounds: fn :bang -> beep(1.0) end, sfx: 1.0)
       Audio.play(audio, [{:bang, {50.0, 50.0}}])
 
@@ -177,7 +179,7 @@ defmodule Cauldron.AudioTest do
       assert_in_delta opts[:pan], 10.0 / 21.0, 0.001
     end
 
-    test "keyed music is its stereo recording, a layer from its own start, levelled and dropped by key",
+    test "keyed music is its stereo recording, a layer from its own start, leveled and dropped by key",
          %{stage: stage} do
       stereo = :binary.copy(<<100::16-signed-little, -100::16-signed-little>>, 64)
 
@@ -336,6 +338,36 @@ defmodule Cauldron.AudioTest do
       Audio.bed(audio, "c", fn -> tone(100) end)
 
       assert Audio.playing(audio) == "c"
+    end
+  end
+
+  describe "buses" do
+    test "a sound on the voice bus ducks the music, which comes back after it", %{stage: stage} do
+      line = Voice.new(shape: :sine, freq: 300.0, envelope: Envelope.hit(0.15))
+      audio = start(stage, sounds: fn :line -> {:voice, line} end, attack: 20, release: 60)
+      assert_receive {:stage, {:"$gen_cast", {:bed_gain, full}}}, 500
+      Audio.play(audio, [:line])
+
+      assert gain_until(&(&1 < full * 0.4)) < full * 0.4
+      assert gain_until(&(&1 == full)) == full
+    end
+
+    defp gain_until(wanted) do
+      receive do
+        {:stage, {:"$gen_cast", {:bed_gain, gain}}} ->
+          if wanted.(gain), do: gain, else: gain_until(wanted)
+      after
+        2_000 -> flunk("the music's gain never got there")
+      end
+    end
+
+    test "a snapshot's level reaches the music and its cutoff the effects", %{stage: stage} do
+      audio = start(stage, sounds: fn _ -> nil end)
+      assert_receive {:stage, {:"$gen_cast", {:bed_gain, full}}}, 500
+      Audio.snapshot(audio, %{music: [level: 0.5]})
+
+      assert_receive {:stage, {:"$gen_cast", {:bed_gain, half}}}, 500
+      assert_in_delta half, full * 0.5, 1.0e-9
     end
   end
 

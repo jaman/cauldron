@@ -18,7 +18,7 @@ defmodule FoodTruck.Look do
     )
   end
 
-  @doc "`donut` in a circle of its dough's colour, as a post's author shows."
+  @doc "`donut` in a circle of its dough's color, as a post's author shows."
   @spec avatar(Donut.t(), number()) :: CauldronNative.UI.Node.t()
   def avatar(%Donut{} = donut, size) do
     dough = Ingredient.fetch!(:dough, donut.dough)
@@ -55,7 +55,7 @@ defmodule FoodTruck.Look do
   defp tag({:city, id}, _donuts), do: %{kind: "city", title: City.fetch!(id).name}
 
   @doc """
-  A Truck card's heading: its icon, `title` and a chevron in the accent colour, which
+  A Truck card's heading: its icon, `title` and a chevron in the accent color, which
   opens the card's screen (`{:card, panel}`).
   """
   @spec card_heading(String.t(), keyword(), term()) :: CauldronNative.UI.Node.t()
@@ -84,7 +84,7 @@ defmodule FoodTruck.Look do
   defp heading_icon(names),
     do: icon(:list, names ++ [modifiers: [font: :headline, foreground: :secondary]])
 
-  @doc "A flavour's symbol, `size` points tall."
+  @doc "A flavor's symbol, `size` points tall."
   @spec flavor_symbol(FoodTruck.Flavor.t(), number()) :: CauldronNative.UI.Node.t()
   def flavor_symbol(flavor, size) do
     case FoodTruck.Flavor.symbol(flavor) do

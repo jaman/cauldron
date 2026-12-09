@@ -9,13 +9,13 @@ defmodule Cauldron2D.Easel do
       easel = Cauldron2D.Easel.undo(easel)
       :ok = Cauldron2D.Easel.save(easel, "priv/art/ship.pic")
 
-  A key is one character; `.` is transparent and cannot be a colour. Frames are all the
+  A key is one character; `.` is transparent and cannot be a color. Frames are all the
   same size. A change that changes nothing — painting outside the picture, an unknown
   key — leaves the easel as it was, with nothing to undo.
 
   The document is what `.pic` holds (`Linocut.Pic`): palette lines, a blank line, the
   frames separated by `---`. A `.png` is the frames side by side as a strip; reading one
-  gives every distinct colour a key of its own, and refuses a picture with more colours
+  gives every distinct color a key of its own, and refuses a picture with more colors
   than there are keys.
   """
 
@@ -50,14 +50,14 @@ defmodule Cauldron2D.Easel do
 
   ## Options
 
-    * `:palette` — `[{key, colour}]`, colours as `Linocut.Palette` reads them. Default `[]`
+    * `:palette` — `[{key, color}]`, colors as `Linocut.Palette` reads them. Default `[]`
     * `:fps` — frames a second. Default `8`
   """
   @spec new(pos_integer(), pos_integer(), keyword()) :: t()
   def new(width, height, opts \\ []) when width > 0 and height > 0 do
     palette =
-      for {key, colour} <- Keyword.get(opts, :palette, []),
-          do: {to_string(key), Palette.color(colour)}
+      for {key, color} <- Keyword.get(opts, :palette, []),
+          do: {to_string(key), Palette.color(color)}
 
     %__MODULE__{
       width: width,
@@ -83,9 +83,9 @@ defmodule Cauldron2D.Easel do
   @spec keys(t()) :: [key()]
   def keys(%__MODULE__{palette: palette}), do: Enum.map(palette, &elem(&1, 0))
 
-  @doc "The colour under `key`, or `nil`."
-  @spec colour(t(), key()) :: rgba() | nil
-  def colour(%__MODULE__{palette: palette}, key),
+  @doc "The color under `key`, or `nil`."
+  @spec color(t(), key()) :: rgba() | nil
+  def color(%__MODULE__{palette: palette}, key),
     do: List.keyfind(palette, key, 0, {nil, nil}) |> elem(1)
 
   @doc "The key at `{x, y}` of frame `index`; `.` for transparent, `nil` outside the picture or the frames."
@@ -181,11 +181,11 @@ defmodule Cauldron2D.Easel do
     end
   end
 
-  @doc "Add `key` with `colour` to the palette; a key already there, or `.`, changes nothing."
-  @spec add_colour(t(), key(), Palette.spec()) :: t()
-  def add_colour(%__MODULE__{} = easel, key, colour) do
+  @doc "Add `key` with `color` to the palette; a key already there, or `.`, changes nothing."
+  @spec add_color(t(), key(), Palette.spec()) :: t()
+  def add_color(%__MODULE__{} = easel, key, color) do
     if valid_key?(easel, key),
-      do: commit(easel, %{easel | palette: easel.palette ++ [{key, Palette.color(colour)}]}),
+      do: commit(easel, %{easel | palette: easel.palette ++ [{key, Palette.color(color)}]}),
       else: easel
   end
 
@@ -194,24 +194,24 @@ defmodule Cauldron2D.Easel do
       is_binary(key) and String.length(key) == 1 and key != @transparent and key != " " and
         not List.keymember?(easel.palette, key, 0)
 
-  @doc "Change the colour under `key`."
-  @spec set_colour(t(), key(), Palette.spec()) :: t()
-  def set_colour(%__MODULE__{} = easel, key, colour) do
+  @doc "Change the color under `key`."
+  @spec set_color(t(), key(), Palette.spec()) :: t()
+  def set_color(%__MODULE__{} = easel, key, color) do
     if List.keymember?(easel.palette, key, 0),
       do:
         commit(easel, %{
           easel
-          | palette: List.keyreplace(easel.palette, key, 0, {key, Palette.color(colour)})
+          | palette: List.keyreplace(easel.palette, key, 0, {key, Palette.color(color)})
         }),
       else: easel
   end
 
-  @doc "Call the colour under `from` `to`, in the palette and in every frame."
+  @doc "Call the color under `from` `to`, in the palette and in every frame."
   @spec rename_key(t(), key(), key()) :: t()
   def rename_key(%__MODULE__{} = easel, from, to) do
     if List.keymember?(easel.palette, from, 0) and valid_key?(easel, to) do
-      {_, colour} = List.keyfind(easel.palette, from, 0)
-      palette = List.keyreplace(easel.palette, from, 0, {to, colour})
+      {_, color} = List.keyfind(easel.palette, from, 0)
+      palette = List.keyreplace(easel.palette, from, 0, {to, color})
 
       commit(easel, %{
         easel
@@ -224,8 +224,8 @@ defmodule Cauldron2D.Easel do
   end
 
   @doc "Drop `key` from the palette; its pixels go transparent."
-  @spec remove_colour(t(), key()) :: t()
-  def remove_colour(%__MODULE__{} = easel, key) do
+  @spec remove_color(t(), key()) :: t()
+  def remove_color(%__MODULE__{} = easel, key) do
     if List.keymember?(easel.palette, key, 0),
       do:
         commit(easel, %{
@@ -269,11 +269,11 @@ defmodule Cauldron2D.Easel do
 
   @doc """
   The easel with `line`'s operations applied — `Linocut.Derive`'s, without its `from`:
-  `colour`, `swap`, `flip`, `turn`, `shift`, `frame`, `reverse`, `over`. `lookup` gives
+  `color`, `swap`, `flip`, `turn`, `shift`, `frame`, `reverse`, `over`. `lookup` gives
   the pictures `over` names. The result is a new easel with no history, at this one's
   rate.
 
-      {:ok, red} = Cauldron2D.Easel.derive(knight, "colour C #c02020; flip h")
+      {:ok, red} = Cauldron2D.Easel.derive(knight, "color C #c02020; flip h")
   """
   @spec derive(t(), String.t(), Derive.lookup()) :: {:ok, t()} | {:error, term()}
   def derive(%__MODULE__{} = easel, line, lookup \\ fn _name -> :error end) do
@@ -466,7 +466,7 @@ defmodule Cauldron2D.Easel do
   @doc "The document as `.pic` text."
   @spec to_pic(t()) :: String.t()
   def to_pic(%__MODULE__{} = easel) do
-    header = Enum.map_join(easel.palette, "\n", fn {key, colour} -> key <> " " <> hex(colour) end)
+    header = Enum.map_join(easel.palette, "\n", fn {key, color} -> key <> " " <> hex(color) end)
 
     header <>
       "\n\n" <>
@@ -506,7 +506,7 @@ defmodule Cauldron2D.Easel do
       end
     end)
   rescue
-    ArgumentError -> {:error, :colour}
+    ArgumentError -> {:error, :color}
   end
 
   defp spec_term("#" <> _ = hex), do: hex
@@ -552,38 +552,38 @@ defmodule Cauldron2D.Easel do
   end
 
   @doc """
-  A document from a PNG, every distinct opaque colour given a key.
+  A document from a PNG, every distinct opaque color given a key.
 
   `frame: {width, height}` cuts the picture into frames of that size, left to right;
-  without it the picture is one frame. More colours than there are keys is
-  `{:error, {:too_many_colours, count}}`.
+  without it the picture is one frame. More colors than there are keys is
+  `{:error, {:too_many_colors, count}}`.
   """
   @spec from_png(binary(), keyword()) :: {:ok, t()} | {:error, term()}
   def from_png(bytes, opts \\ []) do
     with {:ok, raster} <- Linocut.Png.decode(bytes) do
       rasters = frames_of(raster, Keyword.get(opts, :frame))
 
-      colours =
+      colors =
         rasters
         |> Enum.flat_map(&List.flatten(Raster.rows(&1)))
         |> Enum.reject(&(elem(&1, 3) == 0))
         |> Enum.uniq()
 
-      if length(colours) > length(@keys),
-        do: {:error, {:too_many_colours, length(colours)}},
-        else: {:ok, keyed_document(rasters, colours)}
+      if length(colors) > length(@keys),
+        do: {:error, {:too_many_colors, length(colors)}},
+        else: {:ok, keyed_document(rasters, colors)}
     end
   end
 
-  defp keyed_document(rasters, colours) do
-    palette = Enum.zip(@keys, colours)
-    by_colour = Map.new(palette, fn {key, colour} -> {colour, key} end)
+  defp keyed_document(rasters, colors) do
+    palette = Enum.zip(@keys, colors)
+    by_color = Map.new(palette, fn {key, color} -> {color, key} end)
     {width, height} = Raster.dimensions(hd(rasters))
 
     %__MODULE__{
       width: width,
       height: height,
-      frames: Enum.map(rasters, &keyed(&1, by_colour)),
+      frames: Enum.map(rasters, &keyed(&1, by_color)),
       palette: palette
     }
   end
@@ -591,15 +591,15 @@ defmodule Cauldron2D.Easel do
   defp frames_of(raster, nil), do: [raster]
   defp frames_of(raster, {width, height}), do: Linocut.frames(raster, {width, height})
 
-  defp keyed(raster, by_colour) do
+  defp keyed(raster, by_color) do
     raster
     |> Raster.rows()
-    |> Enum.map(fn row -> row |> Enum.map(&key_of(&1, by_colour)) |> List.to_tuple() end)
+    |> Enum.map(fn row -> row |> Enum.map(&key_of(&1, by_color)) |> List.to_tuple() end)
     |> List.to_tuple()
   end
 
-  defp key_of({_r, _g, _b, 0}, _by_colour), do: @transparent
-  defp key_of(colour, by_colour), do: Map.fetch!(by_colour, colour)
+  defp key_of({_r, _g, _b, 0}, _by_color), do: @transparent
+  defp key_of(color, by_color), do: Map.fetch!(by_color, color)
 
   @doc "A document from a `.pic` or `.png` file; `from_png/2`'s options apply to a png."
   @spec load(Path.t(), keyword()) :: {:ok, t()} | {:error, term()}

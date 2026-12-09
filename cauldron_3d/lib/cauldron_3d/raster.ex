@@ -10,7 +10,7 @@ defmodule Cauldron3D.Raster do
   painted after, over the row: first the unblended, in the order given, each pixel taken
   where it is nearer than what is there and its alpha passes, keeping its own nearness;
   then the blended, in the order given, mixed over what is there where they are nearer,
-  leaving the nearness as it was. In a picture in full colour the depth test reads the
+  leaving the nearness as it was. In a picture in full color the depth test reads the
   nearness of every overlay already drawn; in an indexed picture only that of the runs.
 
       Cauldron3D.Raster.rows(setups, 0..199, width, paint_context)
@@ -105,7 +105,7 @@ defmodule Cauldron3D.Raster do
 
     for x <- 0..(width - 1), into: <<>> do
       case painted do
-        %{^x => colour} -> <<colour>>
+        %{^x => color} -> <<color>>
         _ -> <<:binary.at(base, x)>>
       end
     end
@@ -116,30 +116,30 @@ defmodule Cauldron3D.Raster do
   defp composite_rgba(top, base, width) do
     for x <- 0..(width - 1), into: <<>> do
       case top do
-        %{^x => {colour, _near}} -> colour
+        %{^x => {color, _near}} -> color
         _ -> binary_part(base, x * 4, 4)
       end
     end
   end
 
   defp overlay_span(painted, setup, first, last, runs, y, context) do
-    colours = Paint.span(setup.paint, setup, first, last + 1, y, context)
+    colors = Paint.span(setup.paint, setup, first, last + 1, y, context)
 
-    colours
+    colors
     |> :binary.bin_to_list()
     |> Enum.with_index(first)
-    |> Enum.reduce(painted, fn {colour, x}, acc ->
-      if colour != setup.clear and in_front?(setup, runs, x, y),
-        do: Map.put(acc, x, colour),
+    |> Enum.reduce(painted, fn {color, x}, acc ->
+      if color != setup.clear and in_front?(setup, runs, x, y),
+        do: Map.put(acc, x, color),
         else: acc
     end)
   end
 
   defp overlay_rgba(top, base, setup, first, last, runs, y, context) do
-    colours = Paint.span(setup.paint, setup, first, last + 1, y, context)
+    colors = Paint.span(setup.paint, setup, first, last + 1, y, context)
     rules = %{threshold: alpha_threshold(setup), opaque?: Setup.opaque?(setup)}
 
-    for(<<colour::binary-4 <- colours>>, do: colour)
+    for(<<color::binary-4 <- colors>>, do: color)
     |> Enum.with_index(first)
     |> Enum.reduce(top, &cover(&2, &1, base, setup, rules, runs, y))
   end
@@ -147,15 +147,15 @@ defmodule Cauldron3D.Raster do
   defp alpha_threshold(%{alpha_test: test, tint: nil}) when is_number(test), do: test * 255
   defp alpha_threshold(_setup), do: 0
 
-  defp cover(top, {<<_, _, _, a>> = colour, x}, base, setup, rules, runs, y) do
+  defp cover(top, {<<_, _, _, a>> = color, x}, base, setup, rules, runs, y) do
     near = Setup.at(setup.near, x, y)
     {under, under_near} = under(top, base, runs, x, y)
 
     cond do
       a == 0 or a < rules.threshold -> top
       setup.depth != :always and near <= under_near -> top
-      rules.opaque? -> Map.put(top, x, {opaque(colour), near})
-      true -> Map.put(top, x, {mix({colour, setup.blend}, under), under_near})
+      rules.opaque? -> Map.put(top, x, {opaque(color), near})
+      true -> Map.put(top, x, {mix({color, setup.blend}, under), under_near})
     end
   end
 

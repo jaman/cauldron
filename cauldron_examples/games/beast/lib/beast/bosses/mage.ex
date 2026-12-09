@@ -63,7 +63,7 @@ defmodule Beast.Bosses.Mage do
   def hurtbox(boss), do: {boss.x - 0.6, boss.y - 2.6, boss.x + 0.6, boss.y}
 
   @doc false
-  def armoured?(_boss), do: false
+  def armored?(_boss), do: false
 
   @doc false
   def weakness(_boss), do: 1

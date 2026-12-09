@@ -20,7 +20,7 @@ if Code.ensure_loaded?(Cauldron3D.Scene.Target) do
     blends them as `Cauldron2D.Blend` does.
 
     Items are drawn in `Cauldron2D.DrawList.in_depth_order/1`. An item's `:blend`,
-    `:alpha` and `:mode` become the sprite's `colour`, `alpha` and `mode`; a mode
+    `:alpha` and `:mode` become the sprite's `color`, `alpha` and `mode`; a mode
     `{:gamemaker, mode}` is drawn as `mode`.
     """
 
@@ -71,9 +71,9 @@ if Code.ensure_loaded?(Cauldron3D.Scene.Target) do
       end
     end
 
-    @doc "`{r, g, b, a}` bytes as the 0 to 1 colour a layer's `clear` takes."
-    @spec colour({byte(), byte(), byte(), byte()}) :: {float(), float(), float(), float()}
-    def colour({red, green, blue, alpha}), do: {red / 255, green / 255, blue / 255, alpha / 255}
+    @doc "`{r, g, b, a}` bytes as the 0 to 1 color a layer's `clear` takes."
+    @spec color({byte(), byte(), byte(), byte()}) :: {float(), float(), float(), float()}
+    def color({red, green, blue, alpha}), do: {red / 255, green / 255, blue / 255, alpha / 255}
 
     defp sprite(item, source, target, cache) do
       case source.(item.picture) do
@@ -96,7 +96,7 @@ if Code.ensure_loaded?(Cauldron3D.Scene.Target) do
         origin: Map.get(item, :origin, {0, 0}),
         scale: Map.get(item, :scale, {1, 1}),
         angle: Map.get(item, :angle, 0),
-        colour: {red / 255, green / 255, blue / 255},
+        color: {red / 255, green / 255, blue / 255},
         alpha: item |> Map.get(:alpha, 1.0) |> max(0.0) |> min(1.0),
         mode: mode(Map.get(item, :mode, :over))
       }

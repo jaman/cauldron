@@ -2,7 +2,7 @@ defmodule Beast.Sound do
   @moduledoc """
   What the journey's events sound like, and its music.
 
-  `voice/1` is the `sounds/0` table: blows landing and killing, armour ringing, wounds
+  `voice/1` is the `sounds/0` table: blows landing and killing, armor ringing, wounds
   and falls, arrows loosed and spells cast, a boss waking, left open to blows and falling,
   fruit eaten, the key, a standing stone, a new region, and the menu.
 

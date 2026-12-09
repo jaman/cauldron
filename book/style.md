@@ -23,8 +23,8 @@ in that order. It does not sell, and it does not perform.
 
 `powerful`, `seamless`, `robust`, `elegant`, `effortless`, `blazing`, `amazing`,
 `simply`, `just`, `very`, `really`, `easily`, `obviously`, `clearly`, `somewhat`,
-`quite`, `a bit`. Also `utilise` (use), `leverage` (use), `facilitate` (let),
-`in order to` (to), `prior to` (before), `whilst` (while).
+`quite`, `a bit`. Also `utilize` (use), `leverage` (use), `facilitate` (let),
+`in order to` (to), `prior to` (before), `while` (while).
 
 ## Sentences
 

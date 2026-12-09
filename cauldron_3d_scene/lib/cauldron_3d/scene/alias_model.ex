@@ -5,7 +5,7 @@ if Code.ensure_loaded?(Cauldron3D.Mesh) do
     `Cauldron3D.Formats.Mdl`) uploaded for drawing: one mesh per keyframe pose, every one
     with the same vertices in the same order and the same indices, so a
     `Cauldron3D.Scene.Pose` blends between any two; each skin as a base texture and, when it
-    has palette colours 224 to 254, a glow texture holding only those. Skin textures have
+    has palette colors 224 to 254, a glow texture holding only those. Skin textures have
     no mipmaps: every skin is read at full size, as Quake reads it.
 
         bytes = Files.read(files, "progs/soldier.mdl")
@@ -83,7 +83,7 @@ if Code.ensure_loaded?(Cauldron3D.Mesh) do
 
       %__MODULE__{
         poses: poses,
-        skins: Enum.map(mesh.skins, &skin(gpu, &1, colours(palette), filter)),
+        skins: Enum.map(mesh.skins, &skin(gpu, &1, colors(palette), filter)),
         names: List.to_tuple(names),
         animations: stems(names),
         frames: frames,
@@ -232,24 +232,24 @@ if Code.ensure_loaded?(Cauldron3D.Mesh) do
       end
     end
 
-    defp colours(palette),
+    defp colors(palette),
       do: for(<<r, g, b <- palette>>, do: <<r, g, b, 255>>) |> List.to_tuple()
 
-    defp skin(gpu, %Cauldron3D.Texture{} = texture, colours, filter) do
-      base = for <<index <- texture.pixels>>, into: <<>>, do: elem(colours, index)
+    defp skin(gpu, %Cauldron3D.Texture{} = texture, colors, filter) do
+      base = for <<index <- texture.pixels>>, into: <<>>, do: elem(colors, index)
 
       %{
         base: Target.texture(gpu, picture(texture, base, filter)),
-        glow: glow(gpu, texture, colours, filter)
+        glow: glow(gpu, texture, colors, filter)
       }
     end
 
-    defp glow(gpu, texture, colours, filter) do
+    defp glow(gpu, texture, colors, filter) do
       if texture.pixels |> :binary.bin_to_list() |> Enum.any?(&fullbright?/1) do
         pixels =
           for <<index <- texture.pixels>>,
             into: <<>>,
-            do: if(fullbright?(index), do: elem(colours, index), else: <<0, 0, 0, 255>>)
+            do: if(fullbright?(index), do: elem(colors, index), else: <<0, 0, 0, 255>>)
 
         Target.texture(gpu, picture(texture, pixels, filter))
       end

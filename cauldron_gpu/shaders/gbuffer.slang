@@ -10,7 +10,7 @@ struct Varyings {
   float4 lightmap_uv;
   float4 current_clip;
   float4 previous_clip;
-  float4 colour;
+  float4 color;
   float4 weights;
 }
 
@@ -36,7 +36,7 @@ Varyings vertex_main(uint vertex_id : SV_VertexID, uint item : SV_InstanceID) {
   out.normal = mul(instance.normal, float4(normal, 0)).xyz;
   out.world = world.xyz;
   out.uv = uv;
-  out.colour = vertex_colour(push.colors, vertex_id);
+  out.color = vertex_color(push.colors, vertex_id);
   out.weights = vertex_weights(push.colors, vertex_id);
   out.lightmap_uv = vertex.lightmap_uv;
   out.current_clip = mul(push.frame->unjittered_view_proj, world);
@@ -62,7 +62,7 @@ Targets fragment_main(Varyings input, bool front : SV_IsFrontFace) {
   bool layered = (material.flags.x & MATERIAL_LAYERS) != 0;
   input.uv = surface_uv(push.frame, material, input.uv, input.world, normalize(input.normal));
   float4 base = layered ? material.base_color * layered_base(material, input.weights, input.world, normalize(input.normal))
-                        : material.base_color * material.base_texture.Sample(material.sampler, input.uv) * input.colour;
+                        : material.base_color * material.base_texture.Sample(material.sampler, input.uv) * input.color;
   if (base.a < material.params.z) discard;
   float4 metallic_roughness = material.metallic_roughness_texture.Sample(material.sampler, input.uv);
   float metallic = material.params.x * metallic_roughness.b;

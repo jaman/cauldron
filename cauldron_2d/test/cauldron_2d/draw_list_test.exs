@@ -4,7 +4,7 @@ defmodule Cauldron2D.DrawListTest do
   alias Cauldron2D.DrawList
   alias FrenchCurve.Raster
 
-  defp solid(colour), do: Raster.from_rgba(2, 2, :binary.copy(<<colour::binary-4>>, 4))
+  defp solid(color), do: Raster.from_rgba(2, 2, :binary.copy(<<color::binary-4>>, 4))
 
   defp pictures(:red), do: solid(<<255, 0, 0, 255>>)
   defp pictures(:blue), do: solid(<<0, 0, 255, 255>>)

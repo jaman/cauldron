@@ -22,7 +22,7 @@ the engine itself or by the examples, and each says where it comes from.</p>
 
 <p class="colophon-note">The <code>cauldron_*</code> packages are free software under the
 GNU Affero General Public License, version 3; a game or service whose source you do not
-publish needs a commercial licence. The components they are built with —
+publish needs a commercial license. The components they are built with —
 <code>drafter</code>, <code>linocut</code>, <code>quake_c</code>, <code>french_curve</code>,
 <code>tuning_fork</code> and <code>gamepad</code> — are MIT.</p>
 </section>

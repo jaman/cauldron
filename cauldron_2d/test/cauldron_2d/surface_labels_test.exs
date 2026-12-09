@@ -16,7 +16,7 @@ defmodule Cauldron2D.SurfaceLabelsTest do
 
   defp pixel(raster, x, y), do: binary_part(raster.rgba, (y * raster.width + x) * 4, 4)
 
-  test "a label is drawn in its colour over the grid and the movers, clipped at the edges" do
+  test "a label is drawn in its color over the grid and the movers, clipped at the edges" do
     rows = [[{:floor, [], nil}, {:floor, [], nil}]]
     raster = Surface.compose(:surface_labels, rows, [], labels: [{"I", {2, 1}, {255, 255, 0}}])
     assert pixel(raster, 3, 1) == <<255, 255, 0, 255>>

@@ -45,15 +45,15 @@ float4 fragment_main(Varyings input) : SV_Target {
   bool shown = input.priority > 0u && (covered == 0u || input.priority >= covered);
   if (!shown) return layer.behind.Load(at);
   if (input.shadow == 0u) {
-    float4 colour = layer.palette.Load(int3(int(input.base + pen), 0, 0));
-    return layer.counts.w != 0 ? float4(srgb_decode(colour.rgb), colour.a) : colour;
+    float4 color = layer.palette.Load(int3(int(input.base + pen), 0, 0));
+    return layer.counts.w != 0 ? float4(srgb_decode(color.rgb), color.a) : color;
   }
   float3 under = layer.behind.Load(at).rgb;
   if (layer.counts.w != 0) under = srgb_encode(under);
   float3 result = under;
   for (uint index = 0; index < layer.counts.x; index++) {
-    float3 colour = layer.palette.Load(int3(int(index), 1, 0)).rgb;
-    if (all(abs(colour - under) < 0.6 / 255.0)) {
+    float3 color = layer.palette.Load(int3(int(index), 1, 0)).rgb;
+    if (all(abs(color - under) < 0.6 / 255.0)) {
       result = layer.palette.Load(int3(int(index), 2, 0)).rgb;
       break;
     }

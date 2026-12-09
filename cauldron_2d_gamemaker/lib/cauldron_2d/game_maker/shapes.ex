@@ -6,7 +6,7 @@ defmodule Cauldron2D.GameMaker.Shapes do
   `{:ellipse, {width, height}, fill}` is `draw_ellipse(x1, y1, x1 + width, y1 + height,
   outline)` placed at `{x1, y1}`: the polygon of the runtime's circle precision (24
   points, `draw_set_circle_precision`'s default) inscribed in the box, `fill` `:filled`
-  covering every pixel whose centre lies inside it, `:outline` its edges one pixel wide.
+  covering every pixel whose center lies inside it, `:outline` its edges one pixel wide.
 
       item = %{picture: {:ellipse, {200, 200}, :filled}, position: {0, 0}, blend: {255, 255, 255}}
 

@@ -27,14 +27,14 @@ defmodule Cauldron2D.Projection.IsoTest do
     :ok
   end
 
-  defp colours(raster) do
+  defp colors(raster) do
     for <<r, g, b, a <- Raster.to_rgba_binary(raster)>>, uniq: true, do: {r, g, b, a}
   end
 
-  defp count(raster, colour) do
+  defp count(raster, color) do
     Enum.count(
       for(<<r, g, b, a <- Raster.to_rgba_binary(raster)>>, do: {r, g, b, a}),
-      &(&1 == colour)
+      &(&1 == color)
     )
   end
 
@@ -47,17 +47,17 @@ defmodule Cauldron2D.Projection.IsoTest do
     raster = Iso.compose(:iso_test, focus: {5.5, 5.5}, cell: &field/1, size: {64, 40})
 
     assert Raster.dimensions(raster) == {64, 40}
-    assert @grass in colours(raster)
-    refute {6, 7, 11, 255} in colours(raster)
+    assert @grass in colors(raster)
+    refute {6, 7, 11, 255} in colors(raster)
 
     bounded = fn {x, y} -> if x in 4..6 and y in 4..6, do: {:grass, [], nil}, else: :void end
     edged = Iso.compose(:iso_test, focus: {5.5, 5.5}, cell: bounded, size: {64, 40})
-    assert {6, 7, 11, 255} in colours(edged)
+    assert {6, 7, 11, 255} in colors(edged)
   end
 
   test "a standing art shows its roof and its shaded sides above the floor" do
     raster = Iso.compose(:iso_test, focus: {3.5, 3.5}, cell: &town/1, size: {64, 48})
-    seen = colours(raster)
+    seen = colors(raster)
 
     assert @roof in seen
     assert Enum.any?(seen, fn {r, g, b, _} -> r < 160 and g < 120 and b < 80 and r > 60 end)
@@ -107,9 +107,9 @@ defmodule Cauldron2D.Projection.IsoTest do
         movers: [{:hero, {5.5, 5.5}, -3 * :math.pi() / 4}]
       )
 
-    assert @hero in colours(facing_camera)
-    assert @back in colours(facing_away)
-    refute @back in colours(facing_camera)
+    assert @hero in colors(facing_camera)
+    assert @back in colors(facing_away)
+    refute @back in colors(facing_camera)
   end
 
   test "a mover with no heading faces the camera" do
@@ -121,7 +121,7 @@ defmodule Cauldron2D.Projection.IsoTest do
         movers: [{:hero, {5.5, 5.5}}]
       )
 
-    assert @hero in colours(raster)
+    assert @hero in colors(raster)
   end
 
   test "shrinking draws the same scene smaller, so the pane shows more of it" do
@@ -141,7 +141,7 @@ defmodule Cauldron2D.Projection.IsoTest do
         labels: [{"HI", {5.5, 5.5}, {255, 255, 255}}]
       )
 
-    assert {255, 255, 255, 255} in colours(raster)
+    assert {255, 255, 255, 255} in colors(raster)
   end
 
   test "where a screen pixel lands in the world, and back" do

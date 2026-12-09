@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron2D.GameMaker.Colour` is `Cauldron2D.GameMaker.Color`.
+  - `Cauldron2D.GameMaker.Bytes.colour/1` is `color/1`.
+  - `Cauldron2D.GameMaker.PartSystems.type_colour1/3` and `type_colour_hsv/5` are `type_color1/3` and `type_color_hsv/5`.
+  - `Cauldron2D.GameMaker.Options`' `:window_colour` field is `:window_color`, and the `:colour` fields of rooms, instances, layers and particles are `:color`.
+  - A room's `:pixels_per_metre` is `:pixels_per_meter`.
+  - The `:randomised_block` error is `:randomized_block`.
+  - Documentation keeps GameMaker's own function names, such as `part_type_colour1`.
+
 ## [0.4.0]
 
 ### Breaking changes
@@ -96,7 +109,7 @@
 - `Event.handler_name/3` names the compiled function of an object's event.
 - `mix gamemaker.info`.
 - A runtime for a game's code written in Elixir: `World`, `Step`, `Rooms`, `Collide`,
-  `Draw`, `Instance` and the `Code` behaviour, with `Pictures.table/2` and
+  `Draw`, `Instance` and the `Code` behavior, with `Pictures.table/2` and
   `Pictures.sprite_part/3` for drawing its frames through `Cauldron2D.DrawList`.
 - `World.new/3` takes `:seed` for the world's random numbers, `:pictures` for drawing
   onto surfaces, and `:object_depths`, the depths by object name at which
@@ -114,7 +127,7 @@
 - `TileLayers`: a room's tile layer drawn as one picture, `{:tile_layer, room, layer,
   blend}`, which `Draw.run/1` gives; `raster/3` draws it and `Surfaces.lookup/2` gives it.
 - `Text.items/5` lays a string out in a game's fonts as GameMaker's `draw_text` and
-  `draw_text_ext` do (`#` line breaks, alignment, colour, wrapping, line separation),
+  `draw_text_ext` do (`#` line breaks, alignment, color, wrapping, line separation),
   with `:angle`, the whole text turned about its position, and `:mode`, the blend mode
   of its glyphs; `Text.width/4` and `Text.height/4` measure it, and `Draw.text/5` draws
   it from draw code.
@@ -122,12 +135,12 @@
   `{:ellipse, {width, height}, :filled | :outline}`, which `Surfaces.lookup/2` gives.
 - `Surfaces`: surfaces made, drawn onto, cleared, freed and drawn as pictures
   (`{:surface, id}`). Drawing onto one blends as GameMaker does, its blend factors
-  applied to the alpha channel too. `Surfaces.draw/4` takes `:write`, the colour
+  applied to the alpha channel too. `Surfaces.draw/4` takes `:write`, the color
   channels drawing changes (`draw_set_colour_write_enable`); `Surfaces.part_item/5`
   draws part of a surface (`draw_surface_part_ext`); `Surfaces.copy/4` copies one
   surface's pixels exactly into another at a place (`surface_copy`).
 - `World.put_layer/3` and `World.layers/1`: code changes a room's layers — shown or
-  hidden, offset, speed, depth, a background layer's sprite, colour, `:xscale` and
+  hidden, offset, speed, depth, a background layer's sprite, color, `:xscale` and
   `:yscale`, and an asset layer's `:tile_blend` (`layer_tile_blend`) — until the room
   is left. Room layers scroll by their speed every step (`World`'s `scroll`).
 - `World.add_tile/5`: tiles added by code (`tile_add`), drawn as
@@ -146,7 +159,7 @@
   out of the world, picked by a function of each, and a particle may carry any
   `:picture` in place of a `:sprite`.
 - `PartSystems`: GameMaker's particle systems, types and emitters as its runtime runs
-  them — ranges, increments, wiggles, gravity, three alphas, HSV colours, death and
+  them — ranges, increments, wiggles, gravity, three alphas, HSV colors, death and
   step particles, region shapes and spreads, automatic or manual update and draw.
-- `Colour`: `hsv/3` (`make_color_hsv`) and `merge/3` (`merge_color`).
+- `Color`: `hsv/3` (`make_color_hsv`) and `merge/3` (`merge_color`).
 - `Draw.item/2`: draw code adds any picture of the game's own.

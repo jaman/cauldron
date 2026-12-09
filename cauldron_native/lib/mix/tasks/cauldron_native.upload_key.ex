@@ -20,7 +20,7 @@ defmodule Mix.Tasks.CauldronNative.UploadKey do
   ## Options
 
     * `--keystore` — where to write the keystore. Required; it must not exist yet
-    * `--name` — the organisation or person the key names. Required
+    * `--name` — the organization or person the key names. Required
     * `--alias` — the key's alias. Default `upload`
   """
 

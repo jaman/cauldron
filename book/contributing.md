@@ -63,6 +63,33 @@ elixir book/build.exs
 `book/build.exs` assembles `book/build/cauldron.md` from the chapters and, when Pandoc is
 installed, `book/build/cauldron.html`.
 
+### Printing the PDF
+
+`book/build.exs` prints the PDF by driving the machine's Chrome through `book/print.mjs`,
+one DevTools call at a time. Every call has a deadline — 300 seconds by default — because
+a browser that stops answering must not hang the build forever.
+
+A whole book is a large document, and `Page.printToPDF` on a machine short of memory can
+easily outlast that. The build then ends with:
+
+```
+the PDF was not written:
+print: Page.printToPDF did not answer within 300s.
+```
+
+That is a deadline, not a broken document and not a reason to edit the chapters. Raise the
+deadline and print again; the HTML is already written, so this prints the PDF on its own:
+
+```sh
+CDP_TIMEOUT_MS=900000 node book/print.mjs book/build/cauldron.html book/build/cauldron.pdf
+```
+
+If the message instead reads `Chrome exited before printing finished` or `Chrome did not
+open its debugging port`, the browser itself died or never started — check that memory is
+available and that Chrome is installed (`CHROME_PATH` overrides which browser is used).
+Either way nothing is left running: `print.mjs` kills the Chrome it started and removes
+its temporary profile on success, on failure, on timeout and on Ctrl-C.
+
 ## The rules a change is held to
 
 - **No warnings.** A warning fails the build in every package.

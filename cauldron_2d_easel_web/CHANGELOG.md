@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- The editor's labels, messages, events and form fields use American spelling (`add_color`, `set_color`, `remove_color`, `color`).
+
 ## [0.4.0]
 
 ### Breaking changes

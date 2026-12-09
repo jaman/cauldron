@@ -6,7 +6,7 @@ defmodule Linocut.Sheet do
 
   The sheet's background must already be clear. Rows of frames are found as bands of
   pixels separated by blank rows, and frames within a band as runs of columns separated by
-  blank columns. Every frame comes back the same size, each centred across and standing on
+  blank columns. Every frame comes back the same size, each centered across and standing on
   the band's own floor, so a walk cycle keeps its feet on one line.
   """
 
@@ -50,7 +50,7 @@ defmodule Linocut.Sheet do
     |> rows(alpha)
     |> runs(gap)
     |> Enum.flat_map(&frames(raster, &1, gap, alpha))
-    |> levelled()
+    |> leveled()
   end
 
   @doc "The rows of `raster` holding any pixel, as `{row, holds?}`."
@@ -100,13 +100,13 @@ defmodule Linocut.Sheet do
     for {left, span} <- boxes do
       raster
       |> Raster.crop({left, top}, {span, tallest})
-      |> centred(widest, tallest)
+      |> centered(widest, tallest)
     end
   end
 
-  defp levelled([]), do: []
+  defp leveled([]), do: []
 
-  defp levelled(frames) do
+  defp leveled(frames) do
     widest = frames |> Enum.map(& &1.width) |> Enum.max()
     tallest = frames |> Enum.map(& &1.height) |> Enum.max()
 
@@ -124,9 +124,9 @@ defmodule Linocut.Sheet do
     end
   end
 
-  defp centred(%Raster{width: width} = raster, width, _height), do: raster
+  defp centered(%Raster{width: width} = raster, width, _height), do: raster
 
-  defp centred(%Raster{width: width, height: height} = raster, widest, tallest) do
+  defp centered(%Raster{width: width, height: height} = raster, widest, tallest) do
     left = div(widest - width, 2)
 
     for y <- 0..(height - 1)//1, x <- 0..(width - 1)//1, reduce: Raster.new(widest, tallest) do

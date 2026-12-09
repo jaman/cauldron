@@ -71,7 +71,7 @@ defmodule Cauldron2D.AtlasTest do
       assert first_pixel(:art, {:floor, [], nil}) == <<4, 5, 6, 255>>
     end
 
-    test "a changed void colour takes effect too" do
+    test "a changed void color takes effect too" do
       Atlas.install(atlas(:void, void: {9, 9, 9}))
       assert first_pixel(:void, :void) == <<9, 9, 9, 255>>
 

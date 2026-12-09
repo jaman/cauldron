@@ -7,7 +7,7 @@ defmodule Cauldron3D.Formats.Spr do
 
   `frames` is a tuple of `{:single, picture}` or `{:group, [{picture, until}]}`, each
   picture `%{texture: Cauldron3D.Texture.t(), origin: {x, y}}`, the origin being the
-  pixel that sits on the entity. Colour 255 is see-through.
+  pixel that sits on the entity. Color 255 is see-through.
   """
 
   alias Cauldron3D.Texture
@@ -41,11 +41,11 @@ defmodule Cauldron3D.Formats.Spr do
   def parse(
         <<"IDSP", 2::little-32, kind::little-32, format::little-32, _radius::little-float-32,
           width::little-32, height::little-32, count::little-32, _beam::little-float-32,
-          _sync::little-32, colours::little-16, rest::binary>>
+          _sync::little-32, colors::little-16, rest::binary>>
       )
-      when colours <= 256 do
-    <<palette::binary-size(^colours * 3), rest::binary>> = rest
-    palette = palette <> :binary.copy(<<0>>, 768 - colours * 3)
+      when colors <= 256 do
+    <<palette::binary-size(^colors * 3), rest::binary>> = rest
+    palette = palette <> :binary.copy(<<0>>, 768 - colors * 3)
 
     {frames, _rest} =
       Enum.map_reduce(1..max(count, 1)//1, rest, fn _, acc -> frame(acc, palette) end)
@@ -66,13 +66,13 @@ defmodule Cauldron3D.Formats.Spr do
 
   @doc """
   A frame's picture as an RGBA texture by the sprite's format: `:normal` and `:additive`
-  opaque, `:alpha_test` see-through at colour 255, `:index_alpha` the palette's last
-  colour with each pixel's index as its alpha.
+  opaque, `:alpha_test` see-through at color 255, `:index_alpha` the palette's last
+  color with each pixel's index as its alpha.
   """
   @spec rgba(t(), Texture.t(), binary() | nil) :: Texture.t()
   def rgba(%__MODULE__{format: format}, %Texture{} = texture, palette \\ nil) do
     palette = texture.palette || palette
-    colours = Texture.colours(palette)
+    colors = Texture.colors(palette)
     <<_::binary-765, lr, lg, lb>> = palette
 
     pixels =
@@ -80,7 +80,7 @@ defmodule Cauldron3D.Formats.Spr do
         case format do
           :index_alpha -> <<lr, lg, lb, index>>
           :alpha_test when index == 255 -> <<0, 0, 0, 0>>
-          _ -> Texture.colour(colours, index)
+          _ -> Texture.color(colors, index)
         end
       end
 

@@ -7,13 +7,13 @@ defmodule Cauldron2D.GameMaker.Room.Layer do
 
   `content` depends on the layer's kind:
 
-    * `{:background, map}` — sprite `sprite` (`-1` for a plain fill of `colour`) drawn
+    * `{:background, map}` — sprite `sprite` (`-1` for a plain fill of `color`) drawn
       from `first_frame` at `animation` `{rate, :per_second | :per_frame}`, `tiled`
       `{across, down}`, `stretch`ed to the room, or in front of everything as a
       `foreground`
     * `{:instances, ids}` — the ids of the room's instances drawn on this layer
     * `{:assets, map}` — `tiles`, a list of `Cauldron2D.GameMaker.Room.Tile` cut from
-      sprites, and `sprites`, each a map of `sprite`, `position`, `scale`, `colour`,
+      sprites, and `sprites`, each a map of `sprite`, `position`, `scale`, `color`,
       `animation`, `frame` and `rotation`
     * `{:tiles, map}` — a grid `size` `{columns, rows}` of cells from tileset
       `tileset`; `cells` is a tuple of rows, each a tuple of cells. A cell is `nil`
@@ -77,7 +77,7 @@ defmodule Cauldron2D.GameMaker.Room.Layer do
 
   defp content(1, data, at, _general) do
     <<visible::little-32, foreground::little-32, sprite::little-signed-32, across::little-32,
-      down::little-32, stretch::little-32, colour::little-32, first::binary-4, rate::binary-4,
+      down::little-32, stretch::little-32, color::little-32, first::binary-4, rate::binary-4,
       per::little-32>> = binary_part(data, at, 40)
 
     {:background,
@@ -87,7 +87,7 @@ defmodule Cauldron2D.GameMaker.Room.Layer do
        sprite: sprite,
        tiled: {across != 0, down != 0},
        stretch: stretch != 0,
-       colour: Bytes.colour(colour),
+       color: Bytes.color(color),
        first_frame: Bytes.float(first),
        animation: {Bytes.float(rate), per(per)}
      }}
@@ -165,7 +165,7 @@ defmodule Cauldron2D.GameMaker.Room.Layer do
 
   defp placed_sprite(data, at) do
     <<_name::little-32, sprite::little-signed-32, x::little-signed-32, y::little-signed-32,
-      scale_x::binary-4, scale_y::binary-4, colour::little-32, rate::binary-4, per::little-32,
+      scale_x::binary-4, scale_y::binary-4, color::little-32, rate::binary-4, per::little-32,
       frame::binary-4, rotation::binary-4>> = binary_part(data, at, 44)
 
     %{
@@ -173,7 +173,7 @@ defmodule Cauldron2D.GameMaker.Room.Layer do
       sprite: sprite,
       position: {x, y},
       scale: {Bytes.float(scale_x), Bytes.float(scale_y)},
-      colour: Bytes.colour(colour),
+      color: Bytes.color(color),
       animation: {Bytes.float(rate), per(per)},
       frame: Bytes.float(frame),
       rotation: Bytes.float(rotation)

@@ -56,7 +56,7 @@ seed renders the same noise.
 
 A placed event is `{name, {x, y}}`. With a listener set, it is scaled by its distance —
 full within one tile, silent at `:earshot` tiles — and panned by its side. Without a
-listener, placed and unplaced events play at full level, centred. `listener/1` is read
+listener, placed and unplaced events play at full level, centered. `listener/1` is read
 from each view, so a listener moves as the player does.
 
 ## The audio instance

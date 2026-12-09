@@ -50,19 +50,19 @@ defmodule Cauldron2D.Easel.SectorArt do
 
   defp palette do
     for hue <- 0..15, shade <- 0..15, into: <<>> do
-      {r, g, b} = colour(hue, (shade + 1) / 16)
+      {r, g, b} = color(hue, (shade + 1) / 16)
       <<r, g, b>>
     end
   end
 
-  defp colour(15, level), do: grey(level)
+  defp color(15, level), do: gray(level)
 
-  defp colour(hue, level) do
+  defp color(hue, level) do
     {r, g, b} = hue_rgb(hue / 15)
     {round(r * level * 255), round(g * level * 255), round(b * level * 255)}
   end
 
-  defp grey(level), do: {round(level * 230), round(level * 230), round(level * 235)}
+  defp gray(level), do: {round(level * 230), round(level * 230), round(level * 235)}
 
   defp hue_rgb(h) do
     sector = h * 6

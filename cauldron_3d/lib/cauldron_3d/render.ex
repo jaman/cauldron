@@ -10,14 +10,14 @@ defmodule Cauldron3D.Render do
 
   ## Options
 
-    * `:palette` — 768 bytes of red, green and blue: draws the picture in full colour,
+    * `:palette` — 768 bytes of red, green and blue: draws the picture in full color,
       four bytes a pixel (`Cauldron3D.Paint.Rgba`), indexed textures without their own
-      palette taking their colours from this one
-    * `:light_table` — rows of 256 colours, brightest first, for lit paints
+      palette taking their colors from this one
+    * `:light_table` — rows of 256 colors, brightest first, for lit paints
     * `:light_rows` — how many rows the table has, default its size over 256
-    * `:background` — the colour where no polygon is, default 0 (in full colour, a
+    * `:background` — the color where no polygon is, default 0 (in full color, a
       palette index or `{r, g, b}`, default black)
-    * `:backdrop` — in full colour, a `Cauldron3D.Frame` of RGBA pixels the size of the
+    * `:backdrop` — in full color, a `Cauldron3D.Frame` of RGBA pixels the size of the
       picture, shown where no polygon is and blended under the see-through ones,
       instead of `:background`
     * `:bands` — how many bands to draw at once, default `System.schedulers_online/0`
@@ -89,7 +89,7 @@ defmodule Cauldron3D.Render do
       })
 
     context =
-      if palette, do: Map.put(context, :rgba, Cauldron3D.Texture.colours(palette)), else: context
+      if palette, do: Map.put(context, :rgba, Cauldron3D.Texture.colors(palette)), else: context
 
     case Keyword.get(known, :backdrop) do
       %Frame{width: width, pixels: pixels} -> Map.put(context, :backdrop, {width, pixels})

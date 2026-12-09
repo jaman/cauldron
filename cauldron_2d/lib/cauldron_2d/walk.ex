@@ -48,7 +48,7 @@ defmodule Cauldron2D.Walk do
   """
   @spec relative({number(), number()}, number()) :: {float(), float()}
   def relative({dx, dy}, eye) do
-    {fx, fy} = {:math.cos(eye), :math.sin(eye)}
+    {fy, fx} = Cauldron.Math.sin_cos(eye)
     {-dy * fx - dx * fy, -dy * fy + dx * fx}
   end
 

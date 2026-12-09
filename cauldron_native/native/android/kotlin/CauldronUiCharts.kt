@@ -53,7 +53,7 @@ import com.patrykandpatrick.vico.compose.pie.rememberPieChart
 import java.text.DateFormat
 import java.util.Date
 
-private class ChartSeries(val name: String, val mark: String, val colour: Color?, val xs: List<Any?>, val ys: List<Double>)
+private class ChartSeries(val name: String, val mark: String, val color: Color?, val xs: List<Any?>, val ys: List<Double>)
 
 @Composable
 internal fun NodeChart(node: UiNode, modifier: Modifier) {
@@ -128,18 +128,18 @@ private fun CartesianNode(node: UiNode, series: List<ChartSeries>, palette: List
 }
 
 @Composable
-private fun line(mark: String, colour: Color): LineCartesianLayer.Line = when (mark) {
+private fun line(mark: String, color: Color): LineCartesianLayer.Line = when (mark) {
     "area" -> LineCartesianLayer.rememberLine(
-        fill = LineCartesianLayer.LineFill.single(Fill(colour)),
-        areaFill = LineCartesianLayer.AreaFill.single(Fill(colour.copy(alpha = 0.3f)))
+        fill = LineCartesianLayer.LineFill.single(Fill(color)),
+        areaFill = LineCartesianLayer.AreaFill.single(Fill(color.copy(alpha = 0.3f)))
     )
     "point" -> LineCartesianLayer.rememberLine(
         fill = LineCartesianLayer.LineFill.single(Fill(Color.Transparent)),
         pointProvider = LineCartesianLayer.PointProvider.single(
-            LineCartesianLayer.Point(rememberShapeComponent(Fill(colour), CircleShape), 8.dp)
+            LineCartesianLayer.Point(rememberShapeComponent(Fill(color), CircleShape), 8.dp)
         )
     )
-    else -> LineCartesianLayer.rememberLine(fill = LineCartesianLayer.LineFill.single(Fill(colour)))
+    else -> LineCartesianLayer.rememberLine(fill = LineCartesianLayer.LineFill.single(Fill(color)))
 }
 
 @Composable
@@ -147,9 +147,9 @@ private fun PieNode(node: UiNode, series: ChartSeries, palette: List<Color>, mod
     val producer = remember { PieChartModelProducer() }
     LaunchedEffect(node.props) { producer.runTransaction { pieSeries { series(series.ys) } } }
     val label = rememberTextComponent(TextStyle(color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp))
-    val colours = series.xs.indices.map { palette[it % palette.size] }
-    val slices = colours.map { PieChart.Slice(fill = Fill(it), label = PieChart.SliceLabel.Inside(label)) }
-    val items = series.xs.map { it.toString() }.zip(colours)
+    val colors = series.xs.indices.map { palette[it % palette.size] }
+    val slices = colors.map { PieChart.Slice(fill = Fill(it), label = PieChart.SliceLabel.Inside(label)) }
+    val items = series.xs.map { it.toString() }.zip(colors)
     PieChartHost(
         chart = rememberPieChart(
             sliceProvider = PieChart.SliceProvider.series(slices),
@@ -170,7 +170,7 @@ private fun <M : MeasuringContext, D : DrawingContext> legendOf(items: List<Pair
     val text = rememberTextComponent(TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp))
     return remember(items, text) {
         HorizontalLegend(
-            items = { items.forEach { (name, colour) -> add(LegendItem(ShapeComponent(Fill(colour), CircleShape), text, name)) } },
+            items = { items.forEach { (name, color) -> add(LegendItem(ShapeComponent(Fill(color), CircleShape), text, name)) } },
             padding = com.patrykandpatrick.vico.compose.common.Insets(top = 8.dp)
         )
     }
@@ -181,7 +181,7 @@ private fun palette(series: List<ChartSeries>): List<Color> {
     val scheme = MaterialTheme.colorScheme
     val defaults = listOf(scheme.primary, scheme.tertiary, scheme.secondary, scheme.error, scheme.primaryContainer, scheme.tertiaryContainer)
     val count = maxOf(series.size, series.firstOrNull()?.xs?.size ?: 0)
-    return (0 until maxOf(count, 1)).map { index -> series.getOrNull(index)?.colour ?: defaults[index % defaults.size] }
+    return (0 until maxOf(count, 1)).map { index -> series.getOrNull(index)?.color ?: defaults[index % defaults.size] }
 }
 
 private fun yRange(node: UiNode): CartesianLayerRangeProvider {
@@ -214,7 +214,7 @@ private fun chartSeries(node: UiNode): List<ChartSeries> = (node.props["series"]
     ChartSeries(
         name = raw["name"] as? String ?: "",
         mark = raw["mark"] as? String ?: "bar",
-        colour = (raw["colour"] as? String)?.let(::hexColor),
+        color = (raw["color"] as? String)?.let(::hexColor),
         xs = points.map { it[0] },
         ys = points.map { (it[1] as Number).toDouble() }
     )

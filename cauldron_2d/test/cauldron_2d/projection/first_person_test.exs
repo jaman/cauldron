@@ -10,11 +10,17 @@ defmodule Cauldron2D.Projection.FirstPersonTest do
   @brick {160, 120, 80, 255}
   @hero {250, 250, 20, 255}
   @side {20, 250, 250, 255}
+  @ledge_top {230, 60, 200, 255}
 
   setup_all do
     Atlas.new(:fp_test, tile: @tile, void: {6, 7, 11})
     |> Atlas.put(:grass, Raster.new(@tile, @tile, background: @grass))
     |> Atlas.put(:wall, Raster.new(@tile, @tile, background: @brick), height: 1)
+    |> Atlas.put(:tower, Raster.new(@tile, @tile, background: @brick), height: 2)
+    |> Atlas.put(:ledge, Raster.new(@tile, @tile, background: @brick),
+      height: 1,
+      faces: %{top: Raster.new(@tile, @tile, background: @ledge_top)}
+    )
     |> Atlas.put(:hero, Raster.new(@tile, @tile, background: @hero),
       poses: %{side: Raster.new(@tile, @tile, background: @side)}
     )
@@ -81,5 +87,32 @@ defmodule Cauldron2D.Projection.FirstPersonTest do
 
     wall_rows = fn raster -> Enum.count(0..49, &near?(pixel(raster, 40, &1), @brick, 60)) end
     assert wall_rows.(tall) > wall_rows.(square)
+  end
+
+  describe "an eye above a story" do
+    defp walled(art),
+      do: fn
+        {5, _y} -> {:grass, [art], nil}
+        {x, _y} when x in 0..4 -> {:grass, [], nil}
+        _position -> :void
+      end
+
+    defp looking(art),
+      do:
+        FirstPerson.render(:fp_test,
+          position: {2.5, 2.5},
+          heading: 0.0,
+          cell: walled(art),
+          size: {64, 48},
+          eye: 1.35
+        )
+
+    test "draws the story below the eye down to the floor" do
+      assert near?(pixel(looking(:tower), 32, 40), {115, 86, 58, 255}, 10)
+    end
+
+    test "draws the top of a wall lower than the eye" do
+      assert near?(pixel(looking(:ledge), 32, 29), @ledge_top, 10)
+    end
   end
 end

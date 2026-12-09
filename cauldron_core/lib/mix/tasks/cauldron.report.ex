@@ -1,8 +1,8 @@
 defmodule Mix.Tasks.Cauldron.Report do
-  @shortdoc "Summarise a trace written by Cauldron.Trace"
+  @shortdoc "Summarize a trace written by Cauldron.Trace"
 
   @moduledoc """
-  Summarise a trace written by `Cauldron.Trace`.
+  Summarize a trace written by `Cauldron.Trace`.
 
       CAULDRON_TRACE=1 mix my_game        # play, then quit
       mix cauldron.report                 # reads ./cauldron_trace.log

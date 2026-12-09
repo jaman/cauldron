@@ -2,7 +2,7 @@ defmodule CauldronNative.Build.Png do
   @moduledoc """
   What the stores require of an app's images, read from a PNG's header: its size and
   whether it has an alpha channel. An App Store icon is 1024 × 1024 with no alpha.
-  `solid!/4` writes a PNG of one colour.
+  `solid!/4` writes a PNG of one color.
   """
 
   @type info :: %{width: pos_integer(), height: pos_integer(), alpha?: boolean()}
@@ -11,9 +11,9 @@ defmodule CauldronNative.Build.Png do
   @spec info!(String.t()) :: info()
   def info!(path) do
     case File.read!(path) do
-      <<137, "PNG", 13, 10, 26, 10, _length::32, "IHDR", width::32, height::32, _depth, colour,
+      <<137, "PNG", 13, 10, 26, 10, _length::32, "IHDR", width::32, height::32, _depth, color,
         _rest::binary>> = png ->
-        %{width: width, height: height, alpha?: colour in [4, 6] or transparency?(png)}
+        %{width: width, height: height, alpha?: color in [4, 6] or transparency?(png)}
 
       _other ->
         Mix.raise("#{path} is not a PNG")
@@ -37,7 +37,7 @@ defmodule CauldronNative.Build.Png do
     end
   end
 
-  @doc "Write a `width` × `height` PNG at `path` of the one colour `{r, g, b}`."
+  @doc "Write a `width` × `height` PNG at `path` of the one color `{r, g, b}`."
   @spec solid!(String.t(), pos_integer(), pos_integer(), {byte(), byte(), byte()}) :: :ok
   def solid!(path, width, height, {red, green, blue}) do
     row = <<0>> <> :binary.copy(<<red, green, blue>>, width)

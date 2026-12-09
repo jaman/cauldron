@@ -9,7 +9,7 @@ defmodule Cauldron3D.Formats.Wad3 do
 
       Cauldron3D.Formats.Wad3.pictures(File.read!("gfx.wad"))["crosshairs"]
 
-  Names are lower case. In a texture whose name begins `{`, colour 255 is see-through.
+  Names are lower case. In a texture whose name begins `{`, color 255 is see-through.
   """
 
   alias Cauldron3D.Formats.Bsp
@@ -34,7 +34,7 @@ defmodule Cauldron3D.Formats.Wad3 do
         do: {name, picture}
   end
 
-  @doc "A picture with its palette: width, height, pixels, then 256 colours; `nil` when it is not one."
+  @doc "A picture with its palette: width, height, pixels, then 256 colors; `nil` when it is not one."
   @spec picture(binary()) :: Texture.t() | nil
   def picture(<<width::little-32, height::little-32, rest::binary>>)
       when width > 0 and height > 0 do
@@ -63,7 +63,7 @@ defmodule Cauldron3D.Formats.Wad3 do
 
   @doc """
   A font lump: `%{texture:, height:, glyphs:}`, `texture` the 256-pixel-wide sheet of
-  characters with its palette (colour 255 see-through), `height` a character's height in
+  characters with its palette (color 255 see-through), `height` a character's height in
   pixels, and `glyphs` a tuple of 256 `{x, y, width}` places on the sheet. `nil` when it
   is not one.
   """
@@ -74,9 +74,9 @@ defmodule Cauldron3D.Formats.Wad3 do
       )
       when height > 0 and row_height > 0 do
     case rest do
-      <<info::binary-1024, pixels::binary-size(256 * ^height), colours::little-16,
+      <<info::binary-1024, pixels::binary-size(256 * ^height), colors::little-16,
         palette::binary-768, _::binary>>
-      when colours <= 256 ->
+      when colors <= 256 ->
         glyphs =
           for <<offset::little-16, char_width::little-16 <- info>> do
             {rem(offset, 256), div(offset, 256), char_width}

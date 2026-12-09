@@ -42,7 +42,7 @@ defmodule Parade.Spell do
       name: "gale blast",
       form: :cone,
       feet: 30,
-      colour: {236, 244, 255},
+      color: {236, 244, 255},
       strength: 0.5,
       seconds: 3.0,
       tall: 2.0,
@@ -53,7 +53,7 @@ defmodule Parade.Spell do
       name: "bless",
       form: :emanation,
       feet: 15,
-      colour: {255, 205, 96},
+      color: {255, 205, 96},
       strength: 0.45,
       seconds: 8.0,
       tall: 2.0,
@@ -64,7 +64,7 @@ defmodule Parade.Spell do
       name: "bane",
       form: :emanation,
       feet: 15,
-      colour: {156, 84, 198},
+      color: {156, 84, 198},
       strength: 0.45,
       seconds: 8.0,
       tall: 2.0,
@@ -75,7 +75,7 @@ defmodule Parade.Spell do
       name: "acidic burst",
       form: :burst,
       feet: 10,
-      colour: {124, 236, 96},
+      color: {124, 236, 96},
       strength: 0.6,
       seconds: 4.0,
       tall: 2.0,
@@ -100,9 +100,9 @@ defmodule Parade.Spell do
   @spec name(kind()) :: String.t()
   def name(kind), do: @spells |> Keyword.fetch!(kind) |> Map.fetch!(:name)
 
-  @doc "The colour a spell tints the courtyard."
-  @spec colour(kind()) :: {byte(), byte(), byte()}
-  def colour(kind), do: @spells |> Keyword.fetch!(kind) |> Map.fetch!(:colour)
+  @doc "The color a spell tints the courtyard."
+  @spec color(kind()) :: {byte(), byte(), byte()}
+  def color(kind), do: @spells |> Keyword.fetch!(kind) |> Map.fetch!(:color)
 
   @doc """
   What a spell keeps up with once it is cast: `:self` for an emanation from the
@@ -174,7 +174,7 @@ defmodule Parade.Spell do
     %{
       at: thrown(at, heading, settings),
       shape: shape(settings.form, settings, heading),
-      colour: settings.colour,
+      color: settings.color,
       strength: settings.strength * @aiming
     }
     |> marked(settings, marking)
@@ -187,7 +187,7 @@ defmodule Parade.Spell do
     %{
       at: spell.at,
       shape: shape(settings.form, settings, spell.heading),
-      colour: settings.colour,
+      color: settings.color,
       strength: settings.strength * envelope(settings, age(spell, elapsed))
     }
   end

@@ -14,7 +14,7 @@ struct ChartPoint: Identifiable {
 struct ChartSeries {
     let name: String
     let mark: String
-    let colour: Color?
+    let color: Color?
     let points: [ChartPoint]
 }
 
@@ -42,7 +42,7 @@ struct NodeChart: View {
             .chartXAxisLabel(xLabel)
             .chartYAxisLabel(yLabel)
             .chartYScale(domain: yDomain)
-            .chartForegroundStyleScale(domain: series.map(\.name), range: colours)
+            .chartForegroundStyleScale(domain: series.map(\.name), range: colors)
         }
     }
 
@@ -76,9 +76,9 @@ struct NodeChart: View {
         return min(0, values.min() ?? 0)...max(values.max() ?? 1, 1)
     }
 
-    private var colours: [Color] {
+    private var colors: [Color] {
         let defaults: [Color] = [.accentColor, .orange, .green, .purple, .pink, .teal, .yellow, .red]
-        return series.enumerated().map { index, one in one.colour ?? defaults[index % defaults.count] }
+        return series.enumerated().map { index, one in one.color ?? defaults[index % defaults.count] }
     }
 
     private var series: [ChartSeries] {
@@ -98,7 +98,7 @@ struct NodeChart: View {
                     y: y
                 )
             }
-            return ChartSeries(name: name, mark: raw["mark"] as? String ?? "bar", colour: hexColour(raw["colour"]), points: points)
+            return ChartSeries(name: name, mark: raw["mark"] as? String ?? "bar", color: hexColor(raw["color"]), points: points)
         }
     }
 }
@@ -111,7 +111,7 @@ struct MapPin: Identifiable {
     let id: Int
     let title: String
     let coordinate: CLLocationCoordinate2D
-    let colour: Color?
+    let color: Color?
 }
 
 struct UserMoves: ViewModifier {
@@ -149,7 +149,7 @@ struct NodeMap: View {
         Map(position: $camera.position, selection: $selection) {
             ForEach(pins) { pin in
                 Marker(pin.title, coordinate: pin.coordinate)
-                    .tint(pin.colour ?? .red)
+                    .tint(pin.color ?? .red)
                     .tag(pin.id)
             }
             if node.bool("user_location") { UserAnnotation() }
@@ -171,11 +171,11 @@ struct NodeMap: View {
             guard touched, node.events.contains("move") else { return }
             touched = false
             let region = context.region
-            let metres = region.span.latitudeDelta * 111_000
+            let meters = region.span.latitudeDelta * 111_000
             UIEvents(id: node.id).send("move", [
                 "latitude": region.center.latitude,
                 "longitude": region.center.longitude,
-                "distance": metres
+                "distance": meters
             ])
         }
     }
@@ -209,7 +209,7 @@ struct NodeMap: View {
                 id: index,
                 title: raw["title"] as? String ?? "",
                 coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: longitude),
-                colour: hexColour(raw["colour"])
+                color: hexColor(raw["color"])
             )
         }
     }

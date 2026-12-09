@@ -50,7 +50,7 @@ rolls, `Y` (or down on the d-pad) ducks and `Start` rests.
 | `hero.ex`, `moves.ex` | the beast and its blows' frame data |
 | `creature.ex`, `boss.ex`, `bosses/*.ex` | the creatures and the four bosses |
 | `scene.ex`, `hud.ex`, `title.ex`, `summary.ex`, `menus.ex` | the lands, hud, title, end screen with the best journeys (`Cauldron.Scores`), and menus, in the game's own art and font |
-| `sound.ex` | synthesised effects, and the music |
+| `sound.ex` | synthesized effects, and the music |
 | `priv/maps` | the four lands, as text maps |
 | `assets.exs`, `assets.lock.exs` | the art the image model drew; the beast's run, punch and kick are animated from its picture by video (`mix cauldron.assets`) |
 | `priv/art` | that art finished as pixel art, and the hand-drawn missiles, ledges, spikes, doors, gates, stones and effects |

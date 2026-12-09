@@ -18,7 +18,7 @@ defmodule Linocut.PicTest do
     assert Raster.get_pixel(raster, 2, 1) == {255, 255, 255, 255}
   end
 
-  test "sprite options apply, so a pic can be centred in a tile" do
+  test "sprite options apply, so a pic can be centered in a tile" do
     assert {:ok, raster} = Linocut.pic(@pic, size: {8, 4})
     assert Raster.dimensions(raster) == {8, 4}
     assert Raster.get_pixel(raster, 3, 1) == {204, 51, 51, 255}
@@ -36,9 +36,9 @@ defmodule Linocut.PicTest do
     assert {:ok, [_one]} = Linocut.Pic.frames(@pic)
   end
 
-  test "a pic with no blank line, or a colour that does not parse, is an error" do
+  test "a pic with no blank line, or a color that does not parse, is an error" do
     assert {:error, :no_picture} = Linocut.pic("R #c33\n..R..\n")
-    assert {:error, {:colour, "R", "nope"}} = Linocut.pic("R nope\n\n..R..\n")
+    assert {:error, {:color, "R", "nope"}} = Linocut.pic("R nope\n\n..R..\n")
   end
 
   test "load reads a png or a pic by its extension" do

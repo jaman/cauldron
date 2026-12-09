@@ -15,11 +15,13 @@ defmodule Cauldron2D.Drafter.Client do
   Where the client starts and where leaving a world goes is the game's `start/0`, or
   the `:start` mount prop over it:
 
-    * `:lobby` — the title, then the lobby, then a world; back retraces it. The default
-    * `{:lobby, title: false}` — the lobby first; back from it stops the client
+    * `{:play, id, title: true}` — the title, then that world; back returns to the title.
+      The default, as `{:play, :first, title: true}`
     * `{:play, id}` — straight into world `id` of `worlds/1` (`:first` for the first
       listed); leaving it stops the client
-    * `{:play, id, title: true}` — the title, then that world; back returns to the title
+    * `:lobby` — the title, then a lobby of worlds to choose from, then a world; back
+      retraces it. For a game whose players choose among worlds
+    * `{:lobby, title: false}` — the lobby first; back from it stops the client
     * a function of the client's state, called once the client is ready, for a flow of
       the game's own: `enter/3`, `to_lobby/1`, `to_title/1` and `to_guide/1` are the
       moves it can make; leaving a world then stops the client. Nothing is drawn until
@@ -28,7 +30,7 @@ defmodule Cauldron2D.Drafter.Client do
   A screen the game draws itself (its `fronts/1`) is open from the client's first
   frame, so the client's own version of that screen is never shown in its place.
 
-  A game with `lobby?/0` false and no `start/0` is read as `{:play, :first, title: true}`.
+  A game with `lobby?/0` true and no `start/0` is read as `:lobby`.
 
       Drafter.Server.start_ssh(Cauldron2D.Drafter.Client,
         auth: {:accounts, accounts},
@@ -51,7 +53,7 @@ defmodule Cauldron2D.Drafter.Client do
     * `:kind` — the kind of client this is, the key its settings are kept under (see
       `Cauldron2D.Drafter.Client.Settings`). Default `:terminal`
     * `:start` — the flow, as the Flow section describes it, over the game's `start/0`.
-      Default: the game's, else `:lobby`
+      Default: the game's, else `{:play, :first, title: true}`
     * `:picture` — how a game's picture reaches a terminal that keeps images, as
       `Cauldron2D.Drafter.Client.Picture` reads it
     * `:mute` — `true` plays no sound, whatever sink the game or the session would have
@@ -93,8 +95,8 @@ defmodule Cauldron2D.Drafter.Client do
   `client_keys/0`; what follows describes the defaults. In the world `t` opens a line
   to talk to everyone in it — `Enter` sends, `Esc` cancels, and no key steers while it
   is open. `Esc` goes back: settings to where it was opened from, world to lobby, lobby
-  to title, title out of the program. `q` (the `leave_world` key) quits the world for the lobby too, and goes
-  to the title from the lobby. `^Q` goes back as `Esc` does, a step at a time out of the program; `^C` quits from anywhere. `?` shows the world's key hints and hides
+  to title, title out of the program. `^Q` (the `title` and `leave_world` key) goes back as `Esc`
+  does, a step at a time out of the program, so `q` is the game's to bind; `^C` quits from anywhere. `?` shows the world's key hints and hides
   them again; held, it shows them until released. The `fps` key, bound only when the
   game binds it, shows under the world how many frames a second the world sends and,
   while the graphics card draws the world, how many it drew, and hides it again; a
@@ -105,7 +107,7 @@ defmodule Cauldron2D.Drafter.Client do
   wheel (`{:mouse, :wheel_up}`, `{:mouse, :wheel_down}`), and `0` puts the zoom
   back; the zoom shows under the world while it is not
   native. Watching (joined with `w`), the arrows and a drag with the left button pan
-  the view, the wheel zooms about the pointer, and `0` recentres; flying, the view
+  the view, the wheel zooms about the pointer, and `0` recenters; flying, the view
   stays on the ship and the wheel zooms about it. A page the game adds (`pages/1`)
   opens from the title on its key; `Esc` or `q` closes it.
 
@@ -144,9 +146,9 @@ defmodule Cauldron2D.Drafter.Client do
   buttons. `client_pad/0` rebinds the client's own actions to buttons, and in the lobby
   the d-pad chooses and `A` joins. A stick the padmap binds to `:aim` aims instead,
   eight tiles from the focus in the direction it is pushed (turned with the isometric
-  facing), letting go when it comes back to centre; a stick that aims does not nudge.
+  facing), letting go when it comes back to center; a stick that aims does not nudge.
 
-  Title: `Enter` plays, `s` opens settings, `h` the guide, `q` quits. Lobby: `↑`/`↓`
+  Title: `Enter` plays, `s` opens settings, `h` the guide, `^Q` quits. Lobby: `↑`/`↓`
   pick a world, `t` a team where the world has them, `Enter` joins, `w` watches, `s`
   opens settings, `c` chats and `Enter` on an empty line leaves the chat. Settings: `↑`/`↓` move over
   the items — preset, each action's binding, pointer steering, effects level, music
@@ -332,13 +334,7 @@ defmodule Cauldron2D.Drafter.Client do
 
   @doc "Where leaving the world goes for the flow in force: the lobby, the title, or out."
   @spec home(map()) :: :lobby | :title | :stop
-  def home(%{flow: :lobby}), do: :lobby
-  def home(%{flow: {:lobby, _opts}}), do: :lobby
-
-  def home(%{flow: {:play, _id, opts}}),
-    do: if(Keyword.get(opts, :title, false), do: :title, else: :stop)
-
-  def home(%{flow: fun}) when is_function(fun, 1), do: :stop
+  def home(%{flow: flow}), do: Start.home(flow)
 
   @impl true
   def unmount(state) do
@@ -670,8 +666,13 @@ defmodule Cauldron2D.Drafter.Client do
 
   defp release_keys(state), do: pushed(%{state | party: Party.let_go(state.party)})
 
-  defp rebound(state),
-    do: pushed(listed(%{state | party: Party.settings(state.party, state.settings)}))
+  defp rebound(state) do
+    party = Party.settings(state.party, state.settings)
+    pushed(listed(%{state | party: reseated(party, state.joined)}))
+  end
+
+  defp reseated(party, nil), do: party
+  defp reseated(party, %{world: world}), do: Party.reseated(party, world)
 
   defp listed(state),
     do: %{state | settings: %{state.settings | controllers: Party.listed(state.party)}}
@@ -956,10 +957,13 @@ defmodule Cauldron2D.Drafter.Client do
   defp adjust(%{selected: :preset} = state, delta), do: step_preset(state, delta)
   defp adjust(%{selected: {:action, _}} = state, _delta), do: state
 
+  defp adjust(%{selected: {:option, key}} = state, delta),
+    do: put_settings(state, Settings.step_option(state.settings, state.game, key, delta))
+
   defp adjust(%{selected: :pointer} = state, _delta),
     do: put_settings(state, %{state.settings | pointer: not state.settings.pointer})
 
-  defp adjust(%{selected: level} = state, delta) when level in [:sfx, :music],
+  defp adjust(%{selected: level} = state, delta) when level in [:sfx, :music, :voice, :ambience],
     do: put_settings(state, Settings.nudge(state.settings, level, delta * 0.1))
 
   defp adjust(%{selected: :display} = state, delta),
@@ -997,6 +1001,7 @@ defmodule Cauldron2D.Drafter.Client do
 
   defp put_settings(state, settings) do
     Audio.levels(state.audio, settings.sfx, settings.music)
+    Audio.bus_levels(state.audio, %{voice: settings.voice, ambience: settings.ambience})
     updated = Gpu.configure(%{state | settings: settings})
     if frame_rate(updated) != frame_rate(state), do: apply_frame_rate(updated)
     updated
@@ -1831,6 +1836,8 @@ defmodule Cauldron2D.Drafter.Client do
           sounds: game.sounds(),
           sfx: settings.sfx,
           music: settings.music,
+          voice: settings.voice,
+          ambience: settings.ambience,
           music_dir: Game.music_dir(game),
           parallel: true
         ] ++ Game.audio_options(game)

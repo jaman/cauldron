@@ -36,7 +36,7 @@ if Code.ensure_loaded?(Cauldron.OpenWorld.Map) do
     @doc """
     The ground of the cell at `address`, or `nil` where the map holds none. Options
     `:step` and `:skirt` are `Cauldron3D.Scene.Terrain.mesh/4`'s. The cell's ground kinds
-    become the vertices' colours.
+    become the vertices' colors.
     """
     @spec ground(World.t(), Cell.address(), keyword()) :: Mesh.t() | nil
     def ground(%World{samples: samples, cell_size: size} = map, address, opts \\ []) do

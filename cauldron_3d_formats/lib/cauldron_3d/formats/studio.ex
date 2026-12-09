@@ -206,14 +206,14 @@ defmodule Cauldron3D.Formats.Studio do
   (normal · direction / 2 + 1 / 2)` a channel, or `ambient + diffuse * (normal ·
   direction)` without half-Lambert; with `:ldr` each channel is then held at 1.5 or
   below, cut down to steps of 1/32 (red and blue) or 1/64 (green) and multiplied by
-  0.75. The light times `:colour`'s red, green and blue, and `:colour`'s alpha, are the
+  0.75. The light times `:color`'s red, green and blue, and `:color`'s alpha, are the
   corner's tint.
 
-  A texture flagged masked (`0x40`) is see-through at colour 255, and one flagged masked
+  A texture flagged masked (`0x40`) is see-through at color 255, and one flagged masked
   or alpha-solid (`0x800`) and not fullbright (`0x04`) is cut out where its alpha is
   below half. A texture flagged chrome (`0x02`) takes its place on the texture from the
   normal and the eye: for each vertex, with `toward` the direction from `:eye` to the
-  vertex's bone, `up` the normalised `toward × :view_right` and `right` the normalised
+  vertex's bone, `up` the normalized `toward × :view_right` and `right` the normalized
   `up × toward`, both turned back into the bone's own space, the place is
   `((normal · right + 1) / 2, (normal · up + 1) / 2)` of the texture's size.
 
@@ -222,22 +222,22 @@ defmodule Cauldron3D.Formats.Studio do
     * `:geomsets` — a map from body part to its geomset value, default `%{}`
     * `:skin` — the skin family, default 0
     * `:light` — `%{ambient: {r, g, b}, diffuse: {r, g, b}, direction: vec}` (1.0 a
-      texture's own colours, `direction` in the world, of length one), or one number
-      for an even light (1.0 the texture's own colours); default 1.0
+      texture's own colors, `direction` in the world, of length one), or one number
+      for an even light (1.0 the texture's own colors); default 1.0
     * `:halflambert` — default true
     * `:ldr` — default false
-    * `:colour` — `{r, g, b, a}`, default `{1.0, 1.0, 1.0, 1.0}`
+    * `:color` — `{r, g, b, a}`, default `{1.0, 1.0, 1.0, 1.0}`
     * `:fatness` — moves each corner this far along its turned normal, default 0.0
     * `:scale` — the entity's scale the transforms carry, default 1.0
     * `:eye`, `:view_right` — where the view is and its right, for chrome textures
     * `:shell` — paints every mesh with another texture instead, unlit:
-      `%{texture:, colour: {r, g, b, a}, axes: {forward, left, up}, time:, bulge:,
+      `%{texture:, color: {r, g, b, a}, axes: {forward, left, up}, time:, bulge:,
       scroll:}`; each corner is moved along its turned normal by `sin(s * width + time
       * speed) * height` (`bulge` `{width, height, speed}`, `s` its texture place over
       the texture's width), takes its place on the shell texture from the eye's
       reflection in it (`s = 1/2 + r_left / 2`, `t = 1/2 - r_up / 2`, `r` the
       reflection of the direction to `:eye` in the normal, along the entity's `axes`)
-      moved by `scroll` `{ds, dt}` times `time`, and is tinted by the colour
+      moved by `scroll` `{ds, dt}` times `time`, and is tinted by the color
     * `:blend`, `:depth`, `:cull` — as `Cauldron3D.Polygon`'s, for every triangle
   """
   @spec polygons(t(), tuple(), keyword()) :: [Cauldron3D.Polygon.t()]
@@ -290,7 +290,7 @@ defmodule Cauldron3D.Formats.Studio do
       %Cauldron3D.Polygon{
         points: Enum.map(corners, &elem(&1, 0)),
         uvs: Enum.map(corners, &elem(&1, 1)),
-        tints: List.duplicate(shell.colour, 3),
+        tints: List.duplicate(shell.color, 3),
         paint: {:texture, shell.texture, nil},
         blend: Keyword.get(opts, :blend, :none),
         cull: Keyword.get(opts, :cull, :none),
@@ -334,7 +334,7 @@ defmodule Cauldron3D.Formats.Studio do
       light: Keyword.get(opts, :light, 1.0),
       halflambert?: Keyword.get(opts, :halflambert, true),
       ldr?: Keyword.get(opts, :ldr, false),
-      colour: Keyword.get(opts, :colour, {1.0, 1.0, 1.0, 1.0}),
+      color: Keyword.get(opts, :color, {1.0, 1.0, 1.0, 1.0}),
       fatness: Keyword.get(opts, :fatness, 0.0),
       scale: Keyword.get(opts, :scale, 1.0),
       eye: Keyword.get(opts, :eye, {0.0, 0.0, 0.0}),
@@ -399,7 +399,7 @@ defmodule Cauldron3D.Formats.Studio do
   defp normal_at(normals, n) when n < tuple_size(normals), do: elem(normals, n)
   defp normal_at(_normals, _n), do: {0.0, 0.0, 1.0}
 
-  defp tint(%{light: level, colour: {r, g, b, a}}, _turned) when is_number(level),
+  defp tint(%{light: level, color: {r, g, b, a}}, _turned) when is_number(level),
     do: {level * r, level * g, level * b, a}
 
   defp tint(context, turned) do
@@ -408,7 +408,7 @@ defmodule Cauldron3D.Formats.Studio do
     facing = if context.halflambert?, do: facing * 0.5 + 0.5, else: facing
     {lr, lg, lb} = {ar + dr * facing, ag + dg * facing, ab + db * facing}
     {lr, lg, lb} = if context.ldr?, do: ldr({lr, lg, lb}), else: {lr, lg, lb}
-    {r, g, b, a} = context.colour
+    {r, g, b, a} = context.color
     {lr * r, lg * g, lb * b, a}
   end
 

@@ -26,7 +26,7 @@ defmodule Cauldron2D.MapTest do
   """
 
   describe "parse/1 on the classic header format" do
-    test "reads options with their case and spacing normalised" do
+    test "reads options with their case and spacing normalized" do
       {:ok, map} = TileMap.parse(@classic)
       assert map.options["mapname"] == "Tiny"
       assert map.options["edgewrap"] == "yes"

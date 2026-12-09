@@ -77,10 +77,10 @@ repository. Run from there:
 
 The browser draws what WebGL 2 can:
 
-* physically based materials, with vertex colours, add and multiply blending, scrolling,
+* physically based materials, with vertex colors, add and multiply blending, scrolling,
   reflection-mapped and rippling textures, and the shimmer (`smear`)
 * point, spot and directional lights, and the directional light's shadows
-* fog, the sky and sky pictures, and coloured light styles
+* fog, the sky and sky pictures, and colored light styles
 * the overlay and screen tint, bloom and tone mapping
 * 2D layers: sprites and column layers into the frame or into canvases, over the 3D
   scene or alone when no camera has been sent

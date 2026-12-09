@@ -21,7 +21,7 @@ host:
 * the game's title and summary, and its worlds, at a picture size that follows the
   screen's size in points
 * an on-screen controller laid out as phone games lay theirs out: a thumbstick that sets
-  down where the thumb lands, buttons fanned in the opposite corner and labelled with the
+  down where the thumb lands, buttons fanned in the opposite corner and labeled with the
   game's actions, faint until held, left- or right-handed
 * game controllers connected to the device, which hide the on-screen controller
 * taps on the picture as clicks
@@ -143,7 +143,7 @@ only the controls that changed go to the platform.
 | Controls | Text, images, labels, links, buttons, chips, menus, fields, toggles, sliders, steppers, pickers, progress |
 | Layout | Stacks, scroll views, grids, cards, expandable sections, lists and forms |
 | Screens | A navigation stack with titles, toolbar buttons and search; tabs, sheets, alerts and action sheets |
-| Modifiers | Padding, text style, colour role, frame, corners, opacity, bold, and per-platform ones |
+| Modifiers | Padding, text style, color role, frame, corners, opacity, bold, and per-platform ones |
 | Media | `video/2` in the platform's player, `camera_preview/1` for the camera |
 | Charts and maps | `chart/2` with Swift Charts or Vico; `map/1` with MapKit or Google Maps |
 | Your own views | A SwiftUI or Kotlin view under `native/ios` or `native/android`, placed with `CauldronNative.UI.native/2` |
@@ -172,7 +172,7 @@ the screen's events:
 | `{:cauldron_native, :pad, event}` | A game controller's buttons and sticks |
 
 `CauldronNative.present/3` shows a picture, scaled by whole pixels where it fits,
-centred; `CauldronNative.overlay/1` replaces the circles drawn over it. A game that draws
+centered; `CauldronNative.overlay/1` replaces the circles drawn over it. A game that draws
 with the graphics card asks for a surface with `CauldronNative.gpu_surface/0` and gives
 it to `CauldronGPU.open(surface: handle)`; `hide_gpu_surface/0` gives the picture back.
 

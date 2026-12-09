@@ -247,7 +247,7 @@ The widget draws the same view two ways:
 * **Pixels.** `image/3` draws the viewport with `Cauldron2D.Draw`, the renderer every
   front end uses, and hands drafter one image as a kitty, iTerm2 or sixel escape
   sequence. `render/2` paints blank cells under it.
-* **Text.** `render/2` draws two-cell glyphs in truecolour, from the same cells. Set
+* **Text.** `render/2` draws two-cell glyphs in truecolor, from the same cells. Set
   `:mode` to `:braille`, `:half`, `:quad`, `:sextant` or `:octant` to draw block or braille
   characters instead.
 
@@ -271,7 +271,7 @@ string:
   the look's `:native`.
 * `native:N` draws it at the game's own size times `N`.
 * `size:WxH` sets the game's own size, over what the game declares.
-* `png` sends each frame as a PNG. A frame with at most 256 colours goes as a palette PNG.
+* `png` sends each frame as a PNG. A frame with at most 256 colors goes as a palette PNG.
   It takes more CPU to encode, so use it over ssh rather than locally.
 * `swap` stores each frame before letting the last one go, so the pane never blanks.
 * `gpu` and `window` draw on the graphics card. See below.

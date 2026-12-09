@@ -176,7 +176,7 @@ defmodule Megablast.Game do
     candidates =
       Enum.map(world.foes, &{&1.x, &1.y}) ++
         if(world.boss,
-          do: for(p <- Boss.pieces(world.boss), not p.armoured?, do: {p.x, p.y}),
+          do: for(p <- Boss.pieces(world.boss), not p.armored?, do: {p.x, p.y}),
           else: []
         )
 

@@ -87,7 +87,7 @@ defmodule Cauldron2D.CollisionTest do
       assert close?(nx, 0.0) and close?(ny, -1.0)
     end
 
-    test "a body's radius touches before its centre does" do
+    test "a body's radius touches before its center does" do
       grid = wall_at(%{{5, 1} => :solid})
       assert {:blocked, {x, _}, _, _} = Collision.sweep(grid, {1.0, 1.5}, {6.0, 1.5}, 0.5)
       assert x <= 4.5 + 0.01

@@ -1,9 +1,9 @@
 defmodule FoodTruck.Screens.Donuts do
   @moduledoc """
   The menu's donuts: a gallery of icons or a list, searched by name or ingredient and
-  sorted by name, popularity over a timeframe or a flavour, from which a donut opens in
+  sorted by name, popularity over a timeframe or a flavor, from which a donut opens in
   the editor; and the editor, where a donut's name and ingredients change and its
-  flavour profile follows.
+  flavor profile follows.
 
   Sizes follow the platform, as Apple's sample does: smaller thumbnails on the Mac,
   where the pointer is precise, and on a phone's narrow window.

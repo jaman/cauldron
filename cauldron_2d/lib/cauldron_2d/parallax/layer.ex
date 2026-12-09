@@ -17,7 +17,7 @@ defmodule Cauldron2D.Parallax.Layer do
   layer's visible rectangle, `{{origin_x, origin_y}, {columns, rows}}`.
 
   `void` decides what an empty tile is: `:transparent` lets the layers behind show through,
-  `:opaque` fills with the atlas's void colour, which is what the backmost layer wants.
+  `:opaque` fills with the atlas's void color, which is what the backmost layer wants.
 
   `front: true` puts the layer over the world rather than behind it. `animated: true` lets
   art with frames animate, redrawn `fps` times a second. `cache: false` redraws the layer

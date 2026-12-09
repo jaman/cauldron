@@ -16,7 +16,7 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
 
         geometry = Cauldron3D.Scene.Sectors.Live.Geometry.new(map)
         Cauldron3D.Scene.Sectors.Live.Geometry.surfaces(geometry, [3, 7], sectors, sides, pictures, sky)
-        Cauldron3D.Scene.Sectors.Live.Geometry.neighbours(geometry, 3)
+        Cauldron3D.Scene.Sectors.Live.Geometry.neighbors(geometry, 3)
     """
 
     alias Cauldron2D.Sectors.Map, as: SectorMap
@@ -37,11 +37,11 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
             map: SectorMap.t(),
             polygons: %{non_neg_integer() => [Flats.polygon()]},
             lines: %{non_neg_integer() => [non_neg_integer()]},
-            neighbours: %{non_neg_integer() => MapSet.t(non_neg_integer())}
+            neighbors: %{non_neg_integer() => MapSet.t(non_neg_integer())}
           }
 
-    @enforce_keys [:map, :polygons, :lines, :neighbours]
-    defstruct [:map, :polygons, :lines, :neighbours]
+    @enforce_keys [:map, :polygons, :lines, :neighbors]
+    defstruct [:map, :polygons, :lines, :neighbors]
 
     @doc "The geometry of `map`, which must carry a BSP."
     @spec new(SectorMap.t()) :: t()
@@ -53,14 +53,14 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
         map: map,
         polygons: map |> Flats.polygons() |> Enum.group_by(&elem(&1, 0), &elem(&1, 1)),
         lines: lines_by_sector(sided),
-        neighbours: neighbours(sided)
+        neighbors: neighbors(sided)
       }
     end
 
     @doc "The sectors sharing a two-sided line with `sector`."
-    @spec neighbours(t(), non_neg_integer()) :: MapSet.t(non_neg_integer())
-    def neighbours(%__MODULE__{neighbours: neighbours}, sector),
-      do: Map.get(neighbours, sector, MapSet.new())
+    @spec neighbors(t(), non_neg_integer()) :: MapSet.t(non_neg_integer())
+    def neighbors(%__MODULE__{neighbors: neighbors}, sector),
+      do: Map.get(neighbors, sector, MapSet.new())
 
     @doc """
     The surfaces of each of `wanted`, as `%{sector => surfaces}`, given the map's
@@ -95,7 +95,7 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
       end
     end
 
-    defp neighbours(sided) do
+    defp neighbors(sided) do
       for {_index, [front, back]} <- sided,
           front != nil and back != nil and front != back,
           {from, to} <- [{front, back}, {back, front}],
@@ -115,12 +115,12 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
         |> Enum.map(&elem(geometry.map.lines, &1))
         |> List.to_tuple()
 
-      %{geometry.map | lines: lines, sectors: labelled(sectors), sides: sides}
+      %{geometry.map | lines: lines, sectors: labeled(sectors), sides: sides}
       |> Walls.surfaces(pictures, sky)
       |> Enum.map(fn {key, corners} -> {key, Enum.map(corners, &unlabel/1)} end)
     end
 
-    defp labelled(sectors) do
+    defp labeled(sectors) do
       sectors
       |> Tuple.to_list()
       |> Enum.with_index()

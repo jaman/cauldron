@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Names use American spelling, and the old names are gone:
+  - `Cauldron3D.Bsp.Face.centre/1` is `center/1`.
+  - `Cauldron3D.Texture.colour/2` and `colours/1` are `color/2` and `colors/1`, and its `:colours` field and option are `:colors`.
+  - The `:colour` and `:centre` keys are `:color` and `:center`.
+  - Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+- `Cauldron3D.WalkGrid` measures from the ground under each cell: `:ground` gives the ground's height, `:climb` how high a surface a walker steps onto, and `:steepest`, `:water` and `:wade` block steep ground and deep water. `height/2` is how high a walker stands at a point, on the ground or on a curb, step or bridge. A cell is blocked where a triangle crosses the band above where a walker stands in it. Flat triangles are found by the cell centers they cover and steep ones by samples along their surface, so Emberwick's village builds its grid in 0.25 s where it took 1.3 s.
+
+### Breaking changes
+
+- `Cauldron3D.SpringBones` is gone. Spring chains, with soft mass that jiggles, rhythms
+  and shivers, are in the `sinew` package (`Sinew`), which takes the same vectors,
+  rotations and transforms. `Cauldron3D.Formats.Vrm.spring_bones/3` gives a `Sinew` body.
+
 ## [0.4.0]
 
 ### Breaking changes
@@ -61,7 +78,7 @@
 * `Cauldron3D.Paint.Spans`: textured, shaded, lit-surface and tinted runs filled in C,
   with the same bytes made in Elixir where the C did not build.
 * `Cauldron3D.Frame.Pixels`: `lay/2` and `through/2` over whole RGBA runs, in C likewise.
-* `Cauldron3D.Texture.colour/2`: one colour of a colour table.
+* `Cauldron3D.Texture.color/2`: one color of a color table.
 
 ### Changed
 
@@ -72,8 +89,8 @@
 
 ### Breaking changes
 
-* `Cauldron3D.Texture.colours/1` and a texture's `colours` are a 1024-byte RGBA binary,
-  not a tuple of 256 binaries; read a colour with `Cauldron3D.Texture.colour/2`.
+* `Cauldron3D.Texture.colors/1` and a texture's `colors` are a 1024-byte RGBA binary,
+  not a tuple of 256 binaries; read a color with `Cauldron3D.Texture.color/2`.
 * `Cauldron3D.Bsp.Surfaces.cached/5` answers `{:ok, {index, mip}, surface}`.
 * The package builds C with `elixir_make`.
 
@@ -85,11 +102,11 @@
   first-person, follow, side-on and top-down set-ups, fitted to a picture and its pixel
   shape.
 * `Cauldron3D.Render`, `Setup`, `Raster` and `Paint`: polygons drawn into an
-  indexed-colour `Cauldron3D.Frame`, each row resolved into runs of the nearest polygon,
+  indexed-color `Cauldron3D.Frame`, each row resolved into runs of the nearest polygon,
   bands of rows drawn in parallel; flat, textured, light-table, per-vertex shaded,
   surface, liquid, sky and game-defined paints; see-through and always-on-top polygons.
-* Full colour: `Render.draw/3` with `:palette` draws RGBA frames (`Cauldron3D.Paint.Rgba`);
-  textures may carry their own palette or be RGBA; surfaces are built from grey or
+* Full color: `Render.draw/3` with `:palette` draws RGBA frames (`Cauldron3D.Paint.Rgba`);
+  textures may carry their own palette or be RGBA; surfaces are built from gray or
   red-green-blue lightmaps (`Bsp.light_channels`) through a `:curve`; polygons blend by
   alpha or add (`Polygon.blend`); `Frame.blit/4` and `scale/3` take RGBA frames.
 * `:masked` texture kind, `{:skybox, faces}` paint and `Bsp.Draw`'s `:skybox` option;

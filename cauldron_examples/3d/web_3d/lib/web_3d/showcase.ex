@@ -2,7 +2,7 @@ defmodule Web3D.Showcase do
   @moduledoc """
   The cauldron_gpu showcase courtyard in a browser: a scene served at
   http://localhost:4400/ with turning cubes, metal and plastic spheres, a sun with
-  shadows and coloured lamps. Arrow keys or W A S D in the browser move the camera.
+  shadows and colored lamps. Arrow keys or W A S D in the browser move the camera.
 
       mix showcase [seconds]
 

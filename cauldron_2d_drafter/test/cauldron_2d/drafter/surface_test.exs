@@ -131,15 +131,15 @@ defmodule Cauldron2D.Drafter.SurfaceTest do
       end
     end
 
-    test "the bright art shows in its own colour and the floor without it", %{state: state} do
-      colours = fn strips ->
+    test "the bright art shows in its own color and the floor without it", %{state: state} do
+      colors = fn strips ->
         for strip <- strips, segment <- strip.segments, uniq: true, do: segment.style[:fg]
       end
 
-      drawn = colours.(Surface.render(%{state | mode: :octant}, rect(80, 24)))
+      drawn = colors.(Surface.render(%{state | mode: :octant}, rect(80, 24)))
 
       floor_only =
-        colours.(
+        colors.(
           Surface.render(
             %{state | mode: :octant, cell: fn _ -> {:floor, [], nil} end},
             rect(80, 24)
@@ -159,19 +159,25 @@ defmodule Cauldron2D.Drafter.SurfaceTest do
     end
   end
 
+  @terminal_vars ~w(TERM TERM_PROGRAM TERM_PROGRAM_VERSION LC_TERMINAL LC_TERMINAL_VERSION KITTY_WINDOW_ID FRENCH_CURVE_ITERM2)
+
+  defp keep_terminal_vars(_context) do
+    kept = Map.new(@terminal_vars, &{&1, System.get_env(&1)})
+
+    on_exit(fn ->
+      Enum.each(kept, fn
+        {name, nil} -> System.delete_env(name)
+        {name, value} -> System.put_env(name, value)
+      end)
+    end)
+
+    :ok
+  end
+
   describe "pixel mode" do
-    @terminal_vars ~w(TERM TERM_PROGRAM TERM_PROGRAM_VERSION LC_TERMINAL LC_TERMINAL_VERSION KITTY_WINDOW_ID FRENCH_CURVE_ITERM2)
+    setup :keep_terminal_vars
 
     setup %{state: state} do
-      kept = Map.new(@terminal_vars, &{&1, System.get_env(&1)})
-
-      on_exit(fn ->
-        Enum.each(kept, fn
-          {name, nil} -> System.delete_env(name)
-          {name, value} -> System.put_env(name, value)
-        end)
-      end)
-
       {:ok, state: %{state | mode: :kitty}}
     end
 
@@ -274,6 +280,8 @@ defmodule Cauldron2D.Drafter.SurfaceTest do
   end
 
   describe "zoom" do
+    setup :keep_terminal_vars
+
     defp text(strips),
       do: Enum.map_join(strips, "\n", fn strip -> Enum.map_join(strip.segments, & &1.text) end)
 

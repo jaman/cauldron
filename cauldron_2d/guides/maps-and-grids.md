@@ -192,13 +192,13 @@ enters it, in order. A line starting inside a solid tile hits it at once.
 
 A path is the cells from the first step to the goal, the start left out; the same cell as
 start and goal is `[]`. `:none` is no way within the limit. Options are `:size`
-(required), `:wrap?` (whether the edges join), `:neighbours` (`:four` or `:eight`),
+(required), `:wrap?` (whether the edges join), `:neighbors` (`:four` or `:eight`),
 `:limit` (cells expanded before giving up, default 10,000), and `:cost` for `astar/4`
-only, a positive cost of stepping into a cell. The heuristic follows the neighbours: a
+only, a positive cost of stepping into a cell. The heuristic follows the neighbors: a
 Manhattan distance for four, a Chebyshev one for eight.
 
 `Cauldron2D.Route` is the layer a game usually wants. `Route.to/4` turns a click into the
-tile centres to walk through, ending at the point asked for so a mover arrives where it
+tile centers to walk through, ending at the point asked for so a mover arrives where it
 was sent; `Route.advance/3` moves along the route by a distance, carrying the remainder
 into the next step; `Route.heading/2` is the way to the next point; `Route.arrived?/1`
 and `Route.goal/1` read it. A route is a plain list of points, so it saves, replays and
@@ -281,7 +281,7 @@ the sectors and sides.
 | `Cauldron2D.Sectors.Sight` | whether an eye sees a target through every opening crossed (`visible?/4`) |
 | `Cauldron2D.Sectors.Noise` | how far a sound carries through open doors (`index/1`, `spread/3`) |
 | `Cauldron2D.Sectors.View` | draws the level from an eye (`render/5`) |
-| `Cauldron2D.Sectors.Frame` | an indexed-colour picture drawn a column, a plane or a line at a time (`new/3`, `to_raster/2`) |
+| `Cauldron2D.Sectors.Frame` | an indexed-color picture drawn a column, a plane or a line at a time (`new/3`, `to_raster/2`) |
 | `Cauldron2D.Sectors.Pictures` | the textures and light tables a view draws from (`new/3`, `id/2`, `size/2`) |
 | `Cauldron2D.Sectors.Light` | light tables and which one a surface is drawn through (`tables/2`, `table/3`) |
 | `Cauldron2D.Sectors.Automap` | the map from above, out of the lines seen so far (`lines/6`, `arrow/3`) |

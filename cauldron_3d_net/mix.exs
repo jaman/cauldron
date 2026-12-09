@@ -31,11 +31,12 @@ defmodule Cauldron3D.Net.MixProject do
       family(:cauldron_core, "~> 0.4.0", "../cauldron_core", []),
       family(:cauldron_3d_scene, "~> 0.4.0", "../cauldron_3d_scene", []),
       family(:cauldron_net, "~> 0.4.0", "../cauldron_net", []),
+      family(:cauldron_2d_net, "~> 0.4.0", "../cauldron_2d_net", []),
       family(:cauldron_3d_formats, "~> 0.4.0", "../cauldron_3d_formats", only: [:dev, :test]),
       {:phoenix, "~> 1.8"},
       {:phoenix_pubsub, "~> 2.1"},
       {:jason, "~> 1.4"},
-      {:bandit, "~> 1.5", only: [:dev, :test]},
+      {:bandit, "~> 1.13"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false}
     ]

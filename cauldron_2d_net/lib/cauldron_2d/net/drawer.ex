@@ -88,6 +88,13 @@ defmodule Cauldron2D.Net.Drawer do
     {%{drawer | drawn: drawn}, pushes}
   end
 
+  @doc "The pushes that show only the screen of the scene `props`, over a world the page draws another way (`Cauldron2D.Net.Drawn.screen_only/2`)."
+  @spec screen(t(), map()) :: {t(), [{String.t(), term()}]}
+  def screen(drawer, props) do
+    {drawn, pushes} = Drawn.screen_only(drawer.drawn, Draw.new(props))
+    {%{drawer | drawn: drawn}, pushes}
+  end
+
   @impl true
   def world_at(drawer, props, fraction),
     do: Drawn.world_at(drawer.drawn, Draw.new(props), fraction)
@@ -96,7 +103,7 @@ defmodule Cauldron2D.Net.Drawer do
   def close(drawer, _game), do: Atlas.unsubscribe(drawer.atlas)
 
   @impl true
-  defdelegate colour(name), to: Cauldron2D.Palette, as: :rgb
+  defdelegate color(name), to: Cauldron2D.Palette, as: :rgb
 
   @impl true
   def local(game, {"sheet", sheet}),

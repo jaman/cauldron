@@ -8,7 +8,7 @@ defmodule Cauldron.Paths do
       Cauldron.Paths.data(:my_game, ["saves", "one.save"])
       Cauldron.Paths.cache(:my_game)
 
-  `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME` and `$XDG_CACHE_HOME` are honoured; without them
+  `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME` and `$XDG_CACHE_HOME` are honored; without them
   the directories are `~/.config`, `~/.local/share` and `~/.cache`. Nothing here creates a
   directory.
   """

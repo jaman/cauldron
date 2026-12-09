@@ -53,7 +53,7 @@ defmodule Vale.Game do
   (`Cauldron.OpenWorld.Mover`); `:strides`, the ground speed each of the walk, jog and
   sprint clips is drawn for; `:key_turn` (radians a second the camera swings); `:drag_turn`
   (radians it swings for each unit the pointer is dragged across, and twice that for each
-  unit down); `:zoom` (metres a second); `:distance`, `:nearest`, `:farthest` (the camera's
+  unit down); `:zoom` (meters a second); `:distance`, `:nearest`, `:farthest` (the camera's
   distance); `:shoulder` (the height it looks at); `:clearance` (how far it stays above
   the ground); the `:hour` it starts at, how many hours a second `:earlier` and `:later`
   move it (`:hour_rate`) and the hours it stays between (`:dawn`, `:dusk`).

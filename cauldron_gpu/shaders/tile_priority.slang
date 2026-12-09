@@ -42,6 +42,6 @@ float4 fragment_main(Varyings input) : SV_Target {
   uint covered = uint(layer.coverage.Load(at).r * 255.0 + 0.5);
   bool shown = input.priority > 0u && (covered == 0u || input.priority >= covered);
   if (!shown) return layer.behind.Load(at);
-  float4 colour = layer.palette.Load(int3(int(input.base + pen), 0, 0));
-  return layer.counts.w != 0 ? float4(srgb_decode(colour.rgb), colour.a) : colour;
+  float4 color = layer.palette.Load(int3(int(input.base + pen), 0, 0));
+  return layer.counts.w != 0 ? float4(srgb_decode(color.rgb), color.a) : color;
 }

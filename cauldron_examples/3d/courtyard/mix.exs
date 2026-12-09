@@ -51,6 +51,7 @@ defmodule Courtyard.MixProject do
       {:cauldron_native, path: "../../../cauldron_native", runtime: Mix.target() in @mobile},
       {:cauldron_gpu, path: "../../../cauldron_gpu"},
       {:cauldron_3d_formats, path: "../../../cauldron_3d_formats"},
+      {:sinew, path: "../../../../sinew"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false}
     ]
   end

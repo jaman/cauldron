@@ -8,13 +8,13 @@ defmodule Cauldron2D.Projection.VolumePaintTest do
 
   @tile 8
   @size {64, 48}
-  @grey {128, 128, 128, 255}
+  @gray {128, 128, 128, 255}
   @red {255, 0, 0}
   @strength 0.8
 
   setup_all do
     Atlas.new(:volume_paint_test, tile: @tile, void: {6, 7, 11})
-    |> Atlas.put(:ground, Raster.new(@tile, @tile, background: @grey))
+    |> Atlas.put(:ground, Raster.new(@tile, @tile, background: @gray))
     |> Atlas.install()
 
     :ok
@@ -31,7 +31,7 @@ defmodule Cauldron2D.Projection.VolumePaintTest do
   defp changed(without, with_volume),
     do: Enum.count(Enum.zip(pixels(without), pixels(with_volume)), fn {a, b} -> a != b end)
 
-  defp dome(at), do: %{at: at, shape: {:sphere, 1.5, 0.0}, colour: @red, strength: @strength}
+  defp dome(at), do: %{at: at, shape: {:sphere, 1.5, 0.0}, color: @red, strength: @strength}
 
   @doc false
   defp full, do: 128 + (255 - 128) * @strength
@@ -93,7 +93,7 @@ defmodule Cauldron2D.Projection.VolumePaintTest do
       squares = %{
         at: {4.0, 4.0},
         shape: {:cells, MapSet.new([{0, 0}, {1, 0}]), 1.0},
-        colour: @red,
+        color: @red,
         strength: 0.5,
         falloff: :flat
       }

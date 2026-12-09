@@ -1,12 +1,12 @@
 defmodule Cauldron2D.Projection.Volume do
   @moduledoc """
-  A coloured region of space that tints whatever is seen through it, and the arithmetic
+  A colored region of space that tints whatever is seen through it, and the arithmetic
   a projection draws one with.
 
       volume = Cauldron2D.Projection.Volume.new(
         at: {8.5, 6.5},
         shape: {:sphere, 1.5, 0.0},
-        colour: {120, 232, 96},
+        color: {120, 232, 96},
         strength: 0.6
       )
 
@@ -16,10 +16,10 @@ defmodule Cauldron2D.Projection.Volume do
   `Cauldron2D.Projection.Volume.Shape`. Distances are in tiles. Nothing below the ground
   is drawn, whatever the shape says.
 
-  `:strength` is how much of the colour a viewer sees through the thickest part of the
+  `:strength` is how much of the color a viewer sees through the thickest part of the
   shape, `0.0` to `1.0`. `:falloff` decides what a thinner crossing looks like:
 
-    * `:depth` — the colour builds up along the ray, so the volume reads as something
+    * `:depth` — the color builds up along the ray, so the volume reads as something
       you look *through*: thin at the edges, full in the middle. The default
     * `:flat` — anything the ray touches at all is tinted by the full strength, which is
       how an area marked out in whole squares reads
@@ -36,7 +36,7 @@ defmodule Cauldron2D.Projection.Volume do
   follow what, and what may be followed at all, is the game's business; all this knows
   is that a subject has a place and may have a heading.
 
-  `through/4` measures a ray against a volume and `mix/3` blends that much colour into a
+  `through/4` measures a ray against a volume and `mix/3` blends that much color into a
   pixel; the two together tint one pixel:
 
       Volume.mix(pixel, volume, Volume.through(volume, eye, ray, distance_to_surface))
@@ -82,14 +82,14 @@ defmodule Cauldron2D.Projection.Volume do
   @type t :: %{
           at: {number(), number()},
           shape: {module(), term()},
-          colour: {byte(), byte(), byte()},
+          color: {byte(), byte(), byte()},
           strength: float(),
           falloff: falloff(),
           thickness: float(),
           density: float()
         }
 
-  @default_colour {255, 255, 255}
+  @default_color {255, 255, 255}
   @default_shape {:sphere, 1.0, 0.0}
   @default_strength 0.5
   @clearest 0.99
@@ -98,9 +98,9 @@ defmodule Cauldron2D.Projection.Volume do
   @doc """
   A volume from its fields, a map or a keyword list, with `:at` required.
 
-  `:shape` defaults to a dome of one tile, `:colour` to white, `:strength` to
+  `:shape` defaults to a dome of one tile, `:color` to white, `:strength` to
   `#{@default_strength}` and `:falloff` to `:depth`. Passing a volume back in leaves it
-  as it is, so a projection may normalise whatever it is handed.
+  as it is, so a projection may normalize whatever it is handed.
   """
   @spec new(keyword() | map()) :: t()
   def new(fields) do
@@ -112,7 +112,7 @@ defmodule Cauldron2D.Projection.Volume do
     %{
       at: Map.fetch!(fields, :at),
       shape: shape,
-      colour: Map.get(fields, :colour, @default_colour),
+      color: Map.get(fields, :color, @default_color),
       strength: strength / 1,
       falloff: Map.get(fields, :falloff, :depth),
       thickness: thickness,
@@ -214,7 +214,7 @@ defmodule Cauldron2D.Projection.Volume do
   defp above_ground(_interval, _ground), do: nil
 
   @doc """
-  `pixel` with as much of the volume's colour blended in as `length` inside it calls for,
+  `pixel` with as much of the volume's color blended in as `length` inside it calls for,
   by its falloff.
 
   A length of nothing leaves the pixel untouched. The pixel's own opacity byte is kept.
@@ -222,7 +222,7 @@ defmodule Cauldron2D.Projection.Volume do
   @spec mix(binary(), t(), number()) :: binary()
   def mix(pixel, _volume, length) when length <= 0, do: pixel
 
-  def mix(<<red, green, blue, alpha>>, %{colour: {cr, cg, cb}} = volume, length) do
+  def mix(<<red, green, blue, alpha>>, %{color: {cr, cg, cb}} = volume, length) do
     weight = weight(volume, length)
 
     <<blend(red, cr, weight), blend(green, cg, weight), blend(blue, cb, weight), alpha>>
@@ -356,6 +356,7 @@ defmodule Cauldron2D.Projection.Volume do
   def paint(canvas, _volume, nil, _plan), do: canvas
 
   def paint(canvas, volume, {left, top, right, bottom}, plan) do
+    canvas = Canvas.settled(canvas)
     left = max(left, 0)
     top = max(top, 0)
     right = min(right, canvas.width - 1)
@@ -469,8 +470,8 @@ defmodule Cauldron2D.Projection.Volume do
         nil
 
       {kind, params, cells} ->
-        {Map.fetch!(@kinds, kind), Map.fetch!(@falloffs, volume.falloff), volume.at,
-         volume.colour, {volume.strength, volume.density, volume.thickness}, params, cells}
+        {Map.fetch!(@kinds, kind), Map.fetch!(@falloffs, volume.falloff), volume.at, volume.color,
+         {volume.strength, volume.density, volume.thickness}, params, cells}
     end
   end
 

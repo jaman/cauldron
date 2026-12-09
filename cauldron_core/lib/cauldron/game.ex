@@ -45,6 +45,19 @@ defmodule Cauldron.Game do
   @type state :: term()
   @type player_id :: term()
 
+  @type event ::
+          {:tick, float(), %{optional(player_id()) => input()}}
+          | {:input, player_id(), input()}
+          | {:decide, player_id(), term()}
+          | {:control, :pause | :resume | {:step, pos_integer()}}
+          | {:due, term()}
+          | {:external, term()}
+
+  @type emitted_event ::
+          {:public, term()}
+          | {:private, player_id() | [player_id()], term()}
+          | term()
+
   @typedoc """
   A player's input: `Cauldron.Input.state/1`'s map, with what a client adds:
 
@@ -76,13 +89,99 @@ defmodule Cauldron.Game do
   @callback leave(state(), player_id()) :: state()
   @callback handle_input(state(), player_id(), input()) :: state()
   @callback step(state(), float()) :: state()
+  @callback handle_event(state(), event()) :: state() | {state(), [emitted_event()]}
   @callback view(state(), player_id()) :: term()
-  @callback drain_events(state()) :: {[term()], state()}
+  @callback drain_events(state()) :: {[emitted_event()], state()}
   @callback export(state()) :: term()
   @callback restore(term()) :: state()
   @callback checksum(state()) :: term()
 
   @callback input_delay(state()) :: pos_integer() | nil
 
-  @optional_callbacks export: 1, restore: 1, checksum: 1, input_delay: 1
+  @optional_callbacks handle_input: 3,
+                      step: 2,
+                      handle_event: 2,
+                      drain_events: 1,
+                      export: 1,
+                      restore: 1,
+                      checksum: 1,
+                      input_delay: 1
+
+  @doc """
+  Validates that `game` exports either `handle_event/2` or both `step/2` and `handle_input/3`.
+  """
+  @spec validate!(module()) :: :ok
+  def validate!(game) when is_atom(game) do
+    Code.ensure_loaded?(game)
+
+    has_fold? = function_exported?(game, :handle_event, 2)
+    has_step? = function_exported?(game, :step, 2) and function_exported?(game, :handle_input, 3)
+
+    if has_fold? or has_step? do
+      :ok
+    else
+      raise ArgumentError,
+            "#{inspect(game)} must export either handle_event/2 or both step/2 and handle_input/3"
+    end
+  end
+
+  @doc """
+  Applies `event` to `state` using `game.handle_event/2` when exported, or adapts
+  `{:input, id, input}` and `{:tick, dt, inputs}` for games exporting `handle_input/3` and `step/2`.
+  Returns `{next_state, emitted_events}`.
+  """
+  @spec apply_event(module(), state(), event()) :: {state(), [emitted_event()]}
+  def apply_event(game, state, event) do
+    if function_exported?(game, :handle_event, 2) do
+      normalize_result(game.handle_event(state, event))
+    else
+      adapt_event(game, state, event)
+    end
+  end
+
+  @doc "Drains any buffered events from `state` when `game` exports `drain_events/1`."
+  @spec drain(module(), state()) :: {[emitted_event()], state()}
+  def drain(game, state) do
+    if function_exported?(game, :drain_events, 1),
+      do: game.drain_events(state),
+      else: {[], state}
+  end
+
+  @doc """
+  Filters `events` to those visible to `player_id`, unwrapping `{:public, event}` and
+  `{:private, recipient, event}` envelopes while dropping private events addressed elsewhere.
+  """
+  @spec visible_events([emitted_event()], player_id()) :: [term()]
+  def visible_events(events, player_id) when is_list(events) do
+    Enum.flat_map(events, &recipient_event(&1, player_id))
+  end
+
+  defp normalize_result({state, events}) when is_list(events), do: {state, events}
+  defp normalize_result(state), do: {state, []}
+
+  defp adapt_event(game, state, {:input, id, input}),
+    do: {game.handle_input(state, id, input), []}
+
+  defp adapt_event(game, state, {:tick, dt, inputs}) do
+    state =
+      Enum.reduce(inputs, state, fn {id, input}, acc ->
+        game.handle_input(acc, id, input)
+      end)
+
+    {game.step(state, dt), []}
+  end
+
+  defp adapt_event(_game, state, _other), do: {state, []}
+
+  defp recipient_event({:public, payload}, _player_id), do: [payload]
+
+  defp recipient_event({:private, recipients, payload}, player_id) when is_list(recipients) do
+    if player_id in recipients, do: [payload], else: []
+  end
+
+  defp recipient_event({:private, recipient, payload}, player_id) do
+    if recipient == player_id, do: [payload], else: []
+  end
+
+  defp recipient_event(event, _player_id), do: [event]
 end

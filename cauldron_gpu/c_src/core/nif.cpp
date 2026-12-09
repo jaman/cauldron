@@ -259,6 +259,14 @@ ERL_NIF_TERM nif_frames(ErlNifEnv *env, int, const ERL_NIF_TERM argv[]) {
   return enif_make_uint64(env, ref->window->view.frames());
 }
 
+ERL_NIF_TERM nif_window_size(ErlNifEnv *env, int, const ERL_NIF_TERM argv[]) {
+  WindowRef *ref = window_ref(env, argv[0]);
+  if (!ref) return enif_make_badarg(env);
+  int width = 0, height = 0;
+  ref->window->view.window_size(width, height);
+  return enif_make_tuple2(env, enif_make_int(env, width), enif_make_int(env, height));
+}
+
 ERL_NIF_TERM nif_stats(ErlNifEnv *env, int, const ERL_NIF_TERM argv[]) {
   WindowRef *ref = window_ref(env, argv[0]);
   if (!ref) return enif_make_badarg(env);
@@ -480,6 +488,7 @@ ErlNifFunc functions[] = {
     {"close", 1, nif_close, ERL_NIF_DIRTY_JOB_IO_BOUND},
     {"relative_mouse", 2, nif_relative_mouse, ERL_NIF_DIRTY_JOB_IO_BOUND},
     {"frames", 1, nif_frames, 0},
+    {"window_size", 1, nif_window_size, 0},
     {"stats", 1, nif_stats, 0},
     {"capture", 3, nif_capture, 0},
     {"stream_frames", 4, nif_stream_frames, 0},

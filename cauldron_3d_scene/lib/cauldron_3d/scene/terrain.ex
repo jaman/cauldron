@@ -16,7 +16,7 @@ defmodule Cauldron3D.Scene.Terrain do
     * `:skirt` — hang a wall this far down from the square's edges, to hide the gaps
       between squares drawn at different steps (default 0, none)
     * `:kinds` — a function of a sample giving four amounts `{a, b, c, d}`, 0 to 255,
-      stored as the vertices' colours for a material's layers
+      stored as the vertices' colors for a material's layers
       (`Cauldron3D.Scene.Material`)
   """
 
@@ -49,7 +49,7 @@ defmodule Cauldron3D.Scene.Terrain do
           into: <<>>,
           do: <<index::little-unsigned-32>>
         ),
-      colors: colours(points, kinds)
+      colors: colors(points, kinds)
     }
   end
 
@@ -110,9 +110,9 @@ defmodule Cauldron3D.Scene.Terrain do
       65_535.0::little-float-32>>
   end
 
-  defp colours(_points, nil), do: nil
+  defp colors(_points, nil), do: nil
 
-  defp colours(points, kinds) do
+  defp colors(points, kinds) do
     for %{sample: {across, along}} <- points, into: <<>> do
       {first, second, third, fourth} = kinds.(across, along)
       <<first, second, third, fourth>>

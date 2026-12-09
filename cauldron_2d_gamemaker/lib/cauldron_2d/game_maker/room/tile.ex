@@ -2,14 +2,14 @@ defmodule Cauldron2D.GameMaker.Room.Tile do
   @moduledoc """
   A tile placed on its own: the rectangle `source` `{x, y, width, height}` of
   background (GameMaker Studio 1) or sprite (GameMaker Studio 2 asset layers) `picture`,
-  drawn at `{x, y}` scaled by `scale`, blended with `colour`. GameMaker Studio 1 tiles
+  drawn at `{x, y}` scaled by `scale`, blended with `color`. GameMaker Studio 1 tiles
   order by `depth`, greater drawn first.
   """
 
   alias Cauldron2D.GameMaker.Bytes
 
   @enforce_keys [:picture, :position, :source]
-  defstruct [:picture, :position, :source, :depth, :id, scale: {1.0, 1.0}, colour: nil]
+  defstruct [:picture, :position, :source, :depth, :id, scale: {1.0, 1.0}, color: nil]
 
   @type t :: %__MODULE__{
           picture: integer(),
@@ -18,7 +18,7 @@ defmodule Cauldron2D.GameMaker.Room.Tile do
           depth: integer(),
           id: non_neg_integer(),
           scale: {number(), number()},
-          colour: {byte(), byte(), byte(), byte()}
+          color: {byte(), byte(), byte(), byte()}
         }
 
   @doc "The tile at `at`."
@@ -26,7 +26,7 @@ defmodule Cauldron2D.GameMaker.Room.Tile do
   def read(data, at) do
     <<x::little-signed-32, y::little-signed-32, picture::little-signed-32, sx::little-32,
       sy::little-32, width::little-32, height::little-32, depth::little-signed-32, id::little-32,
-      scale_x::binary-4, scale_y::binary-4, colour::little-32>> = binary_part(data, at, 48)
+      scale_x::binary-4, scale_y::binary-4, color::little-32>> = binary_part(data, at, 48)
 
     %__MODULE__{
       picture: picture,
@@ -35,7 +35,7 @@ defmodule Cauldron2D.GameMaker.Room.Tile do
       depth: depth,
       id: id,
       scale: {Bytes.float(scale_x), Bytes.float(scale_y)},
-      colour: Bytes.colour(colour)
+      color: Bytes.color(color)
     }
   end
 end

@@ -5,7 +5,7 @@ if Code.ensure_loaded?(Cauldron2D.Sectors.Map) do
     light level `0..255`, and the lightmap coordinates that read level `n` from it.
 
     Brightness follows `Cauldron2D.Sectors.Light`'s ramp at a fixed viewing `distance`:
-    the share of full colour the light table at that distance keeps, turned from sRGB
+    the share of full color the light table at that distance keeps, turned from sRGB
     into linear light.
 
         Cauldron3D.Scene.Sectors.Light.texture(256.0)

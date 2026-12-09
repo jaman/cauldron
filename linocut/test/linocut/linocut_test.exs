@@ -24,7 +24,7 @@ defmodule LinocutTest do
       assert pixel(raster, 0, 0) == {0, 0, 0, 0}
     end
 
-    test "colours may be six-digit hex, eight-digit hex, names or tuples" do
+    test "colors may be six-digit hex, eight-digit hex, names or tuples" do
       raster = Linocut.sprite("abcd", a: "#0a0b0c", b: "#0a0b0c80", c: :cyan, d: {1, 2, 3})
       assert pixel(raster, 0, 0) == {10, 11, 12, 255}
       assert pixel(raster, 1, 0) == {10, 11, 12, 128}
@@ -32,7 +32,7 @@ defmodule LinocutTest do
       assert pixel(raster, 3, 0) == {1, 2, 3, 255}
     end
 
-    test "a size option centres the picture on a larger canvas" do
+    test "a size option centers the picture on a larger canvas" do
       raster = Linocut.sprite("XX", [X: :red], size: {6, 4})
       assert Raster.dimensions(raster) == {6, 4}
       assert on?(raster, 2, 1) and on?(raster, 3, 1)
@@ -40,7 +40,7 @@ defmodule LinocutTest do
     end
 
     test "a character the palette lacks is an error" do
-      assert_raise ArgumentError, ~r/no colour for "Z"/, fn -> Linocut.sprite("Z", []) end
+      assert_raise ArgumentError, ~r/no color for "Z"/, fn -> Linocut.sprite("Z", []) end
     end
   end
 
@@ -91,24 +91,24 @@ defmodule LinocutTest do
   end
 
   describe "derivations" do
-    test "recolour swaps exact colours" do
+    test "recolor swaps exact colors" do
       raster =
         Linocut.sprite("RG", R: :red, G: :green)
-        |> Linocut.recolour(%{{255, 0, 0, 255} => {0, 0, 255, 255}})
+        |> Linocut.recolor(%{{255, 0, 0, 255} => {0, 0, 255, 255}})
 
       assert pixel(raster, 0, 0) == {0, 0, 255, 255}
       assert pixel(raster, 1, 0) == {0, 255, 0, 255}
     end
 
-    test "recolour takes a function" do
+    test "recolor takes a function" do
       raster =
         Linocut.sprite("R", R: :red)
-        |> Linocut.recolour(fn {r, g, b, a} -> {div(r, 2), g, b, a} end)
+        |> Linocut.recolor(fn {r, g, b, a} -> {div(r, 2), g, b, a} end)
 
       assert pixel(raster, 0, 0) == {127, 0, 0, 255}
     end
 
-    test "tint mixes toward a colour, leaving transparency alone" do
+    test "tint mixes toward a color, leaving transparency alone" do
       raster = Linocut.sprite("R.", R: :black) |> Linocut.tint({255, 255, 255}, 0.5)
       assert pixel(raster, 0, 0) == {128, 128, 128, 255}
       assert pixel(raster, 1, 0) == {0, 0, 0, 0}

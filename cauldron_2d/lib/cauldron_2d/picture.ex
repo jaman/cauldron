@@ -3,7 +3,7 @@ defmodule Cauldron2D.Picture do
   Pictures for a 2D game's art, written in code or read from files, and the changes art needs: frames cut from a strip, flips, turns, tints, scaling.
 
   Pictures written in code: a sprite as text with a palette, a shape as an outline, and
-  the derivations a game needs — headings, recolouring, tinting, scaling, flipping,
+  the derivations a game needs — headings, recoloring, tinting, scaling, flipping,
   turning, cutting into frames, strips; and the same read from `.png` and `.pic` files.
 
   Every function is pure and returns a `Cauldron2D.Raster`.
@@ -15,11 +15,11 @@ defmodule Cauldron2D.Picture do
       \"\"\", R: "#c33", W: :white)
 
       headings = Cauldron2D.Picture.headings([{15, 0}, {-8, 8}, {-8, -8}], 64, size: {16, 16}, fill: :white)
-      team_ship = Cauldron2D.Picture.recolour(ship, %{{204, 51, 51, 255} => {51, 51, 204, 255}})
+      team_ship = Cauldron2D.Picture.recolor(ship, %{{204, 51, 51, 255} => {51, 51, 204, 255}})
 
-  ## Colours
+  ## Colors
 
-  A colour in a palette or an option is `"#rgb"`, `"#rrggbb"`, `"#rrggbbaa"`, a colour
+  A color in a palette or an option is `"#rgb"`, `"#rrggbb"`, `"#rrggbbaa"`, a color
   name (`Cauldron2D.Palette`), or an `{r, g, b}` or `{r, g, b, a}` tuple. `.` and space
   in a picture are transparent.
 
@@ -73,8 +73,8 @@ defmodule Cauldron2D.Picture do
   ## Options
 
     * `:size` — `{width, height}` of the raster. Required
-    * `:fill` — the colour inside. Default: none
-    * `:stroke` — the colour of the outline. Default: the fill
+    * `:fill` — the color inside. Default: none
+    * `:stroke` — the color of the outline. Default: the fill
     * `:scale` — pixels per shape unit. Default: whatever fits the shape's farthest point
       inside the raster with a one-pixel margin
     * `:rotate` — radians to turn the shape counter-clockwise on screen. Default `0`
@@ -95,14 +95,14 @@ defmodule Cauldron2D.Picture do
   def pic(text, opts \\ []), do: Linocut.pic(text, opts)
 
   @doc """
-  Every pixel passed through `mapping`: a map from colour to colour, or a function of a colour.
+  Every pixel passed through `mapping`: a map from color to color, or a function of a color.
   """
-  @spec recolour(
+  @spec recolor(
           Cauldron2D.Raster.t(),
           %{required(Cauldron2D.Raster.color()) => color_spec()}
           | (Cauldron2D.Raster.color() -> Cauldron2D.Raster.color())
         ) :: Cauldron2D.Raster.t()
-  def recolour(raster, mapping), do: Linocut.recolour(raster, mapping)
+  def recolor(raster, mapping), do: Linocut.recolor(raster, mapping)
 
   @doc """
   The raster turned `degrees` counter-clockwise on screen, a multiple of 90.
@@ -121,9 +121,9 @@ defmodule Cauldron2D.Picture do
 
   ## Options
 
-    * `:size` — `{width, height}` of the raster, with the picture centred in it. Default:
+    * `:size` — `{width, height}` of the raster, with the picture centered in it. Default:
       the picture's own size
-    * `:background` — the colour of `.` and space. Default: transparent
+    * `:background` — the color of `.` and space. Default: transparent
   """
   @spec sprite(String.t(), keyword() | map(), keyword()) :: Cauldron2D.Raster.t()
   def sprite(picture, palette, opts \\ []), do: Linocut.sprite(picture, palette, opts)
@@ -134,17 +134,17 @@ defmodule Cauldron2D.Picture do
 
   ## Options
 
-    * `:anchor` — `:centre` (default) or `:bottom`, where the scaled picture sits
+    * `:anchor` — `:center` (default) or `:bottom`, where the scaled picture sits
     * `:lean` — `-1.0..1.0`, how far toward an edge it slides across. Default `0.0`
   """
   @spec squash(Cauldron2D.Raster.t(), {number(), number()}, keyword()) :: Cauldron2D.Raster.t()
   def squash(raster, factors, opts \\ []), do: Linocut.squash(raster, factors, opts)
 
   @doc """
-  Every opaque pixel mixed `amount` (0.0 to 1.0) of the way toward `colour`; transparent ones untouched.
+  Every opaque pixel mixed `amount` (0.0 to 1.0) of the way toward `color`; transparent ones untouched.
   """
   @spec tint(Cauldron2D.Raster.t(), color_spec(), number()) :: Cauldron2D.Raster.t()
-  def tint(raster, colour, amount), do: Linocut.tint(raster, colour, amount)
+  def tint(raster, color, amount), do: Linocut.tint(raster, color, amount)
 
   @doc """
   A raster of `size` with every pixel of `raster` put where `fun` sends its position.

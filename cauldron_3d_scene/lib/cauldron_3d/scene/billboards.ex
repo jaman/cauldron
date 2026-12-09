@@ -15,13 +15,13 @@ defmodule Cauldron3D.Scene.Billboards do
       `mesh/2` answers the keys in part order so the caller can give one material each
     * `:uv` — `{u0, v0, u1, v1}`, the part of the texture shown, `u0` on the left and `v0`
       at the top. Default `{0.0, 0.0, 1.0, 1.0}`; `u0 > u1` mirrors the picture
-    * `:anchor` — `:centre` (default), the board centred on `:at`; or `:bottom`, its
-      bottom edge centred on `:at`
+    * `:anchor` — `:center` (default), the board centered on `:at`; or `:bottom`, its
+      bottom edge centered on `:at`
     * `:upright` — `true` keeps the board's up along +Y, turning it only about the vertical
       (a standing sprite); `false` (default) faces the camera fully
-    * `:color` — `{r, g, b, a}` bytes the board's material colour is multiplied by
-      (`Cauldron3D.Scene.Mesh`'s `colors`); when no board has one the mesh has no colours
-    * `:offset` — `{right, up}`, where the anchor sits on the board from its centre or
+    * `:color` — `{r, g, b, a}` bytes the board's material color is multiplied by
+      (`Cauldron3D.Scene.Mesh`'s `colors`); when no board has one the mesh has no colors
+    * `:offset` — `{right, up}`, where the anchor sits on the board from its center or
       bottom, in the board's own units. Default `{0.0, 0.0}`
 
   The mesh is `nil` when there are no boards.
@@ -34,7 +34,7 @@ defmodule Cauldron3D.Scene.Billboards do
           required(:size) => {number(), number()},
           required(:key) => term(),
           optional(:uv) => {number(), number(), number(), number()},
-          optional(:anchor) => :centre | :bottom,
+          optional(:anchor) => :center | :bottom,
           optional(:upright) => boolean(),
           optional(:offset) => {number(), number()},
           optional(:color) => {byte(), byte(), byte(), byte()}
@@ -90,9 +90,9 @@ defmodule Cauldron3D.Scene.Billboards do
     {u0, v0, u1, v1} = Map.get(board, :uv, {0.0, 0.0, 1.0, 1.0})
     {offset_right, offset_up} = Map.get(board, :offset, {0.0, 0.0})
     {right, up, normal} = axes(Map.get(board, :upright, false), camera_right, camera_up, toward)
-    lift = if Map.get(board, :anchor, :centre) == :bottom, do: height / 2, else: 0.0
+    lift = if Map.get(board, :anchor, :center) == :bottom, do: height / 2, else: 0.0
 
-    centre =
+    center =
       board.at
       |> add(scale(right, -offset_right))
       |> add(scale(up, lift - offset_up))
@@ -101,10 +101,10 @@ defmodule Cauldron3D.Scene.Billboards do
     half_up = scale(up, height / 2)
 
     corners = [
-      {sub(sub(centre, half_right), half_up), {u0, v1}},
-      {sub(add(centre, half_right), half_up), {u1, v1}},
-      {add(add(centre, half_right), half_up), {u1, v0}},
-      {add(sub(centre, half_right), half_up), {u0, v0}}
+      {sub(sub(center, half_right), half_up), {u0, v1}},
+      {sub(add(center, half_right), half_up), {u1, v1}},
+      {add(add(center, half_right), half_up), {u1, v0}},
+      {add(sub(center, half_right), half_up), {u0, v0}}
     ]
 
     Enum.map(corners, fn {position, uv} -> vertex(position, normal, uv) end)

@@ -114,8 +114,8 @@ defmodule Beast.Summary do
   defp screen(state) do
     [
       big("ZELEK FALLS", -86, @gold),
-      centred("THE BEAST IS FREE", -58, @bone),
-      centred(
+      centered("THE BEAST IS FREE", -58, @bone),
+      centered(
         "SCORE #{state.outcome.score}    FELL #{Map.get(state.outcome, :deaths, 0)} TIMES",
         -46,
         @blood
@@ -132,7 +132,7 @@ defmodule Beast.Summary do
         row: 12,
         padding: 8,
         outline: @ink,
-        colours: %{text: @bone, focused: @gold, value: @blood, title: @gold, prompt: @gold}
+        colors: %{text: @bone, focused: @gold, value: @blood, title: @gold, prompt: @gold}
       )
   end
 
@@ -140,7 +140,7 @@ defmodule Beast.Summary do
     entries
     |> Enum.with_index(1)
     |> Enum.map(fn {entry, place} ->
-      centred(
+      centered(
         "#{place}. #{String.pad_trailing(entry.initials, 3)}  #{entry.score}",
         -34 + place * 9,
         if(place == 1, do: @gold, else: @bone)
@@ -148,17 +148,17 @@ defmodule Beast.Summary do
     end)
   end
 
-  defp big(words, y, colour) do
+  defp big(words, y, color) do
     width = width(words) * 2
 
     {:text, :pixel, words, {-div(width, 2), y},
-     anchor: :centre, pivot: :top_left, colour: colour, shadow: @ink, scale: 2}
+     anchor: :center, pivot: :top_left, color: color, shadow: @ink, scale: 2}
   end
 
-  defp centred(words, y, colour),
+  defp centered(words, y, color),
     do:
       {:text, :pixel, words, {-div(width(words), 2), y},
-       anchor: :centre, pivot: :top_left, colour: colour, outline: @ink}
+       anchor: :center, pivot: :top_left, color: color, outline: @ink}
 
   defp width(words),
     do: Cauldron2D.Font.width(Cauldron2D.Atlas.font!(Art.name(), :pixel), words)

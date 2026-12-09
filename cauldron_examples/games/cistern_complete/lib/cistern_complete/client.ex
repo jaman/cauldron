@@ -85,7 +85,7 @@ defmodule CisternComplete.Client do
 
   @impl true
   def listener(%{me: nil}), do: nil
-  def listener(%{me: me}), do: {me.offset + me.yoke.centre, 10}
+  def listener(%{me: me}), do: {me.offset + me.yoke.center, 10}
 
   @impl true
   def audio, do: [rate: 48_000]

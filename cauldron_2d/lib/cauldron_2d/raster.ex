@@ -4,12 +4,12 @@ defmodule Cauldron2D.Raster do
 
   A fixed-size RGBA pixel buffer, the value every drawing and backend function operates on.
 
-  A raster has a `width`, a `height`, a `background` colour returned for any pixel never
+  A raster has a `width`, a `height`, a `background` color returned for any pixel never
   written, and its contents in two layers:
 
     * `rgba` — a dense row-major `width * height * 4` byte base buffer, or `nil` when every
       base pixel is the background
-    * `pixels` — a sparse map of `{x, y}` to colour written over the base
+    * `pixels` — a sparse map of `{x, y}` to color written over the base
 
   `get_pixel/3` reads the top layer first, so the layering is not something a caller has
   to track. `put_pixel/4` and `put_pixels/3` write into `pixels`; `fill_spans/3` writes
@@ -133,7 +133,7 @@ defmodule Cauldron2D.Raster do
   def put_pixels(raster, points, color), do: FrenchCurve.Raster.put_pixels(raster, points, color)
 
   @doc """
-  Returns every pixel as `height` lists of `width` colours, top row first.
+  Returns every pixel as `height` lists of `width` colors, top row first.
 
   Each element is a `t:color/0`; unwritten positions come back as the background.
   """

@@ -4,7 +4,7 @@ defmodule Linocut.FontTest do
   alias FrenchCurve.Raster
   alias Linocut.Font
 
-  test "text renders three by five glyphs with a pixel between, in the colour" do
+  test "text renders three by five glyphs with a pixel between, in the color" do
     raster = Font.render("AB", :white)
     assert Raster.dimensions(raster) == {7, 5}
     assert Raster.get_pixel(raster, 1, 0) == {255, 255, 255, 255}

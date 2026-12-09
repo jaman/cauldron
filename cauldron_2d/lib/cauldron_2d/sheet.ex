@@ -112,7 +112,7 @@ defmodule Cauldron2D.Sheet do
 
   @doc """
   What a client needs to draw from the sheet at `url`: the tile size, the columns, the
-  void colour as `#rrggbb`, the arts' indices by name, the frames' positions and the
+  void color as `#rrggbb`, the arts' indices by name, the frames' positions and the
   animations keyed by their first index as a string.
   """
   @spec index(t(), String.t()) :: map()

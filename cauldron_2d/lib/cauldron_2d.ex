@@ -5,7 +5,7 @@ defmodule Cauldron2D do
 
   | | |
   |---|---|
-  | `Cauldron2D.Atlas` | the catalogue: a sprite, a glyph and a colour per tile |
+  | `Cauldron2D.Atlas` | the catalog: a sprite, a glyph and a color per tile |
   | `Cauldron2D.Surface` | a grid of cells composited into one raster |
   | `Cauldron2D.Camera` | which part of the world is on screen |
   | `Cauldron.Loop` | a fixed timestep |

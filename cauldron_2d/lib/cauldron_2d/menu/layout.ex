@@ -1,7 +1,7 @@
 defmodule Cauldron2D.Menu.Layout do
   @moduledoc """
   A `Cauldron.Menu` laid out as `Cauldron2D.Screen` items, in the game's own fonts,
-  art and colours: a panel, the page's title, a row per item with its value, a cursor
+  art and colors: a panel, the page's title, a row per item with its value, a cursor
   beside the focused row, a slider's bar, and the prompt the menu waits on.
 
       Cauldron2D.Menu.Layout.items(menu,
@@ -10,7 +10,7 @@ defmodule Cauldron2D.Menu.Layout do
         panel: :frame,
         cursor: :pointer,
         slider: {:slider_empty, :slider_full},
-        colours: %{text: {200, 190, 170}, focused: {255, 230, 140}, value: {150, 200, 255}}
+        colors: %{text: {200, 190, 170}, focused: {255, 230, 140}, value: {150, 200, 255}}
       )
 
   ## Options
@@ -23,10 +23,10 @@ defmodule Cauldron2D.Menu.Layout do
       is drawn in `:focused` alone
     * `:slider` — `{empty, full}`, two arts of one size: a slider's track and the part of
       it filled to the slider's value. Default none: the value is written as a percent
-    * `:colours` — `%{text, focused, value, title, dim, prompt}`, each `{r, g, b}`; any
-      left out are the font's own colours
+    * `:colors` — `%{text, focused, value, title, dim, prompt}`, each `{r, g, b}`; any
+      left out are the font's own colors
     * `:at` — `{x, y}` and `:anchor` — where the menu's box goes on the pane, as a
-      `Cauldron2D.Screen` item takes them. Default the pane's centre
+      `Cauldron2D.Screen` item takes them. Default the pane's center
     * `:width` — the box's width in pixels. Default 160
     * `:rows` — how many rows fit; more scroll with the cursor. Default 8
     * `:row` — pixels from one row to the next. Default the font's line
@@ -67,9 +67,9 @@ defmodule Cauldron2D.Menu.Layout do
       panel: Keyword.get(opts, :panel),
       cursor: Keyword.get(opts, :cursor),
       slider: Keyword.get(opts, :slider),
-      colours: Keyword.get(opts, :colours, %{}),
+      colors: Keyword.get(opts, :colors, %{}),
       at: Keyword.get(opts, :at, {0, 0}),
-      anchor: Keyword.get(opts, :anchor, :centre),
+      anchor: Keyword.get(opts, :anchor, :center),
       width: Keyword.get(opts, :width, 160),
       rows: Keyword.get(opts, :rows, 8),
       row: Keyword.get(opts, :row, font.line),
@@ -107,10 +107,10 @@ defmodule Cauldron2D.Menu.Layout do
     {left, top} = corner(layout, box)
     y = top + layout.padding + layout.title_line + slot * layout.row
     x = left + layout.padding + cursor_room(layout)
-    colour = if row.focused?, do: :focused, else: :text
+    color = if row.focused?, do: :focused, else: :text
 
     cursor(layout, row, {left + layout.padding, y}) ++
-      [{:text, layout.font, row.label, {x, y}, text_opts(layout, colour)}] ++
+      [{:text, layout.font, row.label, {x, y}, text_opts(layout, color)}] ++
       value(layout, row, {left + box.width - layout.padding, y})
   end
 
@@ -163,10 +163,10 @@ defmodule Cauldron2D.Menu.Layout do
 
   defp placing(layout), do: [anchor: layout.anchor, pivot: :top_left]
 
-  defp text_opts(layout, colour_key) do
-    case Map.get(layout.colours, colour_key) do
+  defp text_opts(layout, color_key) do
+    case Map.get(layout.colors, color_key) do
       nil -> placing(layout) ++ layout.effects
-      colour -> [colour: colour] ++ placing(layout) ++ layout.effects
+      color -> [color: color] ++ placing(layout) ++ layout.effects
     end
   end
 end

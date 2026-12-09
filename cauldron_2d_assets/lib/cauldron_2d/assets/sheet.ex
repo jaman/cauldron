@@ -28,7 +28,7 @@ defmodule Cauldron2D.Assets.Sheet do
   def compose(pictures) do
     shown = Enum.map(pictures, &large/1)
     width = Enum.reduce(shown, @gap, fn picture, acc -> acc + picture.width + @gap end)
-    height = @height + @label + 2 * @gap
+    height = Enum.reduce(shown, @height, &max(&1.height, &2)) + @label + 2 * @gap
     canvas = solid(width, height)
 
     shown

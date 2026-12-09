@@ -83,6 +83,36 @@ final class Device: NSObject {
         case "notify": Notifier.shared.schedule(id, request)
         case "notify_cancel": Notifier.shared.cancel(id)
         case "push_register": Notifier.shared.registerPush(id)
+        case "bonjour_advertise":
+            BonjourBridge.shared.advertise(
+                id,
+                service: request["service"] as? String ?? "_parlor._tcp",
+                name: request["name"] as? String ?? "Parlor",
+                port: request["port"] as? Int ?? 4320,
+                txt: request["txt"] as? [String: String] ?? [:]
+            )
+        case "bonjour_browse":
+            BonjourBridge.shared.browse(id, service: request["service"] as? String ?? "_parlor._tcp")
+        case "bonjour_stop":
+            BonjourBridge.shared.stop()
+        case "foundation_model":
+            FoundationModelBridge.respond(
+                id,
+                prompt: request["prompt"] as? String ?? "",
+                instructions: request["instructions"] as? String
+            )
+        case "game_center_player":
+            GameCenterBridge.authenticate(id, prompt: request["prompt"] as? Bool ?? true)
+        case "clipboard_write":
+            clipboardWrite(id, text: request["text"] as? String ?? "")
+        case "clipboard_read":
+            clipboardRead(id)
+        case "desktop_open_file":
+            desktopOpenFile(id, request: request)
+        case "desktop_save_file":
+            desktopSaveFile(id, request: request)
+        case "desktop_reveal":
+            desktopReveal(request["path"] as? String ?? "")
         default: break
         }
     }

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Documentation and messages use American spelling: color, center, gray, license, behavior and the -ize words.
+
 ## [0.4.0]
 
 - Depends on `cauldron_3d_scene` (`Cauldron3D.Scene.*`); a Livebook scene reports no effects in `Cauldron3D.Scene.Target.capabilities/1`.

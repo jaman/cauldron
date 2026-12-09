@@ -79,7 +79,7 @@ defmodule Beast.Bosses.Troll do
   def hurtbox(boss), do: {boss.x - 1.3, boss.ground - 3.6, boss.x + 1.3, boss.ground}
 
   @doc false
-  def armoured?(_boss), do: false
+  def armored?(_boss), do: false
 
   @doc false
   def weakness(%{state: :tired}), do: 2

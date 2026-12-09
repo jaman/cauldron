@@ -8,8 +8,8 @@ defmodule Linocut.Pic do
       ..RR..
       .RWWR.
 
-  Each palette line is one character, a space, and a colour as `Linocut.Palette` reads
-  it: `#rgb`, `#rrggbb`, `#rrggbbaa` or a colour name. `.` and space in the picture are
+  Each palette line is one character, a space, and a color as `Linocut.Palette` reads
+  it: `#rgb`, `#rrggbb`, `#rrggbbaa` or a color name. `.` and space in the picture are
   transparent. `parse/2` takes `Linocut.sprite/3`'s options.
   """
 
@@ -53,7 +53,7 @@ defmodule Linocut.Pic do
   @type text :: %{palette: [{String.t(), String.t()}], frames: [[String.t()]]}
 
   @doc """
-  The text as data, nothing rendered: the palette as `{key, colour_spec}` pairs in the
+  The text as data, nothing rendered: the palette as `{key, color_spec}` pairs in the
   order written, and the frames as their rows of keys. `write/1` turns it back.
 
   ## Examples
@@ -121,7 +121,7 @@ defmodule Linocut.Pic do
     |> Enum.reject(&(String.trim(&1) == ""))
     |> Enum.reduce_while({:ok, %{}}, fn line, {:ok, acc} ->
       case entry(line) do
-        {:ok, char, colour} -> {:cont, {:ok, Map.put(acc, char, colour)}}
+        {:ok, char, color} -> {:cont, {:ok, Map.put(acc, char, color)}}
         {:error, reason} -> {:halt, {:error, reason}}
       end
     end)
@@ -129,23 +129,14 @@ defmodule Linocut.Pic do
 
   defp entry(line) do
     case String.split(String.trim(line), " ", parts: 2, trim: true) do
-      [char, spec] when byte_size(char) > 0 -> colour(char, String.trim(spec))
+      [char, spec] when byte_size(char) > 0 -> color(char, String.trim(spec))
       _other -> {:error, {:palette_line, line}}
     end
   end
 
-  defp colour(char, spec) do
-    {:ok, char, Palette.color(spec_term(spec))}
+  defp color(char, spec) do
+    {:ok, char, Palette.from_text(spec)}
   rescue
-    ArgumentError -> {:error, {:colour, char, spec}}
-  end
-
-  defp spec_term("#" <> _ = hex), do: hex
-
-  defp spec_term(name) do
-    case Enum.find(Palette.names(), &(Atom.to_string(&1) == name)) do
-      nil -> name
-      atom -> atom
-    end
+    ArgumentError -> {:error, {:color, char, spec}}
   end
 end

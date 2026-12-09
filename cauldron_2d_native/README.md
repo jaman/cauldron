@@ -6,7 +6,7 @@ app; this package is what runs inside it:
 * the game's own title and summary screens and its worlds, at a picture size that follows
   the screen's size in points, so a tablet shows more of the world
 * an on-screen controller laid out as phone games lay theirs out: a thumbstick that sets
-  down where the thumb lands, the buttons fanned in the other bottom corner and labelled
+  down where the thumb lands, the buttons fanned in the other bottom corner and labeled
   with the game's actions, faint until held, left- or right-handed, the fan locked in
   place or following the thumb
 * game controllers connected to the device, which hide the on-screen controller

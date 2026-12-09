@@ -5,7 +5,7 @@ defmodule Parade.Art do
   and a walking art posed front, back and side.
 
   The knight is taken from a sprite sheet in `priv/art/source`: each pose is resampled to
-  32 by 48 and quantised to the sheet's palette, and the liveries recolour the cloak and
+  32 by 48 and quantized to the sheet's palette, and the liveries recolor the cloak and
   hair through the manifest.
   """
 
@@ -13,7 +13,7 @@ defmodule Parade.Art do
 
   @name :parade
   @tile 32
-  @colours [:crimson, :forest, :royal, :amber, :plum]
+  @colors [:crimson, :forest, :royal, :amber, :plum]
 
   @doc "The atlas name."
   @spec name() :: Atlas.name()
@@ -24,8 +24,8 @@ defmodule Parade.Art do
   def tile, do: @tile
 
   @doc "The liveries a knight's cloak and hair come in; the player wears the first."
-  @spec colours() :: [atom()]
-  def colours, do: @colours
+  @spec colors() :: [atom()]
+  def colors, do: @colors
 
   @doc "The art directory."
   @spec dir() :: Path.t()
@@ -42,8 +42,8 @@ defmodule Parade.Art do
     end
   end
 
-  @doc "The mover art for a knight in `colour`, walking or standing."
+  @doc "The mover art for a knight in `color`, walking or standing."
   @spec walker(atom(), boolean()) :: atom()
-  def walker(colour, true), do: :"walker_#{colour}_walk"
-  def walker(colour, false), do: :"walker_#{colour}"
+  def walker(color, true), do: :"walker_#{color}_walk"
+  def walker(color, false), do: :"walker_#{color}"
 end

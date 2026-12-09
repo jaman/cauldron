@@ -79,11 +79,11 @@ defmodule CisternComplete.Title do
 
     [
       {:text, :pixel, "CISTERN", {-122, -90},
-       anchor: :centre, pivot: :top_left, colour: @gold, shadow: @ink, scale: 2},
+       anchor: :center, pivot: :top_left, color: @gold, shadow: @ink, scale: 2},
       {:text, :pixel, tagline, {-tw(tagline), 70},
-       anchor: :centre, pivot: :top_left, colour: @cream, outline: @ink},
+       anchor: :center, pivot: :top_left, color: @cream, outline: @ink},
       {:text, :pixel, keys, {-tw(keys), 84},
-       anchor: :centre, pivot: :top_left, colour: @cream, outline: @ink, alpha: 0.85}
+       anchor: :center, pivot: :top_left, color: @cream, outline: @ink, alpha: 0.85}
     ] ++
       Layout.items(state.menu, Art.name(),
         font: :pixel,
@@ -96,7 +96,7 @@ defmodule CisternComplete.Title do
         row: 12,
         padding: 9,
         outline: @ink,
-        colours: %{
+        colors: %{
           text: @cream,
           focused: @gold,
           value: {150, 216, 255},

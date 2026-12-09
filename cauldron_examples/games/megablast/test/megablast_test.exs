@@ -5,7 +5,7 @@ defmodule MegablastTest do
 
   @tuning Tuning.new()
 
-  test "a boss's core is armoured until its parts are broken" do
+  test "a boss's core is armored until its parts are broken" do
     boss = Boss.new(Stages.design(:hive_mother), {13.0, 0.0})
     assert {_boss, :rang} = Boss.strike(boss, :core, 5)
 

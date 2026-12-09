@@ -26,13 +26,13 @@ defmodule Vale.Looks do
   @doc "Uploads everything the vale is drawn with to `target`."
   @spec upload(Target.t()) :: t()
   def upload(target) do
-    paint = fn colour -> Target.material(target, %Material{base_color: colour, roughness: 0.95}) end
+    paint = fn color -> Target.material(target, %Material{base_color: color, roughness: 0.95}) end
     bark = paint.({0.36, 0.25, 0.16, 1.0})
     needles = paint.({0.13, 0.36, 0.24, 1.0})
     crown = paint.({0.27, 0.55, 0.2, 1.0})
     shrub = paint.({0.2, 0.47, 0.22, 1.0})
     stone = paint.({0.55, 0.54, 0.52, 1.0})
-    soft = fn colour -> Target.material(target, %Material{base_color: colour, double_sided: true, outline: false}) end
+    soft = fn color -> Target.material(target, %Material{base_color: color, double_sided: true, outline: false}) end
 
     %{
       ground: ground(target),

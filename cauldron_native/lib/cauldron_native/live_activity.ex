@@ -12,8 +12,8 @@ defmodule CauldronNative.LiveActivity do
   Optional keys: `ends_at`, a `DateTime` the activity counts down to in place of its
   progress, with `ends_label` under the time ("Remaining"); `image` and `compact_image`,
   pictures of the app's `:assets` catalog in place of the icon (the compact one in the
-  Dynamic Island's compact and minimal views, on a `badge` colour); `background` and
-  `tint`, colours of the catalog for the Lock Screen's background and the Dynamic
+  Dynamic Island's compact and minimal views, on a `badge` color); `background` and
+  `tint`, colors of the catalog for the Lock Screen's background and the Dynamic
   Island's text; and `url`, a link the activity opens when tapped
   (`{:cauldron_native, :url, url}` with one of the app's `:url_schemes`). Android shows
   the countdown as the notification's timer and the image as its large icon.

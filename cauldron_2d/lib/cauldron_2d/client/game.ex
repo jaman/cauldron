@@ -16,7 +16,7 @@ defmodule Cauldron2D.Client.Game do
 
   `use Cauldron2D.Client.Game` is `use Cauldron.Client.Game` (its defaults for the
   callbacks most games write the same way) with `view/0` answering
-  `Cauldron2D.Client.View`, and declares this behaviour, whose one callback is `atlas/0`:
+  `Cauldron2D.Client.View`, and declares this behavior, whose one callback is `atlas/0`:
   the `Cauldron2D.Atlas` the game's tiles, sprites and fonts are in.
 
   ## Scenes
@@ -26,8 +26,10 @@ defmodule Cauldron2D.Client.Game do
   is there) and `:movers` (`{art, {x, y}}`, with a heading as a third element, `{art,
   {x, y}, heading}`, for the projections that pose them).
 
-  Its `:volumes` are coloured regions of space, as `Cauldron2D.Projection.Volume`
+  Its `:volumes` are colored regions of space, as `Cauldron2D.Projection.Volume`
   describes them, that tint what is seen through them in every projection. Its
+  `:lighting` is the light the world is drawn in, as `Cauldron2D.Projection.Lighting`
+  describes it, the same in every projection; default none, unlit. Its
   `:layers` are `Cauldron2D.Parallax` layers drawn behind the world, and in front of it
   where a layer has `front: true`, in the top-down view. Its `:labels` are text drawn
   over the world as `Cauldron2D.Surface.compose/4` takes them, in tiles; default none.
@@ -83,6 +85,7 @@ defmodule Cauldron2D.Client.Game do
           optional(:labels) => list(),
           optional(:screen) => [Cauldron2D.Screen.item()],
           optional(:volumes) => list(),
+          optional(:lighting) => Cauldron2D.Projection.Lighting.t() | keyword() | nil,
           optional(:layers) => [Cauldron2D.Parallax.Layer.t()],
           optional(:subject) => String.t() | atom() | number(),
           optional(:heading) => number(),

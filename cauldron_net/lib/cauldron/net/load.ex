@@ -127,7 +127,7 @@ defmodule Cauldron.Net.Load do
 
     run = start_sessions(run, kinds(run.players, run.watchers))
     run = loop(run)
-    summary = summarise(run)
+    summary = summarize(run)
     record(run, %{summary: summary})
     for {session, _kind, _number} <- run.sessions, is_pid(session), do: Session.stop(session)
     Process.unregister(__MODULE__)
@@ -317,7 +317,7 @@ defmodule Cauldron.Net.Load do
     Enum.join([head | worlds ++ more ++ verdict], "\n")
   end
 
-  defp summarise(run) do
+  defp summarize(run) do
     reports =
       for {session, _kind, _number} <- run.sessions, is_pid(session), do: Session.report(session)
 

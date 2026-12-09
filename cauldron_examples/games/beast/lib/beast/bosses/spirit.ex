@@ -56,8 +56,8 @@ defmodule Beast.Bosses.Spirit do
   def hurtbox(boss), do: {boss.x - 1.6, boss.ground - 5.0, boss.x + 1.6, boss.ground - 1.0}
 
   @doc false
-  def armoured?(%{state: :open}), do: false
-  def armoured?(_boss), do: true
+  def armored?(%{state: :open}), do: false
+  def armored?(_boss), do: true
 
   @doc false
   def weakness(_boss), do: 1

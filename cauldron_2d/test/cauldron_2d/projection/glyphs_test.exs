@@ -61,12 +61,12 @@ defmodule Cauldron2D.Projection.GlyphsTest do
         assert Enum.all?(grid, &(length(&1) == 10))
       end
 
-      test "every slot carries a glyph and a colour" do
+      test "every slot carries a glyph and a color" do
         grid = Glyphs.compose(:glyphs_test, unquote(module), opts(unquote(module), []))
 
-        for row <- grid, {glyph, colour} <- row do
+        for row <- grid, {glyph, color} <- row do
           assert String.length(glyph) == 2
-          assert tuple_size(colour) == 3
+          assert tuple_size(color) == 3
         end
       end
 
@@ -83,7 +83,7 @@ defmodule Cauldron2D.Projection.GlyphsTest do
               settings
             )
 
-          {glyph, _colour} = grid |> Enum.at(row) |> Enum.at(column)
+          {glyph, _color} = grid |> Enum.at(row) |> Enum.at(column)
 
           case town({floor(wx), floor(wy)}) do
             :void ->
@@ -96,7 +96,7 @@ defmodule Cauldron2D.Projection.GlyphsTest do
         end
       end
 
-      test "a void cell is drawn as blank in the void colour" do
+      test "a void cell is drawn as blank in the void color" do
         settings = opts(unquote(module), focus: {-40.0, 6.0})
         grid = Glyphs.compose(:glyphs_test, unquote(module), settings)
 
@@ -143,7 +143,7 @@ defmodule Cauldron2D.Projection.GlyphsTest do
 
   describe "volumes" do
     test "a volume tints the slots it covers and leaves the glyphs alone" do
-      volume = %{at: {4.0, 6.0}, shape: {:sphere, 2.0, 0.0}, colour: {255, 0, 0}, strength: 0.8}
+      volume = %{at: {4.0, 6.0}, shape: {:sphere, 2.0, 0.0}, color: {255, 0, 0}, strength: 0.8}
       plain = Glyphs.compose(:glyphs_test, Iso, opts(Iso, []))
       tinted = Glyphs.compose(:glyphs_test, Iso, opts(Iso, volumes: [volume]))
 
@@ -162,7 +162,7 @@ defmodule Cauldron2D.Projection.GlyphsTest do
              "a sphere of two tiles should not reach every slot of the grid"
     end
 
-    test "no volume leaves every colour as it was" do
+    test "no volume leaves every color as it was" do
       plain = Glyphs.compose(:glyphs_test, Iso, opts(Iso, []))
 
       assert Glyphs.compose(:glyphs_test, Iso, opts(Iso, volumes: [])) == plain

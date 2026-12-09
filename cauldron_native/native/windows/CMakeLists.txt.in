@@ -1,0 +1,51 @@
+cmake_minimum_required(VERSION 3.24)
+project({{target_name}} VERSION {{app_version}} LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_SYSTEM_VERSION {{windows_min_version}})
+
+add_executable({{target_name}} WIN32
+  {{sources}}
+)
+
+target_include_directories({{target_name}} PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/src
+  ${CMAKE_CURRENT_SOURCE_DIR}/config
+)
+
+target_compile_options({{target_name}} PRIVATE {{compile_options}})
+target_link_options({{target_name}} PRIVATE {{link_options}})
+
+set(CAULDRON_LINKED_LIBS
+  {{linked}}
+)
+
+target_link_libraries({{target_name}} PRIVATE
+  ${CAULDRON_LINKED_LIBS}
+  windowsapp
+  ole32
+  shell32
+  user32
+  delayimp
+  ws2_32
+  bcrypt
+  crypt32
+  iphlpapi
+)
+
+find_package(Microsoft.WindowsAppSDK CONFIG QUIET)
+if(Microsoft.WindowsAppSDK_FOUND)
+  target_link_libraries({{target_name}} PRIVATE Microsoft::WindowsAppSDK)
+endif()
+
+set(CAULDRON_CUDA_DLL_PATTERNS "{{cuda_patterns}}")
+
+add_custom_command(TARGET {{target_name}} POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+    ${CMAKE_CURRENT_SOURCE_DIR}/otp
+    $<TARGET_FILE_DIR:{{target_name}}>/otp
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+    ${CMAKE_CURRENT_SOURCE_DIR}/dlls
+    $<TARGET_FILE_DIR:{{target_name}}>/dlls
+)

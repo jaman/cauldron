@@ -48,12 +48,12 @@ Cascade cascade(const Transform &eye, const Camera &camera, float aspect, Vec3 s
   float far_plane = split_at(index);
   float tan_y = std::tan(camera.fov_y * 0.5f);
   float spread = tan_y * tan_y * (1 + aspect * aspect);
-  float centre_distance = std::min(far_plane, (near_plane + far_plane) * 0.5f * (1 + spread));
-  float radius = std::max(std::sqrt((far_plane - centre_distance) * (far_plane - centre_distance) + far_plane * far_plane * spread),
-                          std::sqrt((centre_distance - near_plane) * (centre_distance - near_plane) + near_plane * near_plane * spread));
+  float center_distance = std::min(far_plane, (near_plane + far_plane) * 0.5f * (1 + spread));
+  float radius = std::max(std::sqrt((far_plane - center_distance) * (far_plane - center_distance) + far_plane * far_plane * spread),
+                          std::sqrt((center_distance - near_plane) * (center_distance - near_plane) + near_plane * near_plane * spread));
   Vec3 forward = rotate(eye.rotation, {0, 0, -1});
-  Vec3 centre = eye.position + forward * centre_distance;
-  return {shadow_view_projection(centre, sun, radius, std::max(radius * 4, shadow_distance * 2)), far_plane};
+  Vec3 center = eye.position + forward * center_distance;
+  return {shadow_view_projection(center, sun, radius, std::max(radius * 4, shadow_distance * 2)), far_plane};
 }
 
 struct Frustum {
@@ -75,10 +75,10 @@ Frustum frustum_of(const Mat4 &view_projection) {
   return frustum;
 }
 
-bool inside(const Frustum &frustum, Vec3 centre, float radius) {
+bool inside(const Frustum &frustum, Vec3 center, float radius) {
   for (const auto &plane : frustum.planes) {
     float normal_length = std::sqrt(plane[0] * plane[0] + plane[1] * plane[1] + plane[2] * plane[2]);
-    if (plane[0] * centre.x + plane[1] * centre.y + plane[2] * centre.z + plane[3] < -radius * normal_length) return false;
+    if (plane[0] * center.x + plane[1] * center.y + plane[2] * center.z + plane[3] < -radius * normal_length) return false;
   }
   return true;
 }
@@ -131,6 +131,15 @@ cg_accel_instance accel_instance(const Mat4 &model, cg_accel *geometry, bool vis
   return out;
 }
 
+bool same_accel_instances(const std::vector<cg_accel_instance> &a, const std::vector<cg_accel_instance> &b) {
+  if (a.size() != b.size()) return false;
+  for (size_t index = 0; index < a.size(); index++) {
+    if (a[index].geometry != b[index].geometry || a[index].mask != b[index].mask) return false;
+    if (std::memcmp(a[index].transform, b[index].transform, sizeof(a[index].transform)) != 0) return false;
+  }
+  return true;
+}
+
 GpuLight gpu_light(const Light &light, bool casts_shadow) {
   GpuLight out{};
   copy_vec(out.position_range, light.position, light.range);
@@ -155,6 +164,7 @@ Renderer::Renderer(const cg_backend *backend, std::string shader_directory, Erro
 Renderer::~Renderer() {
   stop();
   finish_captures(true);
+  clear_cached_scene_accel();
   for (auto &[size, readback] : spare_readbacks_) backend_->buffer_destroy(device_, readback);
   spare_readbacks_.clear();
   deformer_.reset();
@@ -167,6 +177,13 @@ Renderer::~Renderer() {
     batches_.clear();
   }
   if (device_) backend_->device_destroy(device_);
+}
+
+void Renderer::clear_cached_scene_accel() {
+  if (cached_scene_accel_ && device_) backend_->accel_destroy(device_, cached_scene_accel_);
+  cached_scene_accel_ = nullptr;
+  cached_traced_.clear();
+  tlas_invalidated_ = true;
 }
 
 bool Renderer::create_device(std::string &error) {
@@ -219,9 +236,23 @@ void Renderer::submit(Batch batch) {
 }
 
 void Renderer::resize(uint32_t width, uint32_t height) {
-  pending_width_ = width;
-  pending_height_ = height;
-  resized_ = true;
+  {
+    std::lock_guard lock(mutex_);
+    pending_width_ = width;
+    pending_height_ = height;
+    resized_ = true;
+    dirty_ = true;
+    signal_locked();
+  }
+  wake_.notify_all();
+}
+
+void Renderer::mark_dirty() {
+  {
+    std::lock_guard lock(mutex_);
+    dirty_ = true;
+    signal_locked();
+  }
   wake_.notify_all();
 }
 
@@ -360,20 +391,43 @@ void Renderer::finish_captures(bool everything) {
   captures_.swap(waiting);
 }
 
-bool Renderer::offscreen_frame_due(uint64_t &signals) {
+uint32_t Renderer::settle_count_for(const FrameInputs &inputs) const {
+  if (inputs.flat_only) return 0;
+  constexpr uint32_t temporal_rt =
+      EffectRayTracedAmbientOcclusion | EffectRayTracedGlobalIllumination | EffectRayTracedReflections;
+  if ((inputs.effects & temporal_rt) != 0 || inputs.upscale) return 15;
+  if (inputs.generate) return 1;
+  return 0;
+}
+
+bool Renderer::frame_due(uint64_t &signals, double now) {
   std::lock_guard lock(mutex_);
   signals = signals_;
   if (!capture_requests_.empty()) return true;
-  if (stream_) return stream_->credits > 0 && now_seconds() >= next_stream_frame_;
-  return !batches_.empty();
+  if (stream_) {
+    if (offscreen_) return stream_->credits > 0 && now >= next_stream_frame_;
+    if (stream_->credits > 0) return true;
+  }
+  if (dirty_) return true;
+  if (offscreen_) return false;
+  if (settle_frames_ > 0) return true;
+  if (motion_pending_) return true;
+  if (scene_.has_motion() && scene_.tick_progress(now) < 1.0f) return true;
+  if (scene_.has_continuous_animation()) return true;
+  return false;
 }
 
-void Renderer::wait_offscreen(uint64_t signals) {
+void Renderer::wait_until_due(uint64_t signals) {
   std::unique_lock lock(mutex_);
-  double seconds = 0.05;
-  if (!captures_.empty()) seconds = 0.001;
-  else if (stream_ && stream_->credits > 0) seconds = std::clamp(next_stream_frame_ - now_seconds(), 0.0, 0.05);
-  wake_.wait_for(lock, std::chrono::duration<double>(seconds), [this, signals] { return !running_ || signals_ != signals; });
+  if (!batches_.empty()) return;
+  if (!captures_.empty()) {
+    wake_.wait_for(lock, std::chrono::milliseconds(1), [this, signals] { return !running_ || signals_ != signals || !batches_.empty(); });
+  } else if (offscreen_ && stream_ && stream_->credits > 0) {
+    double seconds = std::clamp(next_stream_frame_ - now_seconds(), 0.0, 0.05);
+    wake_.wait_for(lock, std::chrono::duration<double>(seconds), [this, signals] { return !running_ || signals_ != signals || !batches_.empty(); });
+  } else {
+    wake_.wait(lock, [this, signals] { return !running_ || signals_ != signals || !batches_.empty(); });
+  }
 }
 
 void Renderer::schedule_stream_frame() {
@@ -386,43 +440,55 @@ void Renderer::run() {
     bool resized = resized_.exchange(false);
     if (resized && !offscreen_) backend_->surface_resize(device_, pending_width_, pending_height_);
     finish_captures(false);
+    if (take_batches()) {
+      std::lock_guard lock(mutex_);
+      dirty_ = true;
+    }
     uint64_t signals = 0;
-    if (offscreen_ && !resized && !offscreen_frame_due(signals)) {
-      wait_offscreen(signals);
+    if (!resized && !frame_due(signals, now_seconds())) {
+      wait_until_due(signals);
       continue;
     }
-    if (draw_frame()) {
+    if (draw_frame(resized)) {
       if (offscreen_) schedule_stream_frame();
       continue;
     }
-    take_batches();
     std::unique_lock lock(mutex_);
     wake_.wait_for(lock, std::chrono::milliseconds(16));
   }
 }
 
-void Renderer::take_batches() {
+bool Renderer::take_batches() {
   std::deque<Batch> taken;
   {
     std::lock_guard lock(mutex_);
     taken.swap(batches_);
   }
+  bool changed = false;
   for (Batch &batch : taken) {
     std::string error;
-    if (!apply_stream(scene_, changes_, batch.data, batch.size, batch.arrival, error)) report_error_(error);
+    if (!apply_stream(scene_, changes_, batch.data, batch.size, batch.arrival, error, changed)) report_error_(error);
     batch.release();
   }
+  return changed;
 }
 
-bool Renderer::draw_frame() {
+bool Renderer::draw_frame(bool resized) {
   cg_cmd *cmd = backend_->frame_begin(device_);
   if (!cmd) return false;
   double frame_started = now_seconds();
   record_interval(frame_started);
   finish_captures(false);
   std::vector<CaptureRequest> requests = take_capture_requests();
-  take_batches();
+  bool had_batches = take_batches();
+  bool was_dirty = false;
+  {
+    std::lock_guard lock(mutex_);
+    was_dirty = dirty_;
+    dirty_ = false;
+  }
   scene_.collect_released(changes_);
+  if (!changes_.meshes.empty() || !changes_.dropped_meshes.empty()) clear_cached_scene_accel();
   resources_->apply(cmd, changes_);
   uint32_t width = pending_width_, height = pending_height_;
   FrameArena &arena = arenas_[frame_index_++ % 3];
@@ -431,15 +497,28 @@ bool Renderer::draw_frame() {
   float scale = upscale ? std::clamp(scene_.environment.render_scale, 0.25f, 1.0f) : 1.0f;
   uint32_t render_width = std::max(1u, static_cast<uint32_t>(width * scale)), render_height = std::max(1u, static_cast<uint32_t>(height * scale));
   bool generate = should_generate((scene_.requested_effects & EffectFrameGeneration) && frame_generation_ && !offscreen_);
+  bool had_motion_pending = motion_pending_;
   if (passes_->resize(render_width, render_height, width, height, generate)) {
-    if (!scene_.camera_set && !scene_.layers.empty()) build_flat_frame(arena, inputs);
-    else build_frame(cmd, arena, inputs, now_seconds());
+    if (!scene_.camera_set && !scene_.layers.empty()) {
+      motion_pending_ = false;
+      build_flat_frame(arena, inputs);
+    } else {
+      build_frame(cmd, arena, inputs, now_seconds());
+    }
     if (arena.ready() && inputs.frame != 0) {
       passes_->record(cmd, inputs);
       start_capture(cmd, inputs, std::move(requests));
       requests.clear();
     }
-    if (inputs.scene) backend_->accel_destroy(device_, inputs.scene);
+    if (inputs.scene && inputs.transient_scene) backend_->accel_destroy(device_, inputs.scene);
+  }
+  if (!offscreen_) {
+    bool motion_just_finished = had_motion_pending && !motion_pending_;
+    if (resized || had_batches || was_dirty || motion_just_finished) {
+      settle_frames_ = std::max(settle_frames_, settle_count_for(inputs));
+    } else if (settle_frames_ > 0) {
+      settle_frames_--;
+    }
   }
   if (!requests.empty()) {
     std::lock_guard lock(mutex_);
@@ -455,7 +534,7 @@ bool Renderer::draw_frame() {
 void Renderer::record_interval(double started) {
   double previous = last_frame_started_;
   last_frame_started_ = started;
-  if (previous == 0 || started - switched_at_ < 0.25) return;
+  if (previous == 0 || started - switched_at_ < 0.25 || started - previous > 0.25) return;
   float interval = static_cast<float>(started - previous);
   float &average = generating_ ? interval_with_ : interval_without_;
   average = average == 0 ? interval : average * 0.9f + interval * 0.1f;
@@ -597,6 +676,7 @@ void Renderer::build_frame(cg_cmd *cmd, FrameArena &arena, FrameInputs &inputs, 
   if (!arena.ready()) return;
 
   float progress = scene_.tick_progress(now);
+  motion_pending_ = scene_.has_motion() && progress < 1.0f;
   std::unordered_map<uint32_t, uint32_t> material_slots;
   write_materials(arena, inputs, material_slots);
   std::vector<GpuLight> lights;
@@ -620,6 +700,8 @@ void Renderer::build_frame(cg_cmd *cmd, FrameArena &arena, FrameInputs &inputs, 
   std::vector<TracedInstance> traced_tables;
   std::vector<TracedPart> traced_parts;
   std::vector<size_t> part_offsets;
+  bool any_traced_deformed = false;
+  bool has_lit_transparent = false;
   instances.reserve(scene_.instances.size());
   for (auto &[id, instance] : scene_.instances) {
     if (instance.flags & InstanceHidden) continue;
@@ -632,9 +714,9 @@ void Renderer::build_frame(cg_cmd *cmd, FrameArena &arena, FrameInputs &inputs, 
     std::copy(instance.sway, instance.sway + 4, gpu.sway);
     gpu.fade[0] = instance.fade[0];
     gpu.fade[1] = instance.fade[1];
-    copy_matrix(gpu.model, model_matrix(pose));
-    copy_matrix(gpu.normal, normal_matrix(pose));
     Mat4 model = model_matrix(pose);
+    copy_matrix(gpu.model, model);
+    copy_matrix(gpu.normal, normal_matrix(pose));
     auto before = previous_models_.find(id);
     copy_matrix(gpu.previous_model, before == previous_models_.end() ? model : before->second);
     bool in_front = (instance.flags & InstanceInFront) != 0;
@@ -660,7 +742,8 @@ void Renderer::build_frame(cg_cmd *cmd, FrameArena &arena, FrameInputs &inputs, 
     uint64_t previous_vertices = animated ? deformation->second.previous_vertices : 0;
     cg_accel *accel = animated ? deformation->second.accel : mesh->accel;
     if (accel && !in_front && !scatter) {
-      traced.push_back(accel_instance(model_matrix(pose), accel, !(instance.flags & InstanceNoShadow) && has_opaque_part(instance, *mesh)));
+      if (animated) any_traced_deformed = true;
+      traced.push_back(accel_instance(model, accel, !(instance.flags & InstanceNoShadow) && has_opaque_part(instance, *mesh)));
       traced_tables.push_back({vertices, backend_->buffer_address(mesh->indices), 0,
                                static_cast<uint32_t>(mesh->parts.size()), index});
       part_offsets.push_back(traced_parts.size());
@@ -676,14 +759,14 @@ void Renderer::build_frame(cg_cmd *cmd, FrameArena &arena, FrameInputs &inputs, 
       const MaterialData *data = slot == material_slots.end() ? nullptr : &scene_.materials[material_id];
       bool double_sided = data && (data->flags & MaterialDoubleSided);
       bool visible = animated || part >= mesh->bounds.size() ||
-                     inside(frustum, transform_point(model, mesh->bounds[part].centre), mesh->bounds[part].radius * largest_scale(pose.scale));
+                     inside(frustum, transform_point(model, mesh->bounds[part].center), mesh->bounds[part].radius * largest_scale(pose.scale));
       if (scatter) {
-        Vec3 centre = transform_point(model, scatter->bounds.centre);
+        Vec3 center = transform_point(model, scatter->bounds.center);
         float reach = scatter->bounds.radius * largest_scale(pose.scale);
-        if (part < mesh->bounds.size()) reach += (length(mesh->bounds[part].centre) + mesh->bounds[part].radius) * largest_scale(pose.scale) * scatter->largest;
-        Vec3 away = centre - camera_position;
+        if (part < mesh->bounds.size()) reach += (length(mesh->bounds[part].center) + mesh->bounds[part].radius) * largest_scale(pose.scale) * scatter->largest;
+        Vec3 away = center - camera_position;
         bool faded = instance.fade[1] > 0 && std::sqrt(dot(away, away)) - reach > instance.fade[1];
-        visible = !faded && inside(frustum, centre, reach);
+        visible = !faded && inside(frustum, center, reach);
       }
       Draw item{mesh, part, index, slot == material_slots.end() ? 0 : slot->second, double_sided,
                 !(instance.flags & InstanceNoShadow) && !in_front && !(data && (data->flags & MaterialSky)), animated ? vertices : 0,
@@ -696,6 +779,8 @@ void Renderer::build_frame(cg_cmd *cmd, FrameArena &arena, FrameInputs &inputs, 
       if (transparent(data) || depth_always || standing) {
         Vec3 offset = pose.position - camera_position;
         sorted_transparent.push_back({dot(offset, offset), item});
+        bool uses_shadow_map = visible && (!data || (!(data->flags & (MaterialSky | MaterialUnlit)) && !data->liquid && data->smear <= 0));
+        has_lit_transparent = has_lit_transparent || uses_shadow_map;
       } else {
         inputs.draws.push_back(item);
       }
@@ -706,9 +791,28 @@ void Renderer::build_frame(cg_cmd *cmd, FrameArena &arena, FrameInputs &inputs, 
     for (size_t index = 0; index < traced_tables.size(); index++) traced_tables[index].parts = parts + part_offsets[index] * sizeof(TracedPart);
     inputs.traced = arena.write(traced_tables.data(), traced_tables.size() * sizeof(TracedInstance));
   }
-  if (tracing && !traced.empty())
-    inputs.scene = backend_->accel_create_scene(device_, cmd, traced.data(), static_cast<uint32_t>(traced.size()));
+  if (tracing && !traced.empty()) {
+    if (any_traced_deformed) {
+      clear_cached_scene_accel();
+      inputs.scene = backend_->accel_create_scene(device_, cmd, traced.data(), static_cast<uint32_t>(traced.size()));
+      inputs.transient_scene = true;
+    } else {
+      if (tlas_invalidated_ || !cached_scene_accel_ || !same_accel_instances(traced, cached_traced_)) {
+        clear_cached_scene_accel();
+        cached_scene_accel_ = backend_->accel_create_scene(device_, cmd, traced.data(), static_cast<uint32_t>(traced.size()));
+        if (cached_scene_accel_) {
+          cached_traced_ = std::move(traced);
+          tlas_invalidated_ = false;
+        }
+      }
+      inputs.scene = cached_scene_accel_;
+      inputs.transient_scene = false;
+    }
+  } else {
+    clear_cached_scene_accel();
+  }
   inputs.effects = inputs.scene ? wanted : 0;
+  inputs.shadow_maps_needed = inputs.shadows && (!(inputs.effects & EffectRayTracedShadows) || has_lit_transparent);
   deformer_->release_frame(deformed);
   previous_models_.swap(current_models);
   std::sort(sorted_transparent.begin(), sorted_transparent.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
@@ -724,7 +828,7 @@ void Renderer::build_frame(cg_cmd *cmd, FrameArena &arena, FrameInputs &inputs, 
   Mat4 unjittered = multiply(projection, view_matrix(eye.position, eye.rotation));
   inputs.upscale = passes_->upscaling();
   inputs.generate = passes_->generating();
-  inputs.delta_time = last_frame_time_ > 0 ? static_cast<float>(now - last_frame_time_) : 1.0f / 60.0f;
+  inputs.delta_time = last_frame_time_ > 0 ? std::clamp(static_cast<float>(now - last_frame_time_), 1.0f / 240.0f, 0.1f) : 1.0f / 60.0f;
   last_frame_time_ = now;
   inputs.near_plane = scene_.camera.near_plane;
   inputs.far_plane = scene_.camera.far_plane;
@@ -746,10 +850,12 @@ void Renderer::build_frame(cg_cmd *cmd, FrameArena &arena, FrameInputs &inputs, 
   copy_matrix(frame.previous_view_proj, previous);
   copy_matrix(frame.unjittered_view_proj, unjittered);
   copy_matrix(frame.inverse_view_proj, inverse(view_proj));
-  for (uint32_t index = 0; index < Passes::Cascades; index++) {
-    Cascade slice = cascade(eye, scene_.camera, aspect, sun_direction, environment.shadow_distance, index);
-    copy_matrix(frame.shadow_cascades + index * 16, slice.view_projection);
-    frame.cascade_splits[index] = slice.split;
+  if (inputs.shadow_maps_needed) {
+    for (uint32_t index = 0; index < Passes::Cascades; index++) {
+      Cascade slice = cascade(eye, scene_.camera, aspect, sun_direction, environment.shadow_distance, index);
+      copy_matrix(frame.shadow_cascades + index * 16, slice.view_projection);
+      frame.cascade_splits[index] = slice.split;
+    }
   }
   for (size_t style = 0; style < 64; style++) std::copy_n(scene_.light_styles.begin() + style * 3, 3, frame.light_styles + style * 4);
   std::copy(std::begin(scene_.screen_tint), std::end(scene_.screen_tint), frame.screen_tint);
@@ -875,9 +981,9 @@ bool Renderer::build_layers(FrameArena &arena, FrameInputs &inputs) {
     LayerDraw draw{layer.kind, target, layer.clear, {}, 0, 0, {}};
     const GpuTexture *canvas_texture = layer.target ? resources_->texture(layer.target) : nullptr;
     draw.srgb = canvas_texture && canvas_texture->srgb;
-    std::copy(std::begin(layer.clear_colour), std::end(layer.clear_colour), draw.clear_colour);
+    std::copy(std::begin(layer.clear_color), std::end(layer.clear_color), draw.clear_color);
     if (!layer.target && !flat_started) {
-      if (!layer.clear) std::fill(std::begin(draw.clear_colour), std::end(draw.clear_colour), 0.0f);
+      if (!layer.clear) std::fill(std::begin(draw.clear_color), std::end(draw.clear_color), 0.0f);
       draw.clear = true;
       flat_started = true;
     }
@@ -918,7 +1024,7 @@ void Renderer::build_sprites(FrameArena &arena, const Layer &layer, LayerDraw &d
                   {sprite.scale[0], sprite.scale[1], sprite.turn[0], sprite.turn[1]},
                   {whole ? 0 : sprite.source[0], whole ? 0 : sprite.source[1], whole ? float(texture->width) : sprite.source[2],
                    whole ? float(texture->height) : sprite.source[3]},
-                  {sprite.colour[0], sprite.colour[1], sprite.colour[2], sprite.colour[3]},
+                  {sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3]},
                   {1.0f / float(texture->width), 1.0f / float(texture->height), float(sprite.mode), texture->linear ? 0.0f : 1.0f},
                   texture->handle,
                   texture->sampler};

@@ -16,7 +16,7 @@ defmodule Cauldron2D.GameMaker.Sprite do
     * `kind` is `:bitmap`, `:swf`, `:spine` or `:vector`; only a bitmap sprite has frames
     * `nine_slice` is `nil`, or `%{left, top, right, bottom, modes}` when the sprite is
       drawn stretched by its nine parts: the borders in pixels from each edge, kept as
-      they are, and the tile mode of the left, top, right, bottom and centre parts
+      they are, and the tile mode of the left, top, right, bottom and center parts
       (`0` stretch, `1` repeat, `2` mirror, `3` blank, `4` hide)
   """
 

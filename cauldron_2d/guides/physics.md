@@ -2,7 +2,7 @@
 
 Cauldron2D does not have a physics engine. It has the pieces a 2D game needs to write
 one: a point mass that integrates, a box that walks and falls through tiles, a sweep that
-finds a surface. Steering behaviours want a velocity; shots and particles age.
+finds a surface. Steering behaviors want a velocity; shots and particles age.
 
 The rule everywhere is that a step is a pure function of the state and `dt`. The engine
 moves values; the game decides what a wall is and what a hit means.
@@ -148,7 +148,7 @@ end
 ```
 
 `sweep/4` moves from one point to another in steps no longer than a quarter tile, with a
-centre sample and a ring of eight around the body's radius. It answers the last clear
+center sample and a ring of eight around the body's radius. It answers the last clear
 point, the normal of the surface struck and the tile it would have entered. A body already inside a
 wall is blocked where it is, with a normal opposing its motion. `bounce/3` reflects a
 velocity off that normal, keeping the part along the surface and scaling the part into it
@@ -168,9 +168,9 @@ form — `{:rectangle, width, height}` or `{:mask, mask}` — placed at a world 
 with an origin, a per-axis scale (negative mirrors) and an angle in degrees
 counter-clockwise.
 
-Two shapes overlap when some world pixel's centre lies inside both. `Overlap.point?/2`,
+Two shapes overlap when some world pixel's center lies inside both. `Overlap.point?/2`,
 `rectangle?/2`, `circle?/3` and `line?/3` are the queries; a circle covers the pixel
-centres within its radius, and a line is sampled every half pixel. `Shape.contains?/2`
+centers within its radius, and a line is sampled every half pixel. `Shape.contains?/2`
 answers for one shape, `Shape.bounds/1` for its rectangle, and `Mask.from_raster/2` and
 `Mask.set?/2` make and read the solid pixels of a picture.
 
@@ -180,7 +180,7 @@ against a sprite.
 
 ## Steering
 
-`Cauldron2D.Steering` is the Reynolds behaviours for things that move freely. Each gives
+`Cauldron2D.Steering` is the Reynolds behaviors for things that move freely. Each gives
 the velocity an agent wants; `steer/4` turns the agent's velocity toward it no faster than
 its force allows, then moves it.
 
@@ -199,14 +199,14 @@ bat = Cauldron2D.Steering.steer(bat, wanted, 20.0, dt)
 | `Steering.seek/3`, `flee/3` | straight toward, or away from, a point |
 | `Steering.arrive/4` | toward a point, slowing to stop on it |
 | `Steering.pursue/3`, `evade/3` | toward or away from where an agent will be |
-| `Steering.separation/4` | away from neighbours, harder the nearer |
+| `Steering.separation/4` | away from neighbors, harder the nearer |
 | `Steering.wander/4` | an aimless drift, its heading jittered from `Cauldron.Rng` |
 | `Steering.blend/1` | the weighted sum of wanted velocities |
 | `Steering.steer/4` | the velocity turned toward the wanted one, then the move |
 
 `wander/4` returns the velocity, the new heading and the generator, so the game keeps
 all three. `Steering` does not look at the map, so a steering bird flies through a wall unless
-the game sweeps it or adds an avoidance behaviour of its own.
+the game sweeps it or adds an avoidance behavior of its own.
 
 `Cauldron2D.Steer.chase/6` is the grid alternative: eight directions, tried in a
 preferred order, taking the next best when the best is blocked. It feels its way round a
@@ -267,7 +267,7 @@ movers = Cauldron2D.Particles.movers(particles, {-0.5, -0.5})
 `Particles.step/3` moves every particle with the same `Body` arithmetic — fields, drag,
 integration — and drops those whose time is up. `Particles.movers/2` gives the particles
 as scene movers, oldest first, each position shifted by an offset that turns a particle's
-centre into the top-left corner a sprite is drawn from; `{-0.5, -0.5}` centres a one-tile
+center into the top-left corner a sprite is drawn from; `{-0.5, -0.5}` centers a one-tile
 sprite. `Particles.spent/1` is how much of a particle's life is gone and `count/1` how
 many are alive.
 
@@ -324,7 +324,7 @@ fixed step and says how long to wait; `Loop.dt/1` is the `dt` to pass on. Runnin
 | `Body` | a handful of arithmetic per body |
 | `BoxBody.move/3` | one substep per fifth of a tile moved, each over the box's tiles |
 | `Collision.sweep/4` | a quarter-tile step, nine samples each |
-| `Buckets` | a bucket's neighbours per body, then circle tests |
+| `Buckets` | a bucket's neighbors per body, then circle tests |
 | `Shape` and `Overlap` | the pixels in the overlap of two bounds |
 | `Projectiles.step/3` | the shots, plus whatever `keep?` does |
 | `Projectiles.resolve/4` | the shots times whatever `find` does |

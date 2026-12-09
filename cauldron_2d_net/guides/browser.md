@@ -140,7 +140,7 @@ pushes for one client under that setting.
 
 | Setting | Server sends | Gives |
 | --- | --- | --- |
-| `:server` | A truecolour PNG of the pane | Every client sees exactly what the terminal draws; the server pays in CPU and bandwidth |
+| `:server` | A truecolor PNG of the pane | Every client sees exactly what the terminal draws; the server pays in CPU and bandwidth |
 | `:client` | The scene, as data | The browser draws; the server sends only what changed |
 | `:split` | The scene, and the screen as an overlay picture | The browser draws the world, the server the scene's `:screen` and `:outlines` |
 | `[world: part, screen: part]` | Either, per part | A mix of the two, each part `:server` or `:client` |

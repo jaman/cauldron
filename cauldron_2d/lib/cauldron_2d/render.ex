@@ -24,7 +24,7 @@ defmodule Cauldron2D.Render do
 
   Options:
 
-    * `:background` — what the frame starts as: a colour `{r, g, b, a}`, or a picture
+    * `:background` — what the frame starts as: a color `{r, g, b, a}`, or a picture
       the frame's size; default transparent
     * `:format` — `:rgba` (default) gives a `Cauldron2D.Raster`; `:rgb` gives the
       pixels as a binary of three bytes each, alpha dropped
@@ -65,7 +65,7 @@ defmodule Cauldron2D.Render do
 
   defp background({red, green, blue, alpha}, _size)
        when red in 0..255 and green in 0..255 and blue in 0..255 and alpha in 0..255,
-       do: {:colour, <<red, green, blue, alpha>>}
+       do: {:color, <<red, green, blue, alpha>>}
 
   defp background(%FrenchCurve.Raster{} = picture, size), do: picture_background(picture, size)
 
@@ -74,7 +74,7 @@ defmodule Cauldron2D.Render do
 
   defp background(other, _size) do
     raise ArgumentError,
-          "a background is a colour {r, g, b, a}, each 0..255, or a picture the frame's size, " <>
+          "a background is a color {r, g, b, a}, each 0..255, or a picture the frame's size, " <>
             "not #{inspect(other, limit: 3)}"
   end
 
@@ -91,12 +91,12 @@ defmodule Cauldron2D.Render do
   end
 
   defp rows(
-         {:colour, colour},
+         {:color, color},
          _width,
          _top,
          _bottom
        ),
-       do: colour
+       do: color
 
   defp rows({:picture, rgba}, width, top, bottom),
     do: binary_part(rgba, top * width * 4, (bottom - top) * width * 4)

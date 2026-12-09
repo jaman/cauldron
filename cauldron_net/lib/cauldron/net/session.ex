@@ -21,7 +21,7 @@ defmodule Cauldron.Net.Session do
 
   alias Cauldron.{Audio, Chat, Player, World}
   alias Cauldron.Audio.Music
-  alias Cauldron.Client.{Controls, Game, Hud, Party, Stage, View}
+  alias Cauldron.Client.{Controls, Game, Hud, Party, Stage, Start, View}
   alias Cauldron.Net.Audio.Shared
   alias Cauldron.Net.{Drawer, Frame}
   alias TuningFork.Mixer
@@ -48,9 +48,16 @@ defmodule Cauldron.Net.Session do
           shared: pid() | nil,
           format: Cauldron.Net.Audio.format(),
           music: :own | :static | :shared | :off,
-          levels: %{sfx: float(), music: float()},
+          levels: %{
+            required(:sfx) => float(),
+            required(:music) => float(),
+            optional(:voice) => float(),
+            optional(:ambience) => float()
+          },
           music_on?: boolean(),
-          queued: :queue.queue(binary())
+          queued: :queue.queue(binary()),
+          turned_at: integer() | nil,
+          home: String.t()
         }
 
   defstruct [
@@ -77,7 +84,9 @@ defmodule Cauldron.Net.Session do
     music: :off,
     levels: %{sfx: 0.0, music: 0.0},
     music_on?: true,
-    queued: :queue.new()
+    queued: :queue.new(),
+    turned_at: nil,
+    home: "title"
   ]
 
   @queued_most 4
@@ -153,7 +162,8 @@ defmodule Cauldron.Net.Session do
           drawer: drawer,
           drawn: drawn,
           gpu?: Keyword.get(opts, :gpu, false),
-          levels: levels
+          levels: levels,
+          home: home(game, props)
         }
         |> sounded(
           policy,
@@ -229,6 +239,13 @@ defmodule Cauldron.Net.Session do
     chunk
     |> :binary.bin_to_list()
     |> Enum.all?(&(&1 == 0))
+  end
+
+  @doc "Submit a structured decision `answer` for this player."
+  @spec decide(t(), term()) :: t()
+  def decide(%__MODULE__{world: world, name: name} = session, answer) do
+    Player.decide(world, name, answer)
+    session
   end
 
   @doc "A chunk of the world's shared music, `{:cauldron_shared_pcm, chunk}`: pushed as it is when the session has no stage of its own, else kept for the next chunk of its own to go under."
@@ -316,7 +333,7 @@ defmodule Cauldron.Net.Session do
   """
   @spec frame(t(), %{view: term(), events: list()}) :: {t(), [push()]}
   def frame(%__MODULE__{} = session, %{view: view, events: events}) do
-    session = session |> sound(view, events) |> cued(view) |> expired()
+    session = session |> sound(view, events) |> cued(view) |> turned() |> expired()
     {stage, effects} = session.stage |> Stage.view(view) |> Stage.asked()
     {session, effected} = effect(%{session | stage: stage}, effects)
     {session, drawn} = drawn(session)
@@ -325,9 +342,23 @@ defmodule Cauldron.Net.Session do
     {session, notice ++ effected ++ drawn ++ ended}
   end
 
+  defp turned(session) do
+    at = now()
+    seconds = if session.turned_at, do: (at - session.turned_at) / 1000, else: 0.0
+    {stage, _turned?} = Stage.held(session.stage, seconds)
+    %{session | stage: stage, turned_at: at}
+  end
+
   defp expired(session), do: sent(%{session | party: Party.expire(session.party, now())})
 
   defp now, do: System.monotonic_time(:millisecond)
+
+  defp home(game, props) do
+    case Start.home(Start.flow(game, props)) do
+      :lobby -> "lobby"
+      _title_or_stop -> "title"
+    end
+  end
 
   defp ended(%{ended?: true} = session, _view), do: {session, []}
 
@@ -345,7 +376,7 @@ defmodule Cauldron.Net.Session do
          Stage.scene(session.stage),
          Hud.rows(session.game.hud(view)),
          Game.outcome(session.game, view),
-         &drawer.colour/1
+         &drawer.color/1
        )}
 
     if last == status do
@@ -371,11 +402,13 @@ defmodule Cauldron.Net.Session do
   @spec key(t(), atom(), [atom()]) :: {t(), [push()]}
   def key(session, key, mods \\ [], down? \\ true)
 
-  def key(%__MODULE__{} = session, key, mods, false),
-    do: {sent(%{session | party: Party.key(session.party, key, mods, false, now())}), []}
+  def key(%__MODULE__{} = session, key, mods, false) do
+    session = %{session | stage: Stage.key_up(session.stage, key)}
+    {sent(%{session | party: Party.key(session.party, key, mods, false, now())}), []}
+  end
 
   def key(%__MODULE__{} = session, key, mods, true) do
-    if Stage.takes_key?(session.stage, key) do
+    if Stage.takes_key?(session.stage, key, mods) do
       {stage, effects} = Stage.key(session.stage, key, mods)
       effect(%{session | stage: stage}, effects)
     else
@@ -430,10 +463,10 @@ defmodule Cauldron.Net.Session do
   defp chat_history(%{chat_room: nil}), do: []
   defp chat_history(session), do: [{"chat_history", %{messages: Chat.history(session.chat_room)}}]
 
-  @doc "The view back on the scene's focus (`Cauldron.Client.Stage.recentre/1`)."
-  @spec recentre(t()) :: {t(), [push()]}
-  def recentre(%__MODULE__{} = session),
-    do: drawn(%{session | stage: Stage.recentre(session.stage)})
+  @doc "The view back on the scene's focus (`Cauldron.Client.Stage.recenter/1`)."
+  @spec recenter(t()) :: {t(), [push()]}
+  def recenter(%__MODULE__{} = session),
+    do: drawn(%{session | stage: Stage.recenter(session.stage)})
 
   @doc "A controller button pressed in the world (`Cauldron.Client.Stage.pad/2`)."
   @spec pad(t(), atom()) :: {t(), [push()]}
@@ -549,7 +582,7 @@ defmodule Cauldron.Net.Session do
 
   defp apply_effect(session, :resume), do: {session, []}
   defp apply_effect(session, :toggle_pause), do: {toggle_pause(session), []}
-  defp apply_effect(session, :leave), do: {session, [{"go", %{to: "lobby"}}]}
+  defp apply_effect(session, :leave), do: {session, [{"go", %{to: session.home}}]}
 
   defp apply_effect(session, {:go, screen}),
     do: {session, [{"go", %{to: Atom.to_string(screen)}}]}
@@ -635,19 +668,28 @@ defmodule Cauldron.Net.Session do
   @doc """
   The player's settings changed outside the game's menu — a settings screen beside the
   world: `:preset` or `:bindings` (the keys the game is played with from now on, what was
-  held let go), `:pointer` (whether the pointer aims) and `:fps` (`frame_rate/1`).
+  held let go), `:pointer` (whether the pointer aims), `:fps` (`frame_rate/1`) and
+  `:options`, the game's own; seats are joined or left when the options change how many
+  play on this machine (`Cauldron.Client.Party.reseated/2`).
   """
   @spec configure(t(), map()) :: t()
   def configure(%__MODULE__{} = session, changes) do
+    before = session.stage.settings
+
     settings =
-      Map.merge(session.stage.settings, Map.take(changes, [:preset, :bindings, :pointer, :fps]))
+      Map.merge(before, Map.take(changes, [:preset, :bindings, :pointer, :fps, :options]))
 
     session = paced(%{session | stage: %{session.stage | settings: settings}})
     keymap = Controls.bindings(session.game, settings)
 
-    if keymap == Cauldron.Input.keymap(session.party.controls.input),
-      do: session,
-      else: sent(%{session | party: Party.settings(session.party, settings)})
+    if keymap == Controls.bindings(session.game, before) and
+         Map.get(settings, :options) == Map.get(before, :options),
+       do: session,
+       else:
+         sent(%{
+           session
+           | party: session.party |> Party.settings(settings) |> Party.reseated(session.world)
+         })
   end
 
   @doc """
@@ -720,7 +762,11 @@ defmodule Cauldron.Net.Session do
       | settings: Map.merge(session.stage.settings, %{sfx: sfx / 1, music: music / 1})
     }
 
-    apply_levels(%{session | levels: %{sfx: sfx / 1, music: music / 1}, stage: stage})
+    apply_levels(%{
+      session
+      | levels: Map.merge(session.levels, %{sfx: sfx / 1, music: music / 1}),
+        stage: stage
+    })
   end
 
   @doc "Switch the music off, or back on at the session's music level, leaving the effects alone; the switch outlives a change of levels."
@@ -728,14 +774,24 @@ defmodule Cauldron.Net.Session do
   def music(%__MODULE__{} = session, on?) when is_boolean(on?),
     do: apply_levels(%{session | music_on?: on?})
 
+  @doc "Set the voice and ambience levels, 0.0 to 1.0 (`Cauldron.Audio.bus_levels/2`)."
+  @spec bus_levels(t(), %{optional(:voice) => number(), optional(:ambience) => number()}) :: t()
+  def bus_levels(%__MODULE__{} = session, levels) do
+    levels = Map.take(levels, [:voice, :ambience])
+    stage = %{session.stage | settings: Map.merge(session.stage.settings, levels)}
+    apply_levels(%{session | levels: Map.merge(session.levels, levels), stage: stage})
+  end
+
   defp apply_levels(%__MODULE__{audio: audio} = session) do
-    if audio,
-      do:
-        Audio.levels(
-          audio,
-          session.levels.sfx,
-          if(session.music in [:own, :static], do: music_level(session), else: 0.0)
-        )
+    if audio do
+      Audio.levels(
+        audio,
+        session.levels.sfx,
+        if(session.music in [:own, :static], do: music_level(session), else: 0.0)
+      )
+
+      Audio.bus_levels(audio, Map.take(session.levels, [:voice, :ambience]))
+    end
 
     session
   end

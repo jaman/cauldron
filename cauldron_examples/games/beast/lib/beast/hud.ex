@@ -26,8 +26,8 @@ defmodule Beast.Hud do
       key(view) ++ card(view) ++ boss(view) ++ won(view) ++ menu(Map.get(look, :menu))
   end
 
-  defp text(words, at, anchor, colour, opts \\ []),
-    do: {:text, :pixel, words, at, [anchor: anchor, colour: colour, outline: @ink] ++ opts}
+  defp text(words, at, anchor, color, opts \\ []),
+    do: {:text, :pixel, words, at, [anchor: anchor, color: color, outline: @ink] ++ opts}
 
   defp hearts(health, most) do
     for n <- 0..(div(most, 2) - 1) do
@@ -68,21 +68,21 @@ defmodule Beast.Hud do
   defp hint(_boss), do: []
 
   defp won(%{phase: :won}),
-    do: [big("ZELEK FALLS", -20, @gold), centred("THE BEAST IS FREE", 6, @bone)]
+    do: [big("ZELEK FALLS", -20, @gold), centered("THE BEAST IS FREE", 6, @bone)]
 
   defp won(_view), do: []
 
-  defp big(words, y, colour) do
+  defp big(words, y, color) do
     width = width(words) * 2
 
     {:text, :pixel, words, {-div(width, 2), y},
-     anchor: :centre, pivot: :top_left, colour: colour, shadow: @ink, scale: 2}
+     anchor: :center, pivot: :top_left, color: color, shadow: @ink, scale: 2}
   end
 
-  defp centred(words, y, colour),
+  defp centered(words, y, color),
     do:
       {:text, :pixel, words, {-div(width(words), 2), y},
-       anchor: :centre, pivot: :top_left, colour: colour, outline: @ink}
+       anchor: :center, pivot: :top_left, color: color, outline: @ink}
 
   defp menu(nil), do: []
 
@@ -98,7 +98,7 @@ defmodule Beast.Hud do
         row: 12,
         padding: 10,
         outline: @ink,
-        colours: %{text: @bone, focused: @gold, value: @blood, title: @gold, prompt: @gold}
+        colors: %{text: @bone, focused: @gold, value: @blood, title: @gold, prompt: @gold}
       )
   end
 

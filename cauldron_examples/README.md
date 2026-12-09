@@ -20,6 +20,7 @@ mix beast
 | [`games/megablast`](games/megablast) | `mix megablast` | A vertical shooter: five stages, guardians and multi-part bosses, chains, credits and a shop |
 | [`games/town`](games/town) | `mix town` | A town you walk top-down, isometric or in first person: the engine's projections, standing art with doors, villagers, a game controller |
 | [`games/parade`](games/parade) | `mix parade` | A courtyard of knights: spells aimed and cast as areas, paths found with `Cauldron2D.Route`, detailed figures cut from a sprite sheet |
+| [`games/lamplight`](games/lamplight) | `mix lamplight`, `mix lamplight.cost` | A village square at night in all five views: lamps baked into the square, a lantern and torches on the move, shadows from the houses, a walled yard in its own light, every lighting setting on a key, and the player kept in sight behind the houses as a silhouette, a ghost, fading or cut-away walls; the cost task times each view under each setting |
 
 ## 3D
 
@@ -36,8 +37,8 @@ mix beast
 | --- | --- | --- |
 | [`apps/notes`](apps/notes) | `mix cauldron_native.build ios --team TEAM --run`, `mix cauldron_native.build android --run` | An app with the platform's own controls, SwiftUI on iOS and Jetpack Compose on Android, written in Elixir (`CauldronNative.App`): a list of notes, a pushed screen, a form, settings, and a star rating that is a view of its own in Swift and in Kotlin |
 | [`apps/catalog`](apps/catalog) | `mix cauldron_native.build ios --team TEAM --run`, `mix cauldron_native.build android --run` | Every native control on one app, as the platforms' component catalogs show theirs: text and icons, buttons, chips and menus, fields, pickers, dates, progress, lists, grids and cards, tabs, toolbars, search, sheets, alerts and action sheets, images, and a meter drawn in Swift and in Kotlin |
-| [`apps/food_truck`](apps/food_truck) | `mix cauldron_native.build macos --run`, `mix cauldron_native.build ios --simulator --device "iPad Pro 13-inch (M5)" --run`, `mix cauldron_native.build android --run` | Apple's Food Truck sample (github.com/apple/sample-food-truck) with its own art, drawn by each platform: the animated truck header, New Orders as stacked donuts, the hourly forecast with its nights, the donut lattice and trending tags; orders as a table or by status; the social feed with Social Feed+ (StoreKit, Google Play Billing; run it from Xcode to buy from its StoreKit configuration); the account; sales history by city with a year of history to unlock; the donut gallery and editor with flavour profiles; the Top 5 chart; cities on a turning map with their weather (WeatherKit, or Open-Meteo); the Orders, Daily Donut and Parking Spot widgets; an order's Live Activity counting down its preparation (a Live Update on Android); and the Mac's menu bar item. The truck's data is a GenServer, its menu saved to DETS |
-| [`apps/now_in_android`](apps/now_in_android) | `mix cauldron_native.build android --run`, `mix cauldron_native.build ios --simulator --run`, `mix cauldron_native.build macos --run` | Google's Now in Android sample as Google designs it: For You with its topic picker and feed of cards, Saved, Interests, a topic's screen, Search, and settings for the theme, Dynamic colour and dark mode; the user's choices are a GenServer saved to DETS |
+| [`apps/food_truck`](apps/food_truck) | `mix cauldron_native.build macos --run`, `mix cauldron_native.build ios --simulator --device "iPad Pro 13-inch (M5)" --run`, `mix cauldron_native.build android --run` | Apple's Food Truck sample (github.com/apple/sample-food-truck) with its own art, drawn by each platform: the animated truck header, New Orders as stacked donuts, the hourly forecast with its nights, the donut lattice and trending tags; orders as a table or by status; the social feed with Social Feed+ (StoreKit, Google Play Billing; run it from Xcode to buy from its StoreKit configuration); the account; sales history by city with a year of history to unlock; the donut gallery and editor with flavor profiles; the Top 5 chart; cities on a turning map with their weather (WeatherKit, or Open-Meteo); the Orders, Daily Donut and Parking Spot widgets; an order's Live Activity counting down its preparation (a Live Update on Android); and the Mac's menu bar item. The truck's data is a GenServer, its menu saved to DETS |
+| [`apps/now_in_android`](apps/now_in_android) | `mix cauldron_native.build android --run`, `mix cauldron_native.build ios --simulator --run`, `mix cauldron_native.build macos --run` | Google's Now in Android sample as Google designs it: For You with its topic picker and feed of cards, Saved, Interests, a topic's screen, Search, and settings for the theme, Dynamic color and dark mode; the user's choices are a GenServer saved to DETS |
 
 ## By technique
 
@@ -48,7 +49,9 @@ mix beast
 | Platform physics, combos, telegraphed attacks, bosses | `games/beast` |
 | Projections: top-down, isometric, first person | `games/town` |
 | Path finding and aimed area spells | `games/parade` |
-| Music and synthesised effects (`Cauldron.Audio`) | `games/beast`, `games/cistern_complete` |
+| Light: lamps, moving lights, shadows, ambient regions (`Cauldron2D.Projection.Lighting`) | `games/lamplight` |
+| Seeing the player behind walls (`Cauldron2D.Projection.Reveal`) | `games/lamplight` |
+| Music and synthesized effects (`Cauldron.Audio`) | `games/beast`, `games/cistern_complete` |
 | Art from image models and video (`mix cauldron.assets`) | `games/beast`, `games/cistern_complete`, `games/megablast` |
 | Playing in a browser (`Cauldron2D.Net`) | `mix cistern.serve`, `mix beast.serve` |
 | A desktop window (`Cauldron2D.Wx`) | `mix cistern.desktop`, `mix beast.desktop` |

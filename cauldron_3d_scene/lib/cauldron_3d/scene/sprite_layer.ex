@@ -13,7 +13,7 @@ defmodule Cauldron3D.Scene.SpriteLayer do
     * `sprites` — `Cauldron3D.Scene.Sprite`s, drawn first to last
 
   The frame's layers are drawn over the 3D scene, a transparent picture laid over its
-  display colours. A renderer that has never been sent a `Cauldron3D.Scene.Camera` draws its
+  display colors. A renderer that has never been sent a `Cauldron3D.Scene.Camera` draws its
   layers alone, on black, and skips the 3D passes.
 
       %Cauldron3D.Scene.SpriteLayer{

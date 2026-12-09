@@ -32,7 +32,7 @@ defmodule Cistern.ClientTest do
     assert Enum.map(Cauldron.Worlds.list(), & &1.id) |> Enum.sort() == [:contest, :yard]
 
     me = %{
-      centre: 5.0,
+      center: 5.0,
       out?: false,
       squall: %{x: 2.0},
       drops: [%{x: 1.0, y: 2.0}, %{x: 9.0, y: 7.0}]

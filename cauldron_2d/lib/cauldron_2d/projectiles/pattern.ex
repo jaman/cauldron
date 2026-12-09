@@ -4,9 +4,9 @@ defmodule Cauldron2D.Projectiles.Pattern do
   of `Cauldron2D.Projectiles` shots `%{x, y, vx, vy}` from a point, speeds in tiles a
   second, angles in radians with `0` along `+x` and `y` growing downward.
 
-    * `{:aimed, n, arc}` — `n` shots spread over `arc`, centred on the target (a fan
+    * `{:aimed, n, arc}` — `n` shots spread over `arc`, centered on the target (a fan
       when there is none)
-    * `{:fan, n, arc}` — `n` shots spread over `arc`, centred on the heading
+    * `{:fan, n, arc}` — `n` shots spread over `arc`, centered on the heading
     * `{:ring, n}` — `n` shots all round, turned by the phase; a phase that grows with
       time turns successive rings into a spiral
     * `{:rain, n}` — `n` shots along the heading, side by side a tile apart
@@ -34,7 +34,7 @@ defmodule Cauldron2D.Projectiles.Pattern do
     do: fire({:fan, n, arc}, from, nil, speed, opts)
 
   def fire({:aimed, n, arc}, {x, y} = from, {tx, ty}, speed, _opts),
-    do: spread(from, :math.atan2(ty - y, tx - x), n, arc, speed)
+    do: spread(from, Cauldron.Math.atan2(ty - y, tx - x), n, arc, speed)
 
   def fire({:fan, n, arc}, from, _target, speed, opts),
     do: spread(from, heading(opts), n, arc, speed)
@@ -46,7 +46,8 @@ defmodule Cauldron2D.Projectiles.Pattern do
 
   def fire({:rain, n}, {x, y}, _target, speed, opts) do
     heading = heading(opts)
-    {across_x, across_y} = {:math.sin(heading), -:math.cos(heading)}
+    {sine, cosine} = Cauldron.Math.sin_cos(heading)
+    {across_x, across_y} = {sine, -cosine}
 
     for index <- 0..(n - 1) do
       offset = index - (n - 1) / 2
@@ -63,5 +64,10 @@ defmodule Cauldron2D.Projectiles.Pattern do
   end
 
   defp shot({x, y}, angle, speed),
-    do: %{x: x / 1, y: y / 1, vx: :math.cos(angle) * speed, vy: :math.sin(angle) * speed}
+    do: %{
+      x: x / 1,
+      y: y / 1,
+      vx: Cauldron.Math.cos(angle) * speed,
+      vy: Cauldron.Math.sin(angle) * speed
+    }
 end

@@ -1,8 +1,8 @@
 # Extending the engine
 
-This chapter is for someone adding to the engine: a new world or client behaviour
+This chapter is for someone adding to the engine: a new world or client behavior
 implementation, a new way of drawing, a new front end, or a new package in the family.
-It names the behaviour or protocol to implement and the callbacks it asks for. Every
+It names the behavior or protocol to implement and the callbacks it asks for. Every
 name here is the one in the source.
 
 ## A world module
@@ -107,7 +107,7 @@ that show each scene.
 | `draw/2` | turn drawing props into pushes |
 | `world_at/3` | turn a click at a fraction of the pane into a world position |
 | `close/2` | stop |
-| `colour/1` | resolve a hud's named colour |
+| `color/1` | resolve a hud's named color |
 | `local/2` | turn a push into an owner message, for a link in the same VM |
 | `reader/1`, `read/4` | read a socket link's messages |
 | `remote/2`, `browser/0` | a remote view and the scripts the page loads |

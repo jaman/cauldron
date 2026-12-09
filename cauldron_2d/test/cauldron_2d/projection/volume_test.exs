@@ -127,19 +127,19 @@ defmodule Cauldron2D.Projection.VolumeTest do
 
   describe "mix/3" do
     test "nothing crossed leaves the pixel alone" do
-      assert Volume.mix(<<10, 20, 30, 255>>, volume(colour: {255, 0, 0}), 0.0) ==
+      assert Volume.mix(<<10, 20, 30, 255>>, volume(color: {255, 0, 0}), 0.0) ==
                <<10, 20, 30, 255>>
     end
 
     test "the thickest crossing tints by the volume's strength" do
-      pixel = Volume.mix(<<0, 0, 0, 255>>, volume(colour: {200, 0, 0}, strength: 0.5), 4.0)
+      pixel = Volume.mix(<<0, 0, 0, 255>>, volume(color: {200, 0, 0}, strength: 0.5), 4.0)
 
       assert <<red, 0, 0, 255>> = pixel
       assert_in_delta red, 100, 1
     end
 
     test "a thinner crossing tints less" do
-      tinted = volume(colour: {200, 0, 0}, strength: 0.5)
+      tinted = volume(color: {200, 0, 0}, strength: 0.5)
       <<thin, _, _, _>> = Volume.mix(<<0, 0, 0, 255>>, tinted, 1.0)
       <<thick, _, _, _>> = Volume.mix(<<0, 0, 0, 255>>, tinted, 3.0)
 
@@ -148,7 +148,7 @@ defmodule Cauldron2D.Projection.VolumeTest do
     end
 
     test "a flat falloff tints the same however thin the crossing" do
-      flat = volume(colour: {200, 0, 0}, strength: 0.5, falloff: :flat)
+      flat = volume(color: {200, 0, 0}, strength: 0.5, falloff: :flat)
       <<thin, _, _, _>> = Volume.mix(<<0, 0, 0, 255>>, flat, 0.1)
       <<thick, _, _, _>> = Volume.mix(<<0, 0, 0, 255>>, flat, 4.0)
 
@@ -157,7 +157,7 @@ defmodule Cauldron2D.Projection.VolumeTest do
     end
 
     test "a shell falloff tints the grazing ray most and the middle least" do
-      shell = volume(colour: {200, 0, 0}, strength: 0.5, falloff: :shell)
+      shell = volume(color: {200, 0, 0}, strength: 0.5, falloff: :shell)
       <<grazing, _, _, _>> = Volume.mix(<<0, 0, 0, 255>>, shell, 0.1)
       <<middle, _, _, _>> = Volume.mix(<<0, 0, 0, 255>>, shell, 4.0)
 
@@ -171,7 +171,7 @@ defmodule Cauldron2D.Projection.VolumeTest do
 
     test "full strength stays short of opaque, so a volume is always seen through" do
       <<red, _, _, _>> =
-        Volume.mix(<<255, 255, 255, 255>>, volume(colour: {0, 0, 0}, strength: 1.0), 4.0)
+        Volume.mix(<<255, 255, 255, 255>>, volume(color: {0, 0, 0}, strength: 1.0), 4.0)
 
       assert red > 0
     end
@@ -225,12 +225,12 @@ defmodule Cauldron2D.Projection.VolumeTest do
 
       assert built.at == {1.0, 2.0}
       assert built.falloff == :depth
-      assert {_, _, _} = built.colour
+      assert {_, _, _} = built.color
       assert {Cauldron2D.Projection.Volume.Shapes, {:sphere, _, _}} = built.shape
     end
 
-    test "is idempotent, so a projection may normalise what it is handed" do
-      built = volume(colour: {1, 2, 3})
+    test "is idempotent, so a projection may normalize what it is handed" do
+      built = volume(color: {1, 2, 3})
 
       assert Volume.new(built) == built
     end

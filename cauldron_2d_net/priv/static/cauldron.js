@@ -228,6 +228,11 @@
 
   Renderer.prototype.draw = function () {
     var context = this.context;
+    if (this.seeThrough) {
+      context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      if (this.view && global.CauldronDraw) this.drawClientScreen(this.canvas.width, this.canvas.height);
+      return;
+    }
     context.fillStyle = this.void;
     context.fillRect(0, 0, this.canvas.width, this.canvas.height);
     var D = global.CauldronDraw;
@@ -487,12 +492,12 @@
     var push = zone.push || null;
     this.stick = zone;
     element.style.touchAction = "none";
-    function centre() {
+    function center() {
       var rect = element.getBoundingClientRect();
       return [rect.left + rect.width / 2, rect.top + rect.height / 2, Math.min(rect.width, rect.height) / 2];
     }
     function move(event) {
-      var c = centre();
+      var c = center();
       var dx = (event.clientX - c[0]) / c[2];
       var dy = (event.clientY - c[1]) / c[2];
       var length = Math.sqrt(dx * dx + dy * dy);
@@ -652,6 +657,7 @@
     channel.on("settings", function (settings) { if (options.onSettings) options.onSettings(settings); });
     channel.on("clipboard", function (clip) { if (global.navigator.clipboard) global.navigator.clipboard.writeText(clip.text); });
     channel.on("scene", function (payload) { renderer.setScene(payload); });
+    channel.on("see_through", function (payload) { renderer.seeThrough = !!(payload && payload.on); renderer.screenDrawn = null; });
     channel.on("world", function (world) { renderer.view = null; renderer.picture = null; stopped = false; if (options.onWorld) options.onWorld(world.id); });
     channel.on("chat", function (message) { if (options.onChat) options.onChat(message); });
     channel.on("chat_history", function (history) { if (options.onChatHistory) options.onChatHistory(history.messages); });
@@ -683,7 +689,7 @@
 
     function typing(event) {
       var target = event.target;
-      return target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+      return target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable || !!(target.closest && target.closest("dialog[open]")));
     }
     function onKeyDown(event) {
       if (typing(event)) return;
@@ -830,7 +836,7 @@
     var running = true;
     function loop() {
       if (!running) return;
-      if (!drawer) renderer.draw();
+      if (!drawer || drawer.flat) renderer.draw();
       counts.draws += 1;
       global.requestAnimationFrame(loop);
     }
@@ -838,6 +844,12 @@
 
     return {
       levels: function (sfx, music) { channel.push("levels", { sfx: sfx, music: music }); },
+      busLevels: function (levels) { channel.push("bus_levels", levels); },
+      configure: function (changes) {
+        ["preset", "pointer", "fps"].forEach(function (key) { if (key in changes) joinParams[key] = changes[key]; });
+        if (changes.options) joinParams.options = Object.assign({}, joinParams.options || {}, changes.options);
+        channel.push("configure", changes);
+      },
       music: function (on) { channel.push("music", { on: !!on }); },
       stats: function () { return stats; },
       aim: function (point) { pointer = null; input.aim = point ? [point[0], point[1]] : null; send(); },
@@ -847,7 +859,7 @@
       zoomIn: function () { channel.push("mouse", { wheel: "up" }); },
       zoomOut: function () { channel.push("mouse", { wheel: "down" }); },
       panBy: function (fx, fy) { if (watching) channel.push("pan", { x: fx, y: fy }); },
-      recentre: function () { channel.push("recentre", {}); },
+      recenter: function () { channel.push("recenter", {}); },
       unlockSound: function () { sound.unlock(); },
       say: function (text) { channel.push("say", { text: text }); },
       socket: function () { return socket; },

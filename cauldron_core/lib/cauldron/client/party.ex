@@ -18,7 +18,9 @@ defmodule Cauldron.Client.Party do
   (`:own`, `:seat` or `:none`). The player's own input is `state/1` with the device
   they last played with and their keymap; the seats send theirs themselves
   (`send_seats/3`). The seats read keys with the player's input options, whether keys
-  come with their releases among them.
+  come with their releases among them. While seats play, a key a seat's keymap binds is
+  that seat's alone: the player's own keymap leaves it out, and has it back when the
+  seats leave.
   """
 
   alias Cauldron.Client.{Controllers, Controls, Game, Seats, View}
@@ -31,6 +33,8 @@ defmodule Cauldron.Client.Party do
     :controls,
     :settings,
     :props,
+    username: nil,
+    join_props: %{},
     seats: [],
     controllers: nil,
     slots: %{},
@@ -70,7 +74,23 @@ defmodule Cauldron.Client.Party do
         party.controls.options
       )
 
-    %{party | seats: seats} |> assigned()
+    %{party | seats: seats, username: username, join_props: join_props}
+    |> claimed()
+    |> assigned()
+  end
+
+  @doc """
+  The party seated again in `world` when the seats the game's `local_seats/1` gives for
+  its settings are not as many as those seated — after the settings changed how many
+  play on this machine; otherwise the party as it is. A party never seated stays so.
+  """
+  @spec reseated(t(), GenServer.server()) :: t()
+  def reseated(%__MODULE__{username: nil} = party, _world), do: party
+
+  def reseated(%__MODULE__{} = party, world) do
+    if length(keymaps(party)) == length(party.seats),
+      do: party,
+      else: party |> unseat(world) |> seat(world, party.username, party.join_props)
   end
 
   @doc "Every seat out of `world`, the controllers that played them assigned again."
@@ -82,7 +102,7 @@ defmodule Cauldron.Client.Party do
 
   @doc "Every seat dropped without telling the world, for a world that is gone; the controllers that played them assigned again."
   @spec drop_seats(t()) :: t()
-  def drop_seats(party), do: assigned(%{party | seats: []})
+  def drop_seats(party), do: %{party | seats: []} |> claimed() |> assigned()
 
   @doc "A key pressed or released, for the player and every seat."
   @spec key(t(), atom(), [atom()], boolean(), integer()) :: t()
@@ -167,6 +187,7 @@ defmodule Cauldron.Client.Party do
       | controls: controls,
         seats: Seats.release(party.seats, keymaps(party), controls.options)
     }
+    |> claimed()
     |> assigned()
   end
 
@@ -217,6 +238,25 @@ defmodule Cauldron.Client.Party do
         [Map.put(party.props, :settings, party.settings)],
         []
       )
+
+  defp claimed(party) do
+    taken =
+      for seat <- party.seats,
+          {_action, keys} <- Input.keymap(seat.input),
+          key <- keys,
+          into: MapSet.new(),
+          do: key
+
+    own =
+      party.game
+      |> Controls.bindings(party.settings)
+      |> Map.new(fn {action, keys} -> {action, Enum.reject(keys, &(key_of(&1) in taken))} end)
+
+    %{party | controls: Controls.keys(party.controls, own)}
+  end
+
+  defp key_of({key, mods}) when is_list(mods), do: key
+  defp key_of(key), do: key
 
   defp assigned(party) do
     slots =

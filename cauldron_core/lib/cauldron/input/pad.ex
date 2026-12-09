@@ -242,7 +242,7 @@ defmodule Cauldron.Input.Pad do
 
   @doc """
   Where `axis` stands now, `-1.0..1.0` (`0.0..1.0` for a trigger): the reading furthest
-  from centre over every controller, or `0.0` while none is past the deadzone.
+  from center over every controller, or `0.0` while none is past the deadzone.
   """
   @spec axis(t(), atom()) :: float()
   def axis(%__MODULE__{axes: axes}, axis) do

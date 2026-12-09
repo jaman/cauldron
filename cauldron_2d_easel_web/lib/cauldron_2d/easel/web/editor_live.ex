@@ -11,7 +11,7 @@ defmodule Cauldron2D.Easel.Web.EditorLive do
   ## Keys
 
   The pointer paints with the tool in hand. `b` brush, `l` line, `r` rectangle, `R`
-  filled rectangle, `f` fill, `e` eraser; `1`–`9` pick a colour; `h`/`v` flip, `t`/`T`
+  filled rectangle, `f` fill, `e` eraser; `1`–`9` pick a color; `h`/`v` flip, `t`/`T`
   turn, arrows shift; `,`/`.` frame before or after, `a` adds one, `d` duplicates, `x`
   drops; `o` onion skin, `p` plays; `u` undoes, `U` redoes; `s` saves, `w` saves and
   installs. Every one of them is also a button.
@@ -117,17 +117,17 @@ defmodule Cauldron2D.Easel.Web.EditorLive do
   def handle_event("frame", %{"index" => index}, socket),
     do: {:noreply, change(socket, &Easel.select_frame(&1, String.to_integer(index)))}
 
-  def handle_event("add_colour", %{"key" => key, "colour" => colour}, socket),
-    do: {:noreply, add_colour(socket, key, colour)}
+  def handle_event("add_color", %{"key" => key, "color" => color}, socket),
+    do: {:noreply, add_color(socket, key, color)}
 
-  def handle_event("set_colour", %{"colour" => colour}, %{assigns: %{key: key}} = socket)
-      when key != nil, do: {:noreply, set_colour(socket, colour)}
+  def handle_event("set_color", %{"color" => color}, %{assigns: %{key: key}} = socket)
+      when key != nil, do: {:noreply, set_color(socket, color)}
 
-  def handle_event("remove_colour", _params, %{assigns: %{key: key}} = socket) when key != nil,
-    do: {:noreply, change(socket, &Easel.remove_colour(&1, key))}
+  def handle_event("remove_color", _params, %{assigns: %{key: key}} = socket) when key != nil,
+    do: {:noreply, change(socket, &Easel.remove_color(&1, key))}
 
   def handle_event("glyph", %{"glyph" => glyph} = params, socket),
-    do: {:noreply, glyph(socket, glyph, params["colour"])}
+    do: {:noreply, glyph(socket, glyph, params["color"])}
 
   def handle_event("fps", %{"fps" => fps}, socket),
     do: {:noreply, change(socket, &Easel.set_fps(&1, max(String.to_integer(fps), 1)))}
@@ -264,29 +264,29 @@ defmodule Cauldron2D.Easel.Web.EditorLive do
     socket |> assign(playing: true, shown: socket.assigns.easel.frame) |> push_frame()
   end
 
-  defp add_colour(socket, key, colour) do
-    changed = change(socket, &Easel.add_colour(&1, key, colour))
+  defp add_color(socket, key, color) do
+    changed = change(socket, &Easel.add_color(&1, key, color))
 
     if key in Easel.keys(changed.assigns.easel),
       do: assign(changed, key: key),
       else: assign(changed, status: "could not add #{inspect(key)}")
   rescue
-    ArgumentError -> assign(socket, status: "not a colour: #{colour}")
+    ArgumentError -> assign(socket, status: "not a color: #{color}")
   end
 
-  defp set_colour(socket, colour) do
-    change(socket, &Easel.set_colour(&1, socket.assigns.key, colour))
+  defp set_color(socket, color) do
+    change(socket, &Easel.set_color(&1, socket.assigns.key, color))
   rescue
-    ArgumentError -> assign(socket, status: "not a colour: #{colour}")
+    ArgumentError -> assign(socket, status: "not a color: #{color}")
   end
 
-  defp glyph(socket, glyph, colour) do
+  defp glyph(socket, glyph, color) do
     fields =
       [glyph: glyph |> String.pad_trailing(2) |> String.slice(0, 2)] ++
-        if(colour in [nil, ""],
+        if(color in [nil, ""],
           do: [],
           else: [
-            color: colour |> Linocut.Palette.color() |> then(fn {r, g, b, _} -> {r, g, b} end)
+            color: color |> Linocut.Palette.color() |> then(fn {r, g, b, _} -> {r, g, b} end)
           ]
         )
 
@@ -298,7 +298,7 @@ defmodule Cauldron2D.Easel.Web.EditorLive do
         assign(socket, status: "could not write the manifest: #{inspect(reason)}")
     end
   rescue
-    ArgumentError -> assign(socket, status: "not a colour: #{colour}")
+    ArgumentError -> assign(socket, status: "not a color: #{color}")
   end
 
   # The art a name in the URL or a form already refers to, without making an atom.
@@ -432,7 +432,7 @@ defmodule Cauldron2D.Easel.Web.EditorLive do
         <input name="name" placeholder="derived art" autocomplete="off" />
         <input
           name="line"
-          placeholder="from ART; colour K #rrggbb; flip h; over HAT 0 -2"
+          placeholder="from ART; color K #rrggbb; flip h; over HAT 0 -2"
           autocomplete="off"
           size="48"
         />
@@ -474,7 +474,7 @@ defmodule Cauldron2D.Easel.Web.EditorLive do
             >{tool} <kbd>{shortcut}</kbd></button>
           </section>
           <section>
-            <h2>colours</h2>
+            <h2>colors</h2>
             <button
               :for={{{key, {r, g, b, _a}}, index} <- Enum.with_index(@easel.palette)}
               phx-click="pick"
@@ -484,15 +484,15 @@ defmodule Cauldron2D.Easel.Web.EditorLive do
               <i class="swatch" style={"background:rgb(#{r},#{g},#{b})"}></i> {key}
               <kbd>{index + 1}</kbd>
             </button>
-            <form phx-submit="add_colour" class="row">
+            <form phx-submit="add_color" class="row">
               <input name="key" size="1" maxlength="1" placeholder="k" autocomplete="off" />
-              <input name="colour" type="color" value="#ffffff" />
+              <input name="color" type="color" value="#ffffff" />
               <button>add</button>
             </form>
-            <form :if={@key} phx-submit="set_colour" class="row">
-              <input name="colour" type="color" value={css_hex(Easel.colour(@easel, @key))} />
+            <form :if={@key} phx-submit="set_color" class="row">
+              <input name="color" type="color" value={css_hex(Easel.color(@easel, @key))} />
               <button>set {@key}</button>
-              <button type="button" phx-click="remove_colour">remove {@key}</button>
+              <button type="button" phx-click="remove_color">remove {@key}</button>
             </form>
           </section>
           <section>
@@ -537,7 +537,7 @@ defmodule Cauldron2D.Easel.Web.EditorLive do
                 autocomplete="off"
               />
               <input
-                name="colour"
+                name="color"
                 type="color"
                 value={css_hex(Map.get(Project.entry(@project, @name), :color))}
               />

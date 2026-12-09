@@ -18,7 +18,7 @@
   var ids = new WeakMap(), nextId = 1;
   var caches = new WeakMap();
 
-  /** A canvas `width` by `height` filled with the opaque colour `[r, g, b]`. */
+  /** A canvas `width` by `height` filled with the opaque color `[r, g, b]`. */
   C.fill = function (width, height, rgb) { return D.raster(width, height, [rgb[0], rgb[1], rgb[2], 255]); };
 
   /** A fully transparent canvas `width` by `height`. */
@@ -143,7 +143,7 @@
   var box = ["###", "#.#", "#.#", "#.#", "###"];
 
   /** `Linocut.Font.render/3` with `font` as `atlas.labelFont`: `text` in `[r, g, b]`, `scale` times its size. */
-  C.text = function (font, text, colour, scale) {
+  C.text = function (font, text, color, scale) {
     var chars = Array.from(text), width = Math.max(1, Math.max(0, chars.length * 4 - 1)), height = 5;
     var image = D.raster(width * scale, height * scale);
     chars.forEach(function (char, index) {
@@ -154,7 +154,7 @@
           for (var sy = 0; sy < scale; sy++) {
             for (var sx = 0; sx < scale; sx++) {
               var i = (((y * scale + sy) * width * scale) + (index * 4 + x) * scale + sx) * 4;
-              image.data[i] = colour[0]; image.data[i + 1] = colour[1]; image.data[i + 2] = colour[2]; image.data[i + 3] = 255;
+              image.data[i] = color[0]; image.data[i + 1] = color[1]; image.data[i + 2] = color[2]; image.data[i + 3] = 255;
             }
           }
         });
@@ -163,7 +163,7 @@
     return image;
   };
 
-  /** A wire label `[text, x, y, colour, scale, background]` painted centred on `place([x, y])`. */
+  /** A wire label `[text, x, y, color, scale, background]` painted centered on `place([x, y])`. */
   C.label = function (canvas, atlas, label, place) {
     var rendered = C.text(atlas.labelFont, label[0], label[3], label[4] || 1), at = place([label[1], label[2]]);
     return C.paint(canvas, C.stamp(rendered), D.round(at[0] - rendered.width / 2), D.round(at[1] - rendered.height / 2));
@@ -185,7 +185,7 @@
     return atlas.tinted(art, tint) || atlas;
   };
 
-  var LEFT_SHADE = 0.62, RIGHT_SHADE = 0.82, STAMPED_FACINGS = 32, SEAM = 1.0, SPREAD = 1.0, STOREYS = 4;
+  var LEFT_SHADE = 0.62, RIGHT_SHADE = 0.82, STAMPED_FACINGS = 32, SEAM = 1.0, SPREAD = 1.0, STORIES = 4;
   var FACES = [["east", [1, 0], [1, 0], [1, 1]], ["west", [-1, 0], [0, 1], [0, 0]], ["south", [0, 1], [1, 1], [0, 1]], ["north", [0, -1], [0, 0], [1, 0]]];
 
   function turn(opts) {
@@ -217,7 +217,7 @@
       stampTileH: tileH, facing: turned[0], facings: turned[1], angle: angle, cos: Math.cos(angle), sin: Math.sin(angle),
       stepped: turned[1] === 4, stamps: turned[1] <= STAMPED_FACINGS,
       across: edge(1, 0, angle, tile / shrink, tileH / 2 / shrink), down: edge(0, 1, angle, tile / shrink, tileH / 2 / shrink),
-      focus: opts.focus, size: [width, height], centre: [width / 2, height / 2]
+      focus: opts.focus, size: [width, height], center: [width / 2, height / 2]
     };
   }
 
@@ -240,11 +240,11 @@
 
   function place(x, y, g) {
     var r = rotate(x - g.focus[0], y - g.focus[1], g);
-    return [g.centre[0] + (r[0] - r[1]) * g.halfW, g.centre[1] + (r[0] + r[1]) * g.halfH];
+    return [g.center[0] + (r[0] - r[1]) * g.halfW, g.center[1] + (r[0] + r[1]) * g.halfH];
   }
 
   function unprojected(px, py, g) {
-    var u = (px - g.centre[0]) / g.halfW, v = (py - g.centre[1]) / g.halfH;
+    var u = (px - g.center[0]) / g.halfW, v = (py - g.center[1]) / g.halfH;
     var d = unrotate((u + v) / 2, (v - u) / 2, g);
     return [g.focus[0] + d[0], g.focus[1] + d[1]];
   }
@@ -267,7 +267,7 @@
   }
 
   function worldBounds(g) {
-    var width = g.size[0], height = g.size[1], rise = STOREYS * g.blockH, xs = [], ys = [];
+    var width = g.size[0], height = g.size[1], rise = STORIES * g.blockH, xs = [], ys = [];
     [0, width].forEach(function (px) {
       [-rise, height + rise].forEach(function (py) {
         var point = unprojected(px, py, g);
@@ -282,7 +282,7 @@
     var p = place(x, y, g), ax = g.across[0], ay = g.across[1], bx = g.down[0], by = g.down[1];
     var xs = [0, ax, bx, ax + bx], ys = [0, ay, by, ay + by];
     return p[0] + Math.max.apply(null, xs) > -SEAM && p[0] + Math.min.apply(null, xs) < g.size[0] + SEAM &&
-      p[1] + Math.max.apply(null, ys) > -SEAM && p[1] + Math.min.apply(null, ys) - STOREYS * g.blockH < g.size[1] + SEAM;
+      p[1] + Math.max.apply(null, ys) > -SEAM && p[1] + Math.min.apply(null, ys) - STORIES * g.blockH < g.size[1] + SEAM;
   }
 
   function visibleCells(cell, g) {
@@ -394,9 +394,9 @@
     var key = "block|" + C.id(cap) + "|" + faces.map(function (f) { return C.id(f.sprite); }).join(",");
     var cube = turned(atlas, key, g, function () { return blockImage(faces, cap, g); });
     var p = place(c.x, c.y, g);
-    for (var storey = built.storeys; storey <= built.storeys + height - 1; storey++)
-      built.stamps.push([cube.stamp, D.round(p[0] + cube.offset[0]), D.round(p[1] + cube.offset[1] - storey * g.blockH)]);
-    built.storeys += height;
+    for (var story = built.stories; story <= built.stories + height - 1; story++)
+      built.stamps.push([cube.stamp, D.round(p[0] + cube.offset[0]), D.round(p[1] + cube.offset[1] - story * g.blockH)]);
+    built.stories += height;
   }
 
   function standingItems(atlas, cells, g, at) {
@@ -404,7 +404,7 @@
     cells.forEach(function (c) {
       var arts = [c.tile.base].concat(c.tile.overlays).filter(function (art) { return atlas.art(art).height > 0 || art !== c.tile.base; });
       if (!arts.length) return;
-      var built = { stamps: [], storeys: 0 };
+      var built = { stamps: [], stories: 0 };
       arts.forEach(function (art) { stack(atlas, art, c, g, at, built); });
       items.push({ depth: depthOf(c.x + 0.5, c.y + 0.5, g), stamps: built.stamps });
     });
@@ -452,7 +452,7 @@
 
   function sorted(items) { return items.slice().sort(function (a, b) { return a.depth - b.depth; }); }
 
-  function labelled(canvas, atlas, opts, g) {
+  function labeled(canvas, atlas, opts, g) {
     (opts.labels || []).forEach(function (label) { C.label(canvas, atlas, label, function (p) { return place(p[0], p[1], g); }); });
     return canvas;
   }
@@ -463,16 +463,16 @@
     cells.forEach(function (c) { paintFloor(canvas, atlas, c, g, at); });
     var items = standingItems(atlas, cells, g, at).concat(moverItems(atlas, opts.movers || [], g, at), volumeItems(opts, g));
     sorted(items).forEach(function (item) { canvas = painted(canvas, item); });
-    return labelled(canvas, atlas, opts, g);
+    return labeled(canvas, atlas, opts, g);
   }
 
   function ground(g, atlas, cell, at) {
     var width = g.size[0], height = g.size[1], canvas = D.raster(width, height), out = canvas.data, textures = {};
     var voidPixel = [atlas.void[0], atlas.void[1], atlas.void[2], 255];
     for (var py = 0; py < height; py++) {
-      var v = (py + 0.5 - g.centre[1]) / g.halfH;
+      var v = (py + 0.5 - g.center[1]) / g.halfH;
       for (var px = 0; px < width; px++) {
-        var u = (px + 0.5 - g.centre[0]) / g.halfW, d = unrotate((u + v) / 2, (v - u) / 2, g);
+        var u = (px + 0.5 - g.center[0]) / g.halfW, d = unrotate((u + v) / 2, (v - u) / 2, g);
         var wx = g.focus[0] + d[0], wy = g.focus[1] + d[1], tile = cell(Math.floor(wx), Math.floor(wy)), pixel;
         if (!tile) pixel = voidPixel;
         else {
@@ -505,8 +505,8 @@
     return C.quad(canvas, o, [a[0] - o[0], a[1] - o[1]], [d[0] - o[0], d[1] - o[1]], texture(tex, atlas.tile));
   }
 
-  function block(canvas, atlas, art, tint, x, y, storeys, g, at) {
-    var height = atlas.art(art).height, base = storeys * g.blockH, top = base + height * g.blockH;
+  function block(canvas, atlas, art, tint, x, y, stories, g, at) {
+    var height = atlas.art(art).height, base = stories * g.blockH, top = base + height * g.blockH;
     var spec = { atlas: atlas, art: art, tint: tint, x: x, y: y, base: base, top: top, height: height, tile: atlas.tile, at: at };
     FACES.forEach(function (face) { canvas = side(canvas, spec, face, g); });
     return cap(canvas, atlas, art, tint, x, y, top, g, at);
@@ -520,8 +520,8 @@
       items.push({
         depth: depthOf(c.x + 0.5, c.y + 0.5, g),
         paint: function (canvas) {
-          var storeys = 0;
-          arts.forEach(function (art) { canvas = block(canvas, atlas, art, c.tile.tint, c.x, c.y, storeys, g, at); storeys += atlas.art(art).height; });
+          var stories = 0;
+          arts.forEach(function (art) { canvas = block(canvas, atlas, art, c.tile.tint, c.x, c.y, stories, g, at); stories += atlas.art(art).height; });
           return canvas;
         }
       });
@@ -534,7 +534,7 @@
     var items = standingBlocks(atlas, cells, g, at).concat(walkingMovers(atlas, opts.movers || [], g, at), volumeItems(opts, g));
     var canvas = ground(g, atlas, opts.cell, at);
     sorted(items).forEach(function (item) { canvas = painted(canvas, item); });
-    return labelled(canvas, atlas, opts, g);
+    return labeled(canvas, atlas, opts, g);
   }
 
   D.iso = {

@@ -25,7 +25,7 @@ mix test                 # the world, every mending, saves and the painter
 ```
 
 The terminal client scales the picture to the pane. With an image protocol (kitty,
-iTerm2 or sixel) it draws the picture itself; without one it draws a coarse coloured
+iTerm2 or sixel) it draws the picture itself; without one it draws a coarse colored
 character approximation, as Cauldron's terminal client does.
 
 Native targets are described in `mix.exs` and `config/config.exs`:
@@ -146,14 +146,14 @@ The clay art is made with NxDiffusion Studio (`nx_studio.json` declares the work
 commercial), model `flux2_klein_4b` with the `clay` style. Raw generations are kept in
 `art_source/`; `tools_process_art.py` trims the chroma key and writes the runtime
 `priv/art` files. The music is ACE-Step (`ace_step_15_turbo`), two instrumental cues,
-normalised to 48 kHz stereo WAV. See [ASSETS.md](ASSETS.md) for the list, seeds and
+normalized to 48 kHz stereo WAV. See [ASSETS.md](ASSETS.md) for the list, seeds and
 prompts.
 
 ## Known limits
 
 * Android is configured but was not built here; iOS was built and launched in the
   simulator.
-* Without an image protocol the terminal shows a coarse coloured-character version of
+* Without an image protocol the terminal shows a coarse colored-character version of
   the picture rather than the painted one; use kitty, iTerm2 or sixel for the full
   image.
 * The music is a 60-second title bed and a 45-second epilogue; the play loop uses the
@@ -161,7 +161,7 @@ prompts.
 * There are fifteen mends, not the forty scenes of the original pitch. The data-driven
   campaign is built to take more: a scene is a map in `Campaign`, a puzzle is a body in
   `Mend.Objects` and a list of checks in `Puzzles`. Each scene also carries its `use`.
-* This is a stylised, hand-made-looking indie game, not an AA production. The clay
+* This is a stylized, hand-made-looking indie game, not an AA production. The clay
   images are AI-assisted stills; figures do not have full puppet animation. The mended
   states, close-up mending art, use beats and performance work make the loop readable,
   but they do not turn stills into a Pixar-grade asset pipeline.

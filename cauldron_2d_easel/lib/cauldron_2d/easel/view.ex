@@ -1,6 +1,6 @@
 defmodule Cauldron2D.Easel.View do
   @moduledoc """
-  An easel as a browser canvas draws it: the frame in hand as CSS colours, the frame
+  An easel as a browser canvas draws it: the frame in hand as CSS colors, the frame
   before it as a ghost, the palette, and the frames' count and rate. What the LiveView
   editor and the notebook editor both send to their script.
 
@@ -35,7 +35,7 @@ defmodule Cauldron2D.Easel.View do
       fps: easel.fps,
       pixels: rows(easel, frame),
       ghost: ghost && rows(easel, ghost),
-      palette: for({key, colour} <- easel.palette, do: %{key: key, css: css(colour)}),
+      palette: for({key, color} <- easel.palette, do: %{key: key, css: css(color)}),
       undo: easel.undo != [],
       redo: easel.redo != []
     }
@@ -43,10 +43,10 @@ defmodule Cauldron2D.Easel.View do
 
   defp rows(easel, frame) do
     for row <- Tuple.to_list(frame),
-        do: for(key <- Tuple.to_list(row), do: css(Easel.colour(easel, key)))
+        do: for(key <- Tuple.to_list(row), do: css(Easel.color(easel, key)))
   end
 
-  @doc "A colour as CSS: `#rrggbb`, `rgba(...)` for a translucent one, `nil` for none."
+  @doc "A color as CSS: `#rrggbb`, `rgba(...)` for a translucent one, `nil` for none."
   @spec css(Easel.rgba() | nil) :: String.t() | nil
   def css(nil), do: nil
   def css({r, g, b, 255}), do: "#" <> Base.encode16(<<r, g, b>>, case: :lower)

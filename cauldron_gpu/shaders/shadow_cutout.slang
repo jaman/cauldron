@@ -17,7 +17,7 @@ Varyings vertex_main(uint vertex_id : SV_VertexID, uint item : SV_InstanceID) {
   Varyings out;
   out.position = mul(push.frame->shadow_cascades[push.cascade], world);
   out.uv = float2(vertex.position_u.w, vertex.normal_v.w);
-  out.alpha = vertex_colour(push.colors, vertex_id).a;
+  out.alpha = vertex_color(push.colors, vertex_id).a;
   return out;
 }
 

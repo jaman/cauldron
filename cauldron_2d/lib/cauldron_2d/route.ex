@@ -9,7 +9,7 @@ defmodule Cauldron2D.Route do
   reports where the pointer is in the world as an input's `:aim`, `to/4` turns that into a
   way across the grid with `Cauldron2D.Grid.Path`, and `advance/3` walks it.
 
-  A route is the tile centres still to walk through, in order, so it is a plain list of
+  A route is the tile centers still to walk through, in order, so it is a plain list of
   points: it saves, replays and pattern matches like any other list, and `[]` means there
   is nowhere left to go. Dropping a route is how a game cancels one — a key press, a
   shove, a door closing.
@@ -25,7 +25,7 @@ defmodule Cauldron2D.Route do
   @type t :: [point()]
 
   @doc """
-  The way from `from` to `to`: the tile centres to walk through, and `to` itself at the end.
+  The way from `from` to `to`: the tile centers to walk through, and `to` itself at the end.
 
   Both points are in tiles and may be fractional; the tiles they fall in are what the way
   is found between, but the last step is the point asked for rather than the middle of the
@@ -42,12 +42,12 @@ defmodule Cauldron2D.Route do
 
     case Path.find(passable?, start, goal, opts) do
       {:ok, []} -> {:ok, across(from, to)}
-      {:ok, tiles} -> {:ok, tiles |> Enum.map(&centre/1) |> List.replace_at(-1, to)}
+      {:ok, tiles} -> {:ok, tiles |> Enum.map(&center/1) |> List.replace_at(-1, to)}
       :none -> :none
     end
   end
 
-  defp centre({x, y}), do: {x + 0.5, y + 0.5}
+  defp center({x, y}), do: {x + 0.5, y + 0.5}
 
   defp across({from_x, from_y}, {to_x, to_y} = to) do
     if abs(to_x - from_x) < 0.01 and abs(to_y - from_y) < 0.01, do: [], else: [to]
@@ -86,7 +86,7 @@ defmodule Cauldron2D.Route do
   @spec heading(t(), point()) :: float() | nil
   def heading([], _from), do: nil
 
-  def heading([{next_x, next_y} | _rest], {x, y}), do: :math.atan2(next_y - y, next_x - x)
+  def heading([{next_x, next_y} | _rest], {x, y}), do: Cauldron.Math.atan2(next_y - y, next_x - x)
 
   @doc "Where the route ends, or `nil` when there is nowhere left to go."
   @spec goal(t()) :: point() | nil

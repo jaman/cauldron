@@ -3,7 +3,9 @@ defmodule CauldronNative.Build.Release do
   The project's release as an app carries it: `mix release` of the current target,
   with the OTP applications it names copied from this machine's OTP (the same version
   the app's emulator is built from), without ERTS (the app links its own emulator),
-  without the native libraries compiled for this machine, with the app's `:files` copied
+  without the native libraries compiled for this machine unless the app runs on this kind
+  of machine (`keep_native: true`, for macOS apps, see
+  `CauldronNative.Build.MacLibraries`), with the app's `:files` copied
   in beside it and its `:env` in `releases/env`, and with `releases/start_args`, the emulator's arguments
   one per line, `$ROOT` standing for the release's folder in the app and `$HOME` for
   the app's writable folder.
@@ -24,6 +26,9 @@ defmodule CauldronNative.Build.Release do
   Elixir's default log handler stays on and `releases/env` sets `CAULDRON_NATIVE_LOG=1`,
   which on Android sends the runtime's output to logcat under the tag `cauldron`, for a
   development build whose output is watched (`mix cauldron_native.build --log --run`).
+  With `keep_native: true` the native libraries the dependencies compiled for this machine
+  stay in the release; those of the OTP applications copied from this machine (`crypto`,
+  `asn1`) are dropped either way, as the app's emulator links them.
   """
   @spec assemble!(App.t(), String.t(), keyword()) :: String.t()
   def assemble!(app, folder, opts \\ []) do
@@ -38,8 +43,10 @@ defmodule CauldronNative.Build.Release do
     ])
 
     version = Mix.Project.config()[:version]
-    copy_otp_apps!(folder, app.release, version)
-    drop_host_native!(folder)
+    otp_applications = copy_otp_apps!(folder, app.release, version)
+    keep_native? = Keyword.get(opts, :keep_native, false)
+    unless keep_native?, do: drop_native!(Path.join(folder, "lib/*"))
+    drop_otp_native!(otp_applications, keep_native?)
 
     log? = Keyword.get(opts, :log, false)
     File.write!(Path.join([folder, "releases", "start_args"]), start_args(app, version, log?))
@@ -136,16 +143,20 @@ defmodule CauldronNative.Build.Release do
       File.cp_r!(Path.join(source, "ebin"), Path.join(target, "ebin"))
       priv = Path.join(source, "priv")
       if File.dir?(priv), do: File.cp_r!(priv, Path.join(target, "priv"))
+      target
     end
   end
 
   defp with_mode({app, vsn}), do: {app, vsn, :permanent}
   defp with_mode({app, vsn, mode}), do: {app, vsn, mode}
 
-  defp drop_host_native!(folder) do
-    for path <- Path.wildcard(Path.join(folder, "lib/*/priv/**/*.{so,dylib,dll}")),
+  defp drop_native!(applications) do
+    for path <- Path.wildcard(Path.join(applications, "priv/**/*.{so,dylib,dll}")),
         do: File.rm!(path)
 
-    for path <- Path.wildcard(Path.join(folder, "lib/*/priv/native")), do: File.rm_rf!(path)
+    for path <- Path.wildcard(Path.join(applications, "priv/native")), do: File.rm_rf!(path)
   end
+
+  defp drop_otp_native!(otp_applications, true), do: Enum.each(otp_applications, &drop_native!/1)
+  defp drop_otp_native!(_otp_applications, false), do: :ok
 end

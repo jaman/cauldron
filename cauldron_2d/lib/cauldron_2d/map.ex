@@ -25,7 +25,7 @@ defmodule Cauldron2D.Map do
 
   The engine attaches no meaning to any character, and to no option but the two that
   size the grid (`mapwidth`, `mapheight`) and the one `parse/2` is told wraps it. A game
-  supplies a legend to `cells/2` and reads the options it honours with `option/4`. Option
+  supplies a legend to `cells/2` and reads the options it honors with `option/4`. Option
   names are matched without regard to case.
 
   A map wraps when the option named by `:wrap` is true: `at/2` outside the grid then

@@ -3,12 +3,12 @@ if Code.ensure_loaded?(Cauldron3D.Render) do
     @moduledoc """
     The meshes, textures and materials a `Cauldron3D.Scene.Software` renderer holds, in
     the shapes it draws with: a mesh as tuples of vertices (`{position, normal, uv}`),
-    skin weights, colours and morph target offsets, with its triangles grouped by part; a texture as a
+    skin weights, colors and morph target offsets, with its triangles grouped by part; a texture as a
     `Cauldron3D.Texture` in RGBA; a material as sent.
 
     A texture that holds a PNG or JPEG file is decoded with the `decode` function given to
     `new/1`; one that cannot be decoded is `nil`, and surfaces using it show their base
-    colour. A `:rgba16f` texture is `nil` as well.
+    color. A `:rgba16f` texture is `nil` as well.
     """
 
     alias Cauldron3D.Scene.{Canvas, Material, Mesh, Texture}

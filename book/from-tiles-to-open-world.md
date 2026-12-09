@@ -27,7 +27,7 @@ Start here for a puzzle, a roguelike, or any game where the level is the design.
 ![The same layout with textured ground, trees with shadows, a river and a figure](assets/stage-art.png)
 
 The second version keeps the grid and spends its effort on how the world looks and moves:
-drawn art instead of flat colours, trees and rocks as pictures that overlap by depth,
+drawn art instead of flat colors, trees and rocks as pictures that overlap by depth,
 shadows, water, a character with frames, a hud.
 
 The map did not change. The scene did. `Cauldron2D.Picture` cuts frames out of an art file;
@@ -54,7 +54,7 @@ reach of a viewer.
   way it faces, how far it blocks.
 * **`Panel`** — a standing picture at the edge of what is simulated, so the country beyond
   can be seen and never reached.
-* **`Edge`** — the behaviour that stops a mover where the simulation ends.
+* **`Edge`** — the behavior that stops a mover where the simulation ends.
 * **`Window`** — which cells to hold. `load` is what is wanted; `keep` is what is held until
   it is far enough away to drop.
 * **`Mover`** — walking, climbing, jumping, swimming and falling over the ground.
@@ -111,7 +111,7 @@ again.
 
 A game takes up the open world without rewriting itself. The world module still implements
 `Cauldron.Game`; `view/2` returns something else and the client's `scene/2` draws that
-instead. `cauldron_examples/3d/vale` is a complete one: eight cells of 64 metres, six by six
+instead. `cauldron_examples/3d/vale` is a complete one: eight cells of 64 meters, six by six
 simulated, a ring of country seen and never reached, four painted panels. Its map is one
 module, `Vale.Land`.
 

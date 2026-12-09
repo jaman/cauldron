@@ -16,7 +16,7 @@ defmodule Cauldron.Net.Drawer do
   A session opens its drawer with `c:open/2` and keeps the state it returns. The session
   passes on the client's pane (`c:pane/2`), asks for the pushes that show each scene
   (`c:draw/2`; the world sends a player its frames at the player's frame rate, every
-  so many ticks, so every frame is drawn), the world point under the pointer (`c:world_at/3`) and the colour a hud names (`c:colour/1`).
+  so many ticks, so every frame is drawn), the world point under the pointer (`c:world_at/3`) and the color a hud names (`c:color/1`).
   A message the session's process receives and does not know goes to `c:changed/3`.
   A push is `{event, payload}`, sent to the client as it is.
 
@@ -69,8 +69,8 @@ defmodule Cauldron.Net.Drawer do
   @doc "Stop: the drawer's subscriptions end."
   @callback close(state(), game :: module()) :: :ok
 
-  @doc "The RGB colour a hud names, or `nil`."
-  @callback colour(name :: atom()) :: {byte(), byte(), byte()} | nil
+  @doc "The RGB color a hud names, or `nil`."
+  @callback color(name :: atom()) :: {byte(), byte(), byte()} | nil
 
   @doc "A push as the messages a link in this node gives its owner, each without `:cauldron_link`."
   @callback local(game :: module(), push()) :: [tuple()]

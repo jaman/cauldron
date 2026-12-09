@@ -18,7 +18,7 @@ if Code.ensure_loaded?(Cauldron3D.Formats.Studio) and Code.ensure_loaded?(Cauldr
     place and the caller moves the instance.
 
     Texture flags are followed as far as the renderer's materials go: masked (`0x40`)
-    textures are cut out at colour 255, fullbright (`0x04`) ones are drawn unlit;
+    textures are cut out at color 255, fullbright (`0x04`) ones are drawn unlit;
     chrome and additive textures are drawn as plain textures.
     """
 
@@ -260,14 +260,14 @@ if Code.ensure_loaded?(Cauldron3D.Formats.Studio) and Code.ensure_loaded?(Cauldr
     end
 
     defp picture(texture, flags, filter) do
-      colours = texture.colours || Cauldron3D.Texture.colours(texture.palette)
+      colors = texture.colors || Cauldron3D.Texture.colors(texture.palette)
       masked? = band(flags, @masked) != 0
 
       pixels =
         for <<index <- texture.pixels>>, into: <<>> do
           if masked? and index == 255,
             do: <<0, 0, 0, 0>>,
-            else: Cauldron3D.Texture.colour(colours, index)
+            else: Cauldron3D.Texture.color(colors, index)
         end
 
       %Texture{width: texture.width, height: texture.height, pixels: pixels, filter: filter}

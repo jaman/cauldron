@@ -4,7 +4,7 @@ import UIKit
 #endif
 
 let attachedTypes: Set<String> = ["toolbar", "sheet", "alert", "confirm", "dialog", "menu_bar_extra"]
-let tappedItself: Set<String> = ["button", "chip", "menu", "link"]
+let tappedItself: Set<String> = ["button", "chip", "menu", "link", "file_button", "copy_button"]
 
 func symbol(_ name: String?, _ node: UINode? = nil) -> String {
     if let own = node?.string("ios") { return own }
@@ -45,6 +45,22 @@ func symbol(_ name: String?, _ node: UINode? = nil) -> String {
     case "list": return "list.bullet"
     case "face": return "face.smiling"
     case "build": return "hammer"
+    case "copy": return "doc.on.doc"
+    case "folder": return "folder"
+    case "save": return "square.and.arrow.down"
+    case "pause": return "pause.fill"
+    case "zoom_in": return "plus.magnifyingglass"
+    case "zoom_out": return "minus.magnifyingglass"
+    case "code": return "chevron.left.forwardslash.chevron.right"
+    case "doc", "document": return "doc.text"
+    case "audio": return "waveform"
+    case "image": return "photo"
+    case "video": return "film"
+    case "cube": return "cube"
+    case "sidebar": return "sidebar.leading"
+    case "inspector": return "sidebar.trailing"
+    case "terminal": return "terminal"
+    case "sparkles": return "sparkles"
     case let other?: return other
     case nil: return "questionmark"
     }
